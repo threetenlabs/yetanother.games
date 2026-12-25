@@ -832,10 +832,7 @@ export function mountYarpApp(root: HTMLElement): void {
               <div class="yarp-gate-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber}</span>
                 <h2>Sign in for the Daily</h2>
-                <p>
-                  Same three boards for everyone, one official solve per tier, ranked on the global board.
-                  Sign in with your Y.A.S.S. account to carry your handle onto Y.A.R.P.
-                </p>
+                <p>One ranked attempt per tier. Shares your handle across Yet Another Games.</p>
                 ${
                   authError
                     ? `<p style="color:#c83e2b;font-size:0.8rem;margin:-6px 0 12px;">${authError}</p>`
@@ -844,9 +841,8 @@ export function mountYarpApp(root: HTMLElement): void {
                 <div class="yarp-auth-stack">
                   <button class="yarp-auth-btn yarp-auth-apple" id="btnSignInApple" ${authBusy || !authReady ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Apple'}</button>
                   <button class="yarp-auth-btn yarp-auth-google" id="btnSignInGoogle" ${authBusy || !authReady ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Google'}</button>
-                  <button class="y-btn" id="btnGoFreeFromGate">Play Free Play without signing in</button>
+                  <button class="y-btn" id="btnGoFreeFromGate">Play Free Play</button>
                 </div>
-                <div class="yarp-gate-foot">Free Play never requires an account. We never sell your data.</div>
               </div>
             </div>
           `
@@ -855,13 +851,8 @@ export function mountYarpApp(root: HTMLElement): void {
             <div class="yarp-start-overlay">
               <div class="yarp-start-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}</span>
-                <h2>Ready to start?</h2>
-                <p>
-                  Optimal solution is <strong>${optLen} moves</strong>.
-                  The clock stays at <strong>0:00</strong> until you reveal the board.
-                </p>
-                <button class="y-btn y-btn-primary yarp-start-cta" id="btnStartDaily">▶ Start ${TIER_CONFIG[ctrl.tier].label} Daily</button>
-                <div class="yarp-gate-foot">One official solve locks in for today's leaderboard · Press Enter or click to begin</div>
+                <h2>Optimal: ${optLen} moves</h2>
+                <button class="y-btn y-btn-primary yarp-start-cta" id="btnStartDaily">Start ${TIER_CONFIG[ctrl.tier].label} Daily</button>
               </div>
             </div>
           `
@@ -870,9 +861,9 @@ export function mountYarpApp(root: HTMLElement): void {
             <div class="ttl-pause-overlay">
               <div class="ttl-pause-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}` : `Free Play · ${TIER_CONFIG[ctrl.tier].label}`}</span>
-                <h2>Game Paused</h2>
-                <p>Your timer is stopped at <strong>${formatElapsed(shownSec)}</strong>. Tap below to pick up right where you left off.</p>
-                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume Board</button>
+                <h2>Paused</h2>
+                <p><strong>${formatElapsed(shownSec)}</strong></p>
+                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume</button>
               </div>
             </div>
           `
@@ -958,8 +949,8 @@ export function mountYarpApp(root: HTMLElement): void {
             ${
               ctrl.mode === 'daily'
                 ? `<div class="yarp-yesterday-link">
-                     <span style="font-size:0.78rem;color:var(--muted);">Curious how yesterday's solved?</span>
-                     <button class="y-btn" id="btnOpenYesterday" style="padding:5px 10px;font-size:0.78rem;">Yesterday's Optimal</button>
+                     <span style="font-size:0.8rem;font-weight:600;color:var(--ink);">Yesterday’s Optimal</span>
+                     <button class="y-btn" id="btnOpenYesterday" style="padding:5px 10px;font-size:0.78rem;">Replay</button>
                    </div>`
                 : ''
             }
@@ -1045,10 +1036,10 @@ export function mountYarpApp(root: HTMLElement): void {
               : `
           <div class="yarp-card ttl-free-hook">
             <div class="yarp-card-head" style="margin-bottom:2px;">
-              <h3>Free Play (Unranked)</h3>
+              <h3>Free Play</h3>
               <span class="tag">Seed ${ctrl.board.seed}</span>
             </div>
-            <p>Practice unlimited boards at your own pace. Ready to post a verified score on today's global board? <strong>Daily #${puzzleNumber}</strong> has 3 fresh tiers (${sweepCount}/3 done).</p>
+            <p>Unranked practice. Daily #${puzzleNumber} (${sweepCount}/3 done) posts to the global board.</p>
             <div class="ttl-free-hook-actions">
               <button class="y-btn y-btn-primary" data-mode="daily">Play Daily #${puzzleNumber} →</button>
               <button class="y-btn" id="btnShareLink">Copy Challenge Link</button>

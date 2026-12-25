@@ -762,14 +762,14 @@ export function mountYapp(root: HTMLElement): void {
       return `
         <div class="yapp-board-overlay">
           <div class="yapp-overlay-card">
-            <div class="yapp-overlay-kicker">Official Daily #${puzzleNumber}</div>
-            <h3>Sign in for the Daily Board</h3>
-            <p>Daily scores lock on your first solve and share your Y.A.S.S. handle &amp; avatar across all Three Ten leaderboards.</p>
+            <div class="yapp-overlay-kicker">Daily #${puzzleNumber}</div>
+            <h3>Sign in for the Daily</h3>
+            <p>One ranked solve per tier. Shares your handle across Yet Another Games.</p>
             ${authError ? `<div style="color:#fca5a5;font-size:0.8rem;margin-bottom:10px;">${escapeHtml(authError)}</div>` : ''}
             <div class="yapp-overlay-actions" style="flex-direction:column;">
               <button type="button" class="yp-btn yp-btn-dark" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>Sign in with Apple</button>
               <button type="button" class="yp-btn yp-btn-light" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>Sign in with Google</button>
-              <button type="button" class="yp-btn" id="btnSwitchFreeGate">Play Free Practice Instead</button>
+              <button type="button" class="yp-btn" id="btnSwitchFreeGate">Play Free Play</button>
             </div>
           </div>
         </div>
@@ -780,11 +780,11 @@ export function mountYapp(root: HTMLElement): void {
       return `
         <div class="yapp-board-overlay">
           <div class="yapp-overlay-card">
-            <div class="yapp-overlay-kicker">Daily #${puzzleNumber} · ${spec.label} ${spec.shortLabel}</div>
-            <h3>Ready to trace?</h3>
-            <p>${spec.waypoints} waypoints · ${spec.walls} barrier walls. Your clock holds at 0:00 until you start.</p>
+            <div class="yapp-overlay-kicker">Daily #${puzzleNumber} · ${spec.label}</div>
+            <h3>${spec.shortLabel} Grid</h3>
+            <p>${spec.waypoints} waypoints · ${spec.walls} walls</p>
             <div class="yapp-overlay-actions">
-              <button type="button" class="yp-btn yp-btn-amber" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">Start ${spec.label} Daily →</button>
+              <button type="button" class="yp-btn yp-btn-amber" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">Start ${spec.label} Daily</button>
             </div>
           </div>
         </div>
@@ -796,9 +796,9 @@ export function mountYapp(root: HTMLElement): void {
         <div class="ttl-pause-overlay">
           <div class="ttl-pause-box">
             <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${spec.label}` : `Free Play · ${spec.label}`}</span>
-            <h2>Game Paused</h2>
-            <p>Your timer is stopped at <strong>${formatElapsed(ctrl.elapsedSec)}</strong>. Tap below to continue your path.</p>
-            <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume Grid</button>
+            <h2>Paused</h2>
+            <p><strong>${formatElapsed(ctrl.elapsedSec)}</strong></p>
+            <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume</button>
           </div>
         </div>
       `;
@@ -884,9 +884,9 @@ export function mountYapp(root: HTMLElement): void {
     if (ctrl.mode === 'free') {
       return `
         <div class="yp-card yp-free-hook">
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#fbbf24;font-weight:800;">Free Play · Unranked</div>
-          <h2 style="margin:4px 0 0;font-size:1.05rem;color:#fff;">Ready for Daily #${puzzleNumber}?</h2>
-          <p>Practice unlimited random boards here — then switch to Official Daily to compete on today’s global leaderboard.</p>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#fbbf24;font-weight:800;">Free Play</div>
+          <h2 style="margin:4px 0 0;font-size:1.05rem;color:#fff;">Daily #${puzzleNumber}</h2>
+          <p>Unranked practice. Switch to the Daily to post on today’s global board.</p>
           <button type="button" class="yp-btn yp-btn-amber" id="btnHookToDaily" style="width:100%;">Play Daily #${puzzleNumber} →</button>
         </div>
       `;

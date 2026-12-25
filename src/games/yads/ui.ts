@@ -1423,17 +1423,13 @@ export function mountYadsApp(root: HTMLElement): void {
               <div class="yads-overlay-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber}</span>
                 <h2>Sign in for the Daily</h2>
-                <p>
-                  Three guaranteed-winnable daily deals, one official clear per tier, ranked on the global board.
-                  Sign in with your Three Ten / Y.A.S.S. account to carry your handle &amp; studio streak.
-                </p>
+                <p>One ranked clear per tier. Shares your handle across Yet Another Games.</p>
                 ${authError ? `<p style="color:#c83e2b;font-size:0.8rem;margin:-6px 0 12px;">${escapeHtml(authError)}</p>` : ''}
                 <div class="yads-auth-stack">
                   <button class="yads-auth-btn yads-auth-apple" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Apple'}</button>
                   <button class="yads-auth-btn yads-auth-google" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Google'}</button>
-                  <button class="yd-btn" id="btnGoFreeFromGate">Play Free Play without signing in</button>
+                  <button class="yd-btn" id="btnGoFreeFromGate">Play Free Play</button>
                 </div>
-                <div class="yads-gate-foot">Free Play never requires an account. We never sell your data.</div>
               </div>
             </div>
           `
@@ -1442,13 +1438,9 @@ export function mountYadsApp(root: HTMLElement): void {
             <div class="yads-start-overlay">
               <div class="yads-overlay-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber} · ${spec.label}</span>
-                <h2>Ready to deal?</h2>
-                <p>
-                  <strong>${spec.tagline}</strong> · Guaranteed winnable (Par <strong>${parMoves} moves</strong>).
-                  The clock stays at <strong>0:00</strong> until you reveal the table.
-                </p>
-                <button class="yd-btn yd-btn-primary" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">▶ Start ${spec.label} Daily</button>
-                <div class="yads-gate-foot">One official win locks in for today's leaderboard · Press Enter or click to begin</div>
+                <h2>Par ${parMoves} moves</h2>
+                <p>${spec.tagline}</p>
+                <button class="yd-btn yd-btn-primary" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">Start ${spec.label} Daily</button>
               </div>
             </div>
           `
@@ -1457,9 +1449,9 @@ export function mountYadsApp(root: HTMLElement): void {
             <div class="ttl-pause-overlay">
               <div class="ttl-pause-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${spec.label}` : `Free Play · ${spec.label}`}</span>
-                <h2>Game Paused</h2>
-                <p>Your timer is stopped at <strong>${formatElapsed(shownSec)}</strong>. Tap below to pick up right where you left off.</p>
-                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume Table</button>
+                <h2>Paused</h2>
+                <p><strong>${formatElapsed(shownSec)}</strong></p>
+                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume</button>
               </div>
             </div>
           `
@@ -1614,10 +1606,10 @@ export function mountYadsApp(root: HTMLElement): void {
               : `
           <div class="yads-card-panel ttl-free-hook">
             <div class="yads-card-head" style="margin-bottom:2px;">
-              <h3>Free Play (Unranked)</h3>
+              <h3>Free Play</h3>
               <span class="tag">Seed ${ctrl.deal.seed}</span>
             </div>
-            <p>Practice unlimited guaranteed-winnable tables at your own pace. Ready to compete? <strong>Daily #${puzzleNumber}</strong> has 3 ranked tiers (${sweepCount}/3 done).</p>
+            <p>Unranked practice. Daily #${puzzleNumber} (${sweepCount}/3 done) posts to the global board.</p>
             <div class="ttl-free-hook-actions">
               <button class="yd-btn yd-btn-primary" data-mode="daily">Play Daily #${puzzleNumber} →</button>
               <button class="yd-btn" id="btnShareLink">Copy Challenge Link</button>
