@@ -739,6 +739,9 @@ export function mountYapp(root: HTMLElement): void {
             </div>
             <button type="button" class="yp-pill" id="btnCloseCabinet" aria-label="Close achievements">✕</button>
           </div>
+          <div style="margin:6px 0 -4px;text-align:right;">
+            <a href="/daily/#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">Open Full Daily Hub →</a>
+          </div>
           <div class="yp-mode-tabs" style="margin-top:14px;">
             <button type="button" class="yp-mode-tab ${cabinetTab === 'yapp' ? 'active' : ''}" id="cabTabYapp">Y.A.P.P. & Studio</button>
             <button type="button" class="yp-mode-tab ${cabinetTab === 'all' ? 'active' : ''}" id="cabTabAll">All Three Ten (${ACHIEVEMENTS.length})</button>

@@ -44,6 +44,44 @@ interface StoredBoardRow {
   submittedAt: string;
 }
 
+interface StudioDailyRow {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  studioPts: number;
+  winsCount: number;
+  gamesPlayed: string[];
+  isCreator: boolean;
+  updatedAt: string;
+}
+
+interface StudioPlayerScoreDoc {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  isCreator: boolean;
+  puzzles: Record<string, number>; // e.g. "yarp_easy": 942
+  studioPts: number;
+  winsCount: number;
+  gamesPlayed: string[];
+  updatedAt: string;
+}
+
+const STUDIO_POINT_CEILING: Record<'yarp' | 'yads' | 'yapp', Record<DifficultyTier, number>> = {
+  yarp: { easy: 12000, medium: 18000, hard: 24000 },
+  yads: { easy: 15500, medium: 19500, hard: 25500 },
+  yapp: { easy: 10500, medium: 16500, hard: 23500 },
+};
+
+function computeStudioPoints(
+  gameId: 'yarp' | 'yads' | 'yapp',
+  tier: DifficultyTier,
+  rawScore: number
+): number {
+  const ceiling = STUDIO_POINT_CEILING[gameId][tier];
+  return Math.max(100, Math.min(1000, Math.round((rawScore / ceiling) * 1000)));
+}
+
 let cachedCreators: { uids: Set<string>; fetchedAt: number } | null = null;
 
 async function getCreatorUids(): Promise<Set<string>> {
@@ -230,6 +268,15 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
     .doc(auth.uid)
     .collection('puzzleDaily')
     .doc(`${gameId}_${dateKey}`);
+  const yearKey = dateKey.slice(0, 4);
+  const calendarYearRef = db
+    .collection('users')
+    .doc(auth.uid)
+    .collection('puzzleCalendar')
+    .doc(yearKey);
+  const studioBoardRef = db.collection('puzzleLeaderboards').doc(`studio_${dateKey}`);
+  const studioScoreRef = studioBoardRef.collection('scores').doc(auth.uid);
+  const earnedStudioPts = computeStudioPoints(gameId, typedTier, totalScore);
 
   const submittedAt = new Date().toISOString();
   const row: StoredBoardRow = {
@@ -252,7 +299,12 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
       return { alreadyLocked: true, score: prev.score, rank: 0 };
     }
 
-    const boardSnap = await tx.get(boardRef);
+    const [boardSnap, studioBoardSnap, studioScoreSnap] = await Promise.all([
+      tx.get(boardRef),
+      tx.get(studioBoardRef),
+      tx.get(studioScoreRef),
+    ]);
+
     const currentTop: StoredBoardRow[] = boardSnap.exists
       ? (((boardSnap.data() as { top?: StoredBoardRow[] }).top ?? []) as StoredBoardRow[])
       : [];
@@ -262,6 +314,39 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
     merged.sort((a, b) => b.score - a.score || a.moves - b.moves || a.elapsedSec - b.elapsedSec);
     const top50 = merged.slice(0, 50);
     const rank = top50.findIndex((r) => r.uid === auth.uid) + 1;
+
+    // Combined Daily Studio Standings (`puzzleLeaderboards/studio_{dateKey}`)
+    const prevPlayer = studioScoreSnap.exists
+      ? (studioScoreSnap.data() as Partial<StudioPlayerScoreDoc>)
+      : {};
+    const nextPuzzles: Record<string, number> = {
+      ...(prevPlayer.puzzles ?? {}),
+      [`${gameId}_${typedTier}`]: earnedStudioPts,
+    };
+    const nextStudioPts = Object.values(nextPuzzles).reduce((s, n) => s + (Number(n) || 0), 0);
+    const nextWinsCount = Object.keys(nextPuzzles).length;
+    const nextGamesPlayed = Array.from(
+      new Set(Object.keys(nextPuzzles).map((k) => k.split('_')[0]))
+    );
+    const nextStudioRow: StudioDailyRow = {
+      uid: auth.uid,
+      displayName,
+      avatar,
+      studioPts: nextStudioPts,
+      winsCount: nextWinsCount,
+      gamesPlayed: nextGamesPlayed,
+      isCreator,
+      updatedAt: submittedAt,
+    };
+    const prevStudioTop: StudioDailyRow[] = studioBoardSnap.exists
+      ? (((studioBoardSnap.data() as { top?: StudioDailyRow[] }).top ?? []) as StudioDailyRow[])
+      : [];
+    const mergedStudio = prevStudioTop.filter((r) => r.uid !== auth.uid);
+    mergedStudio.push(nextStudioRow);
+    mergedStudio.sort(
+      (a, b) => b.studioPts - a.studioPts || b.winsCount - a.winsCount
+    );
+    const studioTop50 = mergedStudio.slice(0, 50);
 
     tx.set(scoreRef, row);
     tx.set(
@@ -299,6 +384,42 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
           score: row.score,
           completedAt: submittedAt,
         },
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    tx.set(
+      calendarYearRef,
+      {
+        year: yearKey,
+        days: {
+          [dateKey]: {
+            [gameId]: {
+              [typedTier]: {
+                score: row.score,
+                moves: row.moves,
+                optimal: row.optimal,
+                elapsedSec: row.elapsedSec,
+                perfect: isPerfectOrFlawless,
+              },
+            },
+          },
+        },
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    tx.set(studioScoreRef, {
+      ...nextStudioRow,
+      puzzles: nextPuzzles,
+    });
+    tx.set(
+      studioBoardRef,
+      {
+        dateKey,
+        top: studioTop50,
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }

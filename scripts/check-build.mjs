@@ -12,6 +12,7 @@ const must = [
   'img/yads/og.png',
   'img/yapp/og.png',
   'index.html',
+  'daily/index.html',
   'yarp/index.html',
   'yads/index.html',
   'yapp/index.html',

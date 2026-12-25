@@ -422,6 +422,9 @@ export function mountYarpApp(root: HTMLElement): void {
             </div>
             <button class="y-btn" id="btnCloseCabinet" style="padding:5px 10px;">Close</button>
           </div>
+          <div style="margin:-4px 0 12px;text-align:right;">
+            <a href="/daily/#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">Open Full Daily Hub →</a>
+          </div>
           <div class="yarp-ach-list">
             ${ACHIEVEMENTS.map((def) => {
               const earned = Boolean(studio.earnedIds[def.id]);

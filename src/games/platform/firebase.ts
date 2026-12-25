@@ -9,9 +9,11 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  collection,
   doc,
   getDoc,
   getDocFromServer,
+  getDocs,
   getFirestore,
   setDoc,
 } from 'firebase/firestore';
@@ -460,5 +462,392 @@ export async function submitDailyPuzzleScore(
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unable to submit score';
     return { ok: false, error: msg };
+  }
+}
+
+/* ==========================================================================
+ * Daily Hub Readers (4-Game Calendar, Unified Trophies, Combined Standings)
+ * ========================================================================== */
+
+const YASS_DOTD_BOARDS = [
+  { key: 't1' as const, boardId: 'single_suit_leaderboard_dotd' },
+  { key: 't2' as const, boardId: 'two_suit_leaderboard_dotd' },
+  { key: 't3' as const, boardId: 'four_suit_leaderboard_dotd' },
+];
+
+export interface HubRawBoardEntry {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  score: number;
+  detail: string;
+  isCreator: boolean;
+  perfect?: boolean;
+}
+
+export interface HubStudioBoardRow {
+  uid: string;
+  displayName: string;
+  avatar: string;
+  studioPts: number;
+  winsCount: number;
+  gamesPlayed: string[];
+  isCreator?: boolean;
+}
+
+function formatYassTop20Detail(game: unknown): string {
+  if (!game || typeof game !== 'object') return 'Deal of the Day';
+  const g = game as { seconds?: number; moves?: number };
+  const parts: string[] = [];
+  if (typeof g.seconds === 'number' && g.seconds > 0) parts.push(formatElapsed(g.seconds));
+  if (typeof g.moves === 'number' && g.moves > 0) parts.push(`${g.moves} moves`);
+  return parts.length > 0 ? parts.join(' · ') : 'Deal of the Day';
+}
+
+/**
+ * Fetches today's Combined Standings doc + live per-game Daily leaderboards across all 4 games.
+ * Y.A.S.S. DOTD boards require sign-in (per Y.A.S.S. firestore.rules) and gracefully return empty for guests.
+ */
+export async function fetchHubDailyBoards(params: {
+  dateKey: string;
+  currentUid: string | null;
+}): Promise<{
+  studioRows: HubStudioBoardRow[];
+  boards: Record<'yass' | 'yarp' | 'yads' | 'yapp', Record<'t1' | 't2' | 't3', HubRawBoardEntry[]>>;
+  yassRequiresAuth: boolean;
+}> {
+  const { db } = getFirebaseServices();
+  const boards: Record<
+    'yass' | 'yarp' | 'yads' | 'yapp',
+    Record<'t1' | 't2' | 't3', HubRawBoardEntry[]>
+  > = {
+    yass: { t1: [], t2: [], t3: [] },
+    yarp: { t1: [], t2: [], t3: [] },
+    yads: { t1: [], t2: [], t3: [] },
+    yapp: { t1: [], t2: [], t3: [] },
+  };
+
+  let studioRows: HubStudioBoardRow[] = [];
+
+  const tasks: Promise<void>[] = [];
+
+  // 1. Pre-aggregated Studio board (1 single read)
+  tasks.push(
+    getDoc(doc(db, 'puzzleLeaderboards', `studio_${params.dateKey}`))
+      .then((snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as { top?: HubStudioBoardRow[] };
+        if (Array.isArray(data.top)) studioRows = data.top;
+      })
+      .catch(() => {})
+  );
+
+  // 2. Web puzzle boards (Y.A.R.P., Y.A.D.S., Y.A.P.P. × E/M/H)
+  const tierMap: Array<{ tier: DifficultyTier; key: 't1' | 't2' | 't3' }> = [
+    { tier: 'easy', key: 't1' },
+    { tier: 'medium', key: 't2' },
+    { tier: 'hard', key: 't3' },
+  ];
+  for (const gid of ['yarp', 'yads', 'yapp'] as const) {
+    for (const { tier, key } of tierMap) {
+      tasks.push(
+        getDoc(doc(db, 'puzzleLeaderboards', `${gid}_${params.dateKey}_${tier}`))
+          .then((snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data() as { top?: StoredBoardRow[] };
+            const rows = Array.isArray(data.top) ? data.top : [];
+            boards[gid][key] = rows.map((row) => {
+              const over = row.moves - row.optimal;
+              const detail =
+                gid === 'yapp'
+                  ? `${formatElapsed(row.elapsedSec)}${row.moves === 0 ? ' · Flawless' : ` · ${row.moves} ${row.moves === 1 ? 'trim' : 'trims'}`}`
+                  : `${row.moves} moves · ${formatElapsed(row.elapsedSec)}${over <= 0 ? (gid === 'yads' ? ' · Under Par' : ' · Optimal') : ''}`;
+              return {
+                uid: row.uid,
+                displayName: row.displayName || 'Player',
+                avatar: row.avatar || '',
+                score: row.score,
+                detail,
+                isCreator: Boolean(row.isCreator),
+                perfect: gid === 'yapp' ? row.moves === 0 : over <= 0,
+              };
+            });
+          })
+          .catch(() => {})
+      );
+    }
+  }
+
+  // 3. Y.A.S.S. live Deal of the Day leaderboards (requires auth per Y.A.S.S. rules)
+  const yassRequiresAuth = !params.currentUid;
+  if (params.currentUid) {
+    for (const { key, boardId } of YASS_DOTD_BOARDS) {
+      tasks.push(
+        getDoc(doc(db, 'leaderboards', boardId, 'days', params.dateKey))
+          .then((snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data() as {
+              top20?: Record<
+                string,
+                {
+                  userId?: string;
+                  displayName?: string;
+                  avatar?: string;
+                  score?: number;
+                  game?: unknown;
+                }
+              >;
+            };
+            const top20 = data.top20;
+            if (!top20 || typeof top20 !== 'object') return;
+            const entries: HubRawBoardEntry[] = Object.entries(top20)
+              .sort((a, b) => Number(a[0]) - Number(b[0]))
+              .map(([, val]) => ({
+                uid: val.userId || '',
+                displayName: val.displayName || 'Player',
+                avatar: val.avatar || '',
+                score: typeof val.score === 'number' ? val.score : 0,
+                detail: formatYassTop20Detail(val.game),
+                isCreator: false,
+                perfect: false,
+              }))
+              .filter((e) => Boolean(e.uid));
+            boards.yass[key] = entries;
+          })
+          .catch(() => {})
+      );
+    }
+  }
+
+  await Promise.all(tasks);
+  return { studioRows, boards, yassRequiresAuth };
+}
+
+/**
+ * Fetches a signed-in player's cloud calendar, pre-calendar puzzleDaily backfill,
+ * Y.A.S.S. dealOfTheDay history, studio achievements, and live Y.A.S.S. achievements.
+ */
+export async function fetchPlayerCloudHubData(params: {
+  uid: string;
+  year: string;
+}): Promise<{
+  calendarDays: Record<
+    string,
+    Partial<
+      Record<
+        'yarp' | 'yads' | 'yapp',
+        Partial<
+          Record<
+            DifficultyTier,
+            { score: number; moves: number; optimal: number; elapsedSec: number; perfect?: boolean }
+          >
+        >
+      >
+    >
+  >;
+  backfillDocs: Array<{
+    gameId: 'yarp' | 'yads' | 'yapp';
+    dateKey: string;
+    tiers: Partial<Record<DifficultyTier, DailyTierCompletion>>;
+  }>;
+  yassDotdDocs: Array<{
+    date: string;
+    completedSuits?: { '1'?: boolean; '2'?: boolean; '4'?: boolean };
+  }>;
+  cloudEarnedIds: Record<string, string>;
+  yassCatalog: Array<{
+    id: string;
+    name: string;
+    description: string;
+    achievedDescription?: string;
+    category?: string;
+    order?: number;
+  }>;
+  yassProgress: Record<string, { id: string; unlocked: boolean; unlockedAt?: string }>;
+}> {
+  const { db } = getFirebaseServices();
+  let calendarDays: Record<
+    string,
+    Partial<
+      Record<
+        'yarp' | 'yads' | 'yapp',
+        Partial<
+          Record<
+            DifficultyTier,
+            { score: number; moves: number; optimal: number; elapsedSec: number; perfect?: boolean }
+          >
+        >
+      >
+    >
+  > = {};
+  const backfillDocs: Array<{
+    gameId: 'yarp' | 'yads' | 'yapp';
+    dateKey: string;
+    tiers: Partial<Record<DifficultyTier, DailyTierCompletion>>;
+  }> = [];
+  const yassDotdDocs: Array<{
+    date: string;
+    completedSuits?: { '1'?: boolean; '2'?: boolean; '4'?: boolean };
+  }> = [];
+  let cloudEarnedIds: Record<string, string> = {};
+  const yassCatalog: Array<{
+    id: string;
+    name: string;
+    description: string;
+    achievedDescription?: string;
+    category?: string;
+    order?: number;
+  }> = [];
+  const yassProgress: Record<string, { id: string; unlocked: boolean; unlockedAt?: string }> = {};
+
+  const parseTimestamp = (v: unknown): string | undefined => {
+    if (!v) return undefined;
+    if (typeof v === 'string') return v;
+    if (typeof v === 'object' && 'toDate' in v && typeof (v as { toDate: () => Date }).toDate === 'function') {
+      try {
+        return (v as { toDate: () => Date }).toDate().toISOString();
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
+  };
+
+  await Promise.all([
+    // 1. Compact yearly calendar doc (1 read!)
+    getDoc(doc(db, 'users', params.uid, 'puzzleCalendar', params.year))
+      .then((snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as { days?: typeof calendarDays };
+        if (data.days && typeof data.days === 'object') calendarDays = data.days;
+      })
+      .catch(() => {}),
+
+    // 2. Backfill existing puzzleDaily docs (for solves recorded before puzzleCalendar existed)
+    getDocs(collection(db, 'users', params.uid, 'puzzleDaily'))
+      .then((snap) => {
+        snap.forEach((d) => {
+          const data = d.data() as Record<string, unknown>;
+          const gameId = data.gameId;
+          const dateKey = data.dateKey;
+          if (
+            (gameId === 'yarp' || gameId === 'yads' || gameId === 'yapp') &&
+            typeof dateKey === 'string'
+          ) {
+            const tiers: Partial<Record<DifficultyTier, DailyTierCompletion>> = {};
+            for (const tier of ['easy', 'medium', 'hard'] as DifficultyTier[]) {
+              const entry = data[tier] as Partial<DailyTierCompletion> | undefined;
+              if (entry && typeof entry.score === 'number' && typeof entry.moves === 'number') {
+                tiers[tier] = {
+                  dateKey,
+                  tier,
+                  moves: entry.moves,
+                  optimal: entry.optimal ?? entry.moves,
+                  elapsedSec: entry.elapsedSec ?? 0,
+                  resets: entry.resets ?? 0,
+                  score: entry.score,
+                  completedAt: entry.completedAt ?? '',
+                };
+              }
+            }
+            backfillDocs.push({ gameId, dateKey, tiers });
+          }
+        });
+      })
+      .catch(() => {}),
+
+    // 3. Y.A.S.S. cloud Deal of the Day history
+    getDocs(collection(db, 'users', params.uid, 'dealOfTheDay'))
+      .then((snap) => {
+        snap.forEach((d) => {
+          const data = d.data() as {
+            date?: string;
+            completedSuits?: { '1'?: boolean; '2'?: boolean; '4'?: boolean };
+          };
+          yassDotdDocs.push({
+            date: typeof data.date === 'string' ? data.date : d.id,
+            completedSuits: data.completedSuits,
+          });
+        });
+      })
+      .catch(() => {}),
+
+    // 4. Studio achievements summary doc (1 read!)
+    getDoc(doc(db, 'users', params.uid, 'puzzleMeta', 'studio'))
+      .then((snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as { earnedIds?: Record<string, string> };
+        if (data.earnedIds && typeof data.earnedIds === 'object') {
+          cloudEarnedIds = data.earnedIds;
+        }
+      })
+      .catch(() => {}),
+
+    // 5. Y.A.S.S. live achievement catalogue (try achievementCatalogue first, fall back to achievements)
+    getDocs(collection(db, 'achievementCatalogue'))
+      .then(async (snap) => {
+        const useSnap = snap.empty
+          ? await getDocs(collection(db, 'achievements')).catch(() => snap)
+          : snap;
+        useSnap.forEach((d) => {
+          const data = d.data() as Record<string, unknown>;
+          const name = typeof data.name === 'string' ? data.name.trim() : '';
+          if (!name) return;
+          yassCatalog.push({
+            id: d.id,
+            name,
+            description: typeof data.description === 'string' ? data.description : '',
+            achievedDescription:
+              typeof data.achievedDescription === 'string' ? data.achievedDescription : undefined,
+            category: typeof data.category === 'string' ? data.category : undefined,
+            order: typeof data.order === 'number' ? data.order : undefined,
+          });
+        });
+      })
+      .catch(() => {}),
+
+    // 6. Y.A.S.S. player unlocked achievements
+    getDocs(collection(db, 'users', params.uid, 'achievements'))
+      .then((snap) => {
+        snap.forEach((d) => {
+          const data = d.data() as { unlocked?: boolean; unlockedAt?: unknown };
+          yassProgress[d.id] = {
+            id: d.id,
+            unlocked: data.unlocked === true,
+            unlockedAt: parseTimestamp(data.unlockedAt),
+          };
+        });
+      })
+      .catch(() => {}),
+  ]);
+
+  return {
+    calendarDays,
+    backfillDocs,
+    yassDotdDocs,
+    cloudEarnedIds,
+    yassCatalog,
+    yassProgress,
+  };
+}
+
+/**
+ * Syncs newly earned web/studio achievements to `users/{uid}/puzzleMeta/studio`
+ * so trophies travel seamlessly between iPhone and desktop.
+ */
+export async function syncStudioAchievementsToCloud(
+  uid: string,
+  earnedIds: Record<string, string>
+): Promise<void> {
+  if (Object.keys(earnedIds).length === 0) return;
+  const { db } = getFirebaseServices();
+  try {
+    await setDoc(
+      doc(db, 'users', uid, 'puzzleMeta', 'studio'),
+      { earnedIds, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  } catch {
+    // non-fatal
   }
 }
