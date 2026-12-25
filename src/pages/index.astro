@@ -1,0 +1,99 @@
+---
+import Base from '../layouts/Base.astro';
+import CatalogCard from '../components/CatalogCard.astro';
+---
+<Base
+  title="Yet Another Games — Daily Logic & Card Puzzles"
+  description="Four handcrafted daily puzzle and card games by Three Ten Labs. Play Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S. free in your browser with shared daily leaderboards and streaks."
+  canonical="/"
+>
+  <section class="studio-hero lab-grid">
+    <div class="wrap">
+      <div class="studio-intro rise">
+        <div>
+          <span class="tag tag-pill"><span class="status-dot" aria-hidden="true"></span>Daily Puzzle Arcade · By Three Ten Labs</span>
+          <h1>Yet Another Games.</h1>
+        </div>
+        <div class="studio-intro-copy">
+          <p>
+            Four small daily logic &amp; card puzzles built for a five-minute coffee break. Same deal for everyone at midnight Eastern, one shared leaderboard account, zero downloads.
+          </p>
+          <a href="https://www.threetenlabs.com/">Made by Three Ten Labs →</a>
+        </div>
+      </div>
+
+      <div class="catalog-grid-2">
+        <CatalogCard
+          id="yapp"
+          code="04 / Path Puzzle"
+          metaNote="Daily 5×5 · 6×6 · 7×7"
+          title="Y.A.P.P."
+          subtitle="Yet Another Path Puzzle · Web"
+          description="Trace one continuous copper path through numbered waypoints, navigate around barrier walls, and fill every square on guaranteed-solvable daily grids."
+          icon="/img/yapp/icon.svg"
+          iconAlt="Y.A.P.P. game icon"
+          screenshot="/img/yapp/board-desktop-800.webp"
+          screenshotAlt="A Y.A.P.P. continuous path puzzle board with glowing copper ribbon, waypoints, and barrier walls"
+          stageUrl="yetanother.games/yapp"
+          playHref="/yapp/"
+          playLabel="Play Y.A.P.P. free"
+          footLabel="Desktop & Mobile Web"
+        />
+
+        <CatalogCard
+          id="yads"
+          code="03 / Dragon Solitaire"
+          metaNote="Daily Deals · Free Play"
+          title="Y.A.D.S."
+          subtitle="Yet Another Dragon Solitaire · Web"
+          description="Tactical 100% face-up dragon solitaire. Stack descending different colors, lock matching Dragon sets into Free Cells, and clear guaranteed-winnable daily tables."
+          icon="/img/yads/icon.svg"
+          iconAlt="Y.A.D.S. game icon"
+          screenshot="/img/yads/board-desktop-800.webp"
+          screenshotAlt="A Y.A.D.S. dragon solitaire table with ivory tiles, locked red dragon seal, and green dragon lock button ready"
+          stageUrl="yetanother.games/yads"
+          playHref="/yads/"
+          playLabel="Play Y.A.D.S. free"
+          footLabel="Desktop & Mobile Web"
+        />
+
+        <CatalogCard
+          id="yarp"
+          code="02 / Ricochet Puzzle"
+          metaNote="Exact Optimal Par · Daily"
+          title="Y.A.R.P."
+          subtitle="Yet Another Ricochet Puzzle · Web"
+          description="Slide pucks off walls and bumpers to land the red star on the goal in exact optimal moves. Easy, Medium &amp; Hard dailies + unlimited Free Play."
+          icon="/img/yarp/icon.svg"
+          iconAlt="Y.A.R.P. game icon"
+          screenshot="/img/yarp/board-desktop-800.webp"
+          screenshotAlt="A Y.A.R.P. daily ricochet puzzle board with red star puck, bumpers, and global standings"
+          stageUrl="yetanother.games/yarp"
+          playHref="/yarp/"
+          playLabel="Play Y.A.R.P. free"
+          footLabel="Desktop & Mobile Web"
+        />
+
+        <CatalogCard
+          id="yass"
+          code="01 / Spider Solitaire"
+          rating="5.0 App Store"
+          title="Y.A.S.S."
+          subtitle="Yet Another Spider Solitaire · iOS, Android & Web"
+          description="Free spider solitaire with 1, 2 &amp; 4 suits, a daily winnable Deal of the Day, and slide-back undo — sharing your exact player handle and avatar across every game here."
+          icon="/img/yass/icon-256.webp"
+          iconAlt="Y.A.S.S. app icon"
+          screenshot="/img/yass/board-desktop-800.webp"
+          screenshotAlt="A Y.A.S.S. spider solitaire game in progress in a browser window"
+          stageUrl="threetenlabs.com/play"
+          playHref="https://www.threetenlabs.com/play/"
+          playLabel="Play in browser"
+          secondaryHref="https://www.threetenlabs.com/yass/"
+          secondaryLabel="iOS / Android"
+          footLabel="Guides & FAQ →"
+          footHref="https://www.threetenlabs.com/yass/"
+        />
+      </div>
+    </div>
+  </section>
+</Base>

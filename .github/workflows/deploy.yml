@@ -1,0 +1,48 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run tests & build site
+        run: npm run build
+      # Optional: when game.json names a release tag with play.zip (from threetenlabs/yass),
+      # unpack Y.A.S.S. web directly at yetanother.games/play/.
+      - name: Add Y.A.S.S. at /play/ if configured
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(node -p "require('./game.json').release || ''")
+          if [ -n "$tag" ]; then
+            gh release download "$tag" --pattern play.zip --dir /tmp
+            mkdir -p dist/play && unzip -q /tmp/play.zip -d dist/play
+            REQUIRE_GAME=1 node scripts/check-build.mjs
+          else
+            echo "game.json release is null; skipping /play/ unpack for now."
+          fi
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com

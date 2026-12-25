@@ -1,0 +1,33 @@
+---
+const path = Astro.url.pathname;
+const links = [
+  { href: '/yarp/', label: 'Y.A.R.P.' },
+  { href: '/yads/', label: 'Y.A.D.S.' },
+  { href: '/yapp/', label: 'Y.A.P.P.' },
+  { href: 'https://www.threetenlabs.com/play/', label: 'Y.A.S.S.', external: true },
+];
+---
+<header class="site-header">
+  <div class="wrap">
+    <div class="header-top-row">
+      <a class="ya-wordmark" href="/" aria-label="Yet Another Games home">
+        <img src="/img/brand/icon.svg" alt="" width="34" height="34" class="ya-wordmark-icon" />
+        <span class="ya-wordmark-text">yetanother<strong>.games</strong></span>
+      </a>
+      <div id="ttl-header-auth" class="header-auth-slot"></div>
+    </div>
+    <div class="nav-group">
+      <nav class="site-nav" aria-label="Games">
+        {links.map((l) => (
+          <a
+            href={l.href}
+            aria-current={!l.external && path.startsWith(l.href) ? 'page' : undefined}
+          >
+            {l.label}
+          </a>
+        ))}
+      </nav>
+      <a class="nav-cta" href="/">All 4 Games</a>
+    </div>
+  </div>
+</header>

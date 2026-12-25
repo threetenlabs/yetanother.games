@@ -1,0 +1,4 @@
+{
+  "release": null,
+  "_comment": "Optional: set to a GitHub release tag of threetenlabs/yetanother.games containing play.zip (from threetenlabs/yass make build-web-prod) to host Y.A.S.S. directly at yetanother.games/play/."
+}

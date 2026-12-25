@@ -1,0 +1,88 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+const SITE = 'https://yetanother.games';
+
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogImage?: string;
+  jsonLd?: object[];
+  noindex?: boolean;
+  favicon?: string;
+  appleTouchIcon?: string;
+  manifest?: string;
+  appTitle?: string;
+  themeColor?: string;
+}
+
+const {
+  title,
+  description,
+  canonical,
+  ogImage = '/img/yapp/board-desktop.webp',
+  jsonLd = [],
+  noindex = false,
+  favicon = '/img/brand/icon.svg',
+  appleTouchIcon = '/img/brand/apple-touch-icon.png',
+  manifest,
+  appTitle = 'Yet Another Games',
+  themeColor = '#101b33',
+} = Astro.props;
+
+const canonicalUrl = new URL(canonical ?? Astro.url.pathname, SITE).href;
+const fullTitle = title.includes('Yet Another') ? title : `${title} | Yet Another Games`;
+
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Three Ten Labs',
+  url: 'https://www.threetenlabs.com/',
+  email: 'hello@threetenlabs.com',
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yet Another Games" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={new URL(ogImage, SITE).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content={themeColor} />
+    <meta name="apple-mobile-web-app-title" content={appTitle} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <link rel="icon" type="image/png" href="/img/brand/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon} />
+    {manifest && <link rel="manifest" href={manifest} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json" set:html={JSON.stringify([org, ...jsonLd])} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
