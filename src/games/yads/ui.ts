@@ -1207,6 +1207,7 @@ export function mountYadsApp(root: HTMLElement): void {
             nameIsGenerated: ctrl.signedInUser.nameIsGenerated,
           }
         : null,
+      authResolved: authReady,
       onSignIn: () => {
         authError = null;
         ctrl.openDailyTier();

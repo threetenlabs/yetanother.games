@@ -1019,6 +1019,7 @@ export function mountYapp(root: HTMLElement): void {
             nameIsGenerated: activeProfile.nameIsGenerated,
           }
         : null,
+      authResolved: authReady,
       onOpenProfile: openProfileModal,
       onSignIn: () => {
         authError = null;

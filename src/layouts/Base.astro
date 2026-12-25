@@ -99,6 +99,13 @@ const website = {
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('ttl_signed_in_hint_v1') === '1') {
+          document.documentElement.dataset.ttlSignedIn = '1';
+        }
+      } catch {}
+    </script>
     <script type="application/ld+json" set:html={JSON.stringify([org, website, ...jsonLd])} />
     <slot name="head" />
   </head>

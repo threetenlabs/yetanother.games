@@ -773,19 +773,40 @@ export function mountDailyHub(root: HTMLElement): void {
             nameIsGenerated: activeProfile.nameIsGenerated,
           }
         : null,
-      authReady,
-      onSignInClick: () => {
+      authResolved: authReady,
+      onSignIn: () => {
         authError = null;
         signInModalOpen = true;
         render();
       },
-      onEditProfileClick: () => {
+      onOpenProfile: () => {
         window.location.href = '/yarp/';
       },
-      onSignOutClick: async () => {
+      onSignOut: async () => {
         await signOutWeb();
       },
     });
+
+    if (authReady && !activeProfile) {
+      root.innerHTML = `
+        <div class="hub-shell wrap">
+          <div class="hub-card" style="max-width:420px;margin:28px auto;text-align:center;padding:28px 22px;">
+            <h1 style="margin:0 0 8px;font-size:1.55rem;">Stats</h1>
+            <p class="hub-inspect-desc" style="margin-bottom:18px;">
+              Sign in to view your 4-game standings, completion calendar, shared streaks, and trophies.
+            </p>
+            ${authError ? `<div class="hub-auth-err">${escapeHtml(authError)}</div>` : ''}
+            <div class="hub-auth-btns">
+              <button type="button" class="hub-auth-btn apple" id="btnHubApple" ${authBusy ? 'disabled' : ''}>Sign in with Apple</button>
+              <button type="button" class="hub-auth-btn google" id="btnHubGoogle" ${authBusy ? 'disabled' : ''}>Sign in with Google</button>
+            </div>
+          </div>
+        </div>
+      `;
+      root.querySelector('#btnHubApple')?.addEventListener('click', () => doSignIn('apple'));
+      root.querySelector('#btnHubGoogle')?.addEventListener('click', () => doSignIn('google'));
+      return;
+    }
 
     root.innerHTML = `
       <div class="hub-shell wrap">

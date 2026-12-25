@@ -304,6 +304,14 @@ p {
   display: contents;
 }
 
+.site-nav a.nav-auth-only {
+  display: none;
+}
+
+html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
+  display: inline-flex;
+}
+
 .header-auth-slot:empty {
   display: none;
 }

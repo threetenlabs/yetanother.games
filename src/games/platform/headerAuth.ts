@@ -1,3 +1,11 @@
+import { identifyAnalyticsUser, trackGameEvent } from './analytics.ts';
+import {
+  signInWithAppleWeb,
+  signInWithGoogleWeb,
+  signOutWeb,
+  subscribeAuthProfile,
+  type ThreeTenProfile,
+} from './firebase.ts';
 import { escapeHtml } from './profile.ts';
 
 export interface HeaderAuthUser {
@@ -6,13 +14,30 @@ export interface HeaderAuthUser {
   nameIsGenerated?: boolean;
 }
 
+const SIGNIN_HINT_KEY = 'ttl_signed_in_hint_v1';
+
+export function syncSignedInNavState(isSignedIn: boolean): void {
+  if (typeof document === 'undefined') return;
+  if (isSignedIn) {
+    document.documentElement.dataset.ttlSignedIn = '1';
+  } else {
+    delete document.documentElement.dataset.ttlSignedIn;
+  }
+  try {
+    if (isSignedIn) localStorage.setItem(SIGNIN_HINT_KEY, '1');
+    else localStorage.removeItem(SIGNIN_HINT_KEY);
+  } catch {
+    // ignore private browsing errors
+  }
+}
+
 /**
  * Mounts the signed-in avatar/handle pill (or Sign in button) directly into
- * the site Header (`#ttl-header-auth`) on game pages so mobile screens reclaim
- * an entire row of vertical space above the board.
+ * the site Header (`#ttl-header-auth`) across all pages.
  */
 export function renderHeaderAuth(params: {
   user: HeaderAuthUser | null;
+  authResolved?: boolean;
   onSignIn: () => void;
   onOpenProfile: () => void;
   onSignOut: () => void;
@@ -22,6 +47,7 @@ export function renderHeaderAuth(params: {
   if (!slot) return;
 
   if (params.user) {
+    syncSignedInNavState(true);
     const avatar = params.user.photoUrl
       ? `<img class="ttl-hdr-avatar" src="${params.user.photoUrl}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`
       : '';
@@ -41,9 +67,121 @@ export function renderHeaderAuth(params: {
     slot.querySelector('#ttlHdrProfileBtn')?.addEventListener('click', params.onOpenProfile);
     slot.querySelector('#ttlHdrSignOutBtn')?.addEventListener('click', params.onSignOut);
   } else {
+    if (params.authResolved !== false) {
+      syncSignedInNavState(false);
+    }
     slot.innerHTML = `
       <button type="button" class="ttl-hdr-signin" id="ttlHdrSignInBtn">Sign in</button>
     `;
     slot.querySelector('#ttlHdrSignInBtn')?.addEventListener('click', params.onSignIn);
   }
+}
+
+/**
+ * Lightweight header auth mount for non-game pages (e.g. homepage) so the
+ * Sign in / Profile pill and auth-gated Stats nav link stay live everywhere.
+ */
+export function mountHomeHeaderAuth(): void {
+  if (typeof document === 'undefined') return;
+  let activeProfile: ThreeTenProfile | null = null;
+  let authReady = false;
+  let modalOpen = false;
+  let authBusy = false;
+  let authError: string | null = null;
+
+  let modalHost: HTMLElement | null = null;
+
+  function ensureModalHost(): HTMLElement {
+    if (!modalHost) {
+      modalHost = document.createElement('div');
+      document.body.appendChild(modalHost);
+    }
+    return modalHost;
+  }
+
+  async function doSignIn(provider: 'apple' | 'google'): Promise<void> {
+    if (authBusy) return;
+    authBusy = true;
+    authError = null;
+    renderModal();
+    try {
+      if (provider === 'apple') await signInWithAppleWeb();
+      else await signInWithGoogleWeb();
+      modalOpen = false;
+      trackGameEvent('sign_in_success', { game_id: 'hub', provider });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in cancelled';
+      if (!msg.includes('popup-closed-by-user')) authError = msg;
+    } finally {
+      authBusy = false;
+      renderModal();
+    }
+  }
+
+  function renderModal(): void {
+    const host = ensureModalHost();
+    if (!modalOpen) {
+      host.innerHTML = '';
+      return;
+    }
+    host.innerHTML = `
+      <div class="ttl-confirm-backdrop" id="homeAuthBackdrop" role="dialog" aria-modal="true" aria-label="Sign in">
+        <div class="ttl-confirm-card">
+          <h2>Sign In</h2>
+          <p>Sign in once for Daily boards, shared streaks, and stats across all four games.</p>
+          ${authError ? `<div style="color:#b91c1c;font-size:0.8rem;margin:-8px 0 12px;">${escapeHtml(authError)}</div>` : ''}
+          <div class="ttl-confirm-actions">
+            <button type="button" class="ttl-confirm-btn primary" id="btnHomeApple" ${authBusy ? 'disabled' : ''}>Sign in with Apple</button>
+            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeGoogle" ${authBusy ? 'disabled' : ''}>Sign in with Google</button>
+            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeCloseAuth" style="border-color:transparent;background:transparent;color:var(--muted);">Cancel</button>
+          </div>
+        </div>
+      </div>
+    `;
+    host.querySelector('#btnHomeApple')?.addEventListener('click', () => doSignIn('apple'));
+    host.querySelector('#btnHomeGoogle')?.addEventListener('click', () => doSignIn('google'));
+    host.querySelector('#btnHomeCloseAuth')?.addEventListener('click', () => {
+      modalOpen = false;
+      renderModal();
+    });
+    host.querySelector('#homeAuthBackdrop')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'homeAuthBackdrop') {
+        modalOpen = false;
+        renderModal();
+      }
+    });
+  }
+
+  function renderBar(): void {
+    renderHeaderAuth({
+      user: activeProfile
+        ? {
+            name: activeProfile.name,
+            photoUrl: activeProfile.photoUrl,
+            nameIsGenerated: activeProfile.nameIsGenerated,
+          }
+        : null,
+      authResolved: authReady,
+      onSignIn: () => {
+        authError = null;
+        modalOpen = true;
+        renderModal();
+      },
+      onOpenProfile: () => {
+        window.location.href = '/stats/';
+      },
+      onSignOut: async () => {
+        await signOutWeb();
+      },
+    });
+  }
+
+  subscribeAuthProfile((profile, ready) => {
+    activeProfile = profile;
+    authReady = ready;
+    identifyAnalyticsUser(profile?.uid ?? null, { provider: profile?.provider });
+    renderBar();
+  });
+
+  renderBar();
 }

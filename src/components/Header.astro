@@ -1,11 +1,11 @@
 ---
 const path = Astro.url.pathname;
-const links = [
+const links: Array<{ href: string; label: string; authOnly?: boolean }> = [
   { href: '/yarp/', label: 'Y.A.R.P.' },
   { href: '/yads/', label: 'Y.A.D.S.' },
   { href: '/yapp/', label: 'Y.A.P.P.' },
   { href: '/play/', label: 'Y.A.S.S.' },
-  { href: '/stats/', label: 'Stats' },
+  { href: '/stats/', label: 'Stats', authOnly: true },
 ];
 ---
 <header class="site-header">
@@ -22,13 +22,13 @@ const links = [
         {links.map((l) => (
           <a
             href={l.href}
-            aria-current={!l.external && path.startsWith(l.href) ? 'page' : undefined}
+            class={l.authOnly ? 'nav-auth-only' : undefined}
+            aria-current={path.startsWith(l.href) ? 'page' : undefined}
           >
             {l.label}
           </a>
         ))}
       </nav>
-      <a class="nav-cta" href="/">All 4 Games</a>
     </div>
   </div>
 </header>

@@ -270,6 +270,8 @@ const homeJsonLd = [
 
   <script>
     import { trackGameEvent } from '../games/platform/analytics.ts';
+    import { mountHomeHeaderAuth } from '../games/platform/headerAuth.ts';
+    mountHomeHeaderAuth();
     trackGameEvent('game_viewed', { game_id: 'hub' });
     document.querySelectorAll<HTMLElement>('[data-game]').forEach((card) => {
       const target = card.dataset.game || 'unknown';
