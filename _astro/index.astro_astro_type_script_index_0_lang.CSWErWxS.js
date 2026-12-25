@@ -1,1 +1,0 @@
-import{t as a}from"./analytics.CaP8v3-S.js";a("game_viewed",{game_id:"hub"});document.querySelectorAll("[data-game]").forEach(e=>{const t=e.dataset.game||"unknown";e.querySelectorAll("a").forEach(m=>{m.addEventListener("click",()=>{a("game_switched",{from_game:"hub",to_game:t,source:"hub"})})})});
