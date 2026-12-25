@@ -36,6 +36,8 @@ import {
   renderGameSwitcherMenu,
   renderHowToPlayLabel,
   renderSoundIconSvg,
+  renderSwitchConfirmModal,
+  type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
@@ -258,6 +260,33 @@ export function mountYapp(root: HTMLElement): void {
   let tutorialOpen = false;
   let tutorialStep = 0;
   let switcherOpen = false;
+  let pendingSwitch: SwitchConfirmState | null = null;
+
+  function requestSwitchIfInProgress(destLabel: string, actionLabel: string, onConfirm: () => void) {
+    if (!ctrl.hasInProgressAttempt()) {
+      onConfirm();
+      return;
+    }
+    const wasPaused = ctrl.paused;
+    if (!wasPaused) ctrl.pause();
+    pendingSwitch = {
+      isDaily: ctrl.mode === 'daily',
+      currentTierLabel: YAPP_TIER_CONFIG[ctrl.tier].label,
+      destLabel,
+      actionLabel,
+      wasPaused,
+      onConfirm,
+    };
+    render();
+  }
+
+  function cancelPendingSwitch() {
+    if (!pendingSwitch) return;
+    const shouldResume = !pendingSwitch.wasPaused;
+    pendingSwitch = null;
+    if (shouldResume) ctrl.resume();
+    render();
+  }
   let toastQueue: AchievementDef[] = [];
   let toastTimer: number | null = null;
 
@@ -791,7 +820,7 @@ export function mountYapp(root: HTMLElement): void {
       `;
     }
 
-    if (ctrl.paused && !ctrl.solved) {
+    if (ctrl.paused && !ctrl.solved && !pendingSwitch) {
       return `
         <div class="ttl-pause-overlay">
           <div class="ttl-pause-box">
@@ -1126,6 +1155,7 @@ export function mountYapp(root: HTMLElement): void {
       ${renderAchievementsModal()}
       ${renderProfileModal()}
       ${renderTutorialModal({ gameId: 'yapp', open: tutorialOpen, step: tutorialStep })}
+      ${renderSwitchConfirmModal(pendingSwitch)}
       ${renderAchievementToast()}
     `;
 
@@ -1225,21 +1255,24 @@ export function mountYapp(root: HTMLElement): void {
       }
     });
     const doNewFree = () => {
-      const prevSolved = ctrl.solved;
-      const prevMoves = Math.max(0, ctrl.path.length - 1);
-      clearHint(false);
-      submitStatus = null;
-      victoryOverlayOpen = false;
-      hintsUsedOnBoard = 0;
-      ctrl.newFreePuzzle();
-      trackGameEvent('game_new_free_deal', {
-        game_id: 'yapp',
-        tier: ctrl.tier,
-        prev_solved: prevSolved,
-        prev_moves: prevMoves,
-      });
-      window.history.replaceState({}, '', '/yapp/');
-      render();
+      const runDeal = () => {
+        const prevSolved = ctrl.solved;
+        const prevMoves = Math.max(0, ctrl.path.length - 1);
+        clearHint(false);
+        submitStatus = null;
+        victoryOverlayOpen = false;
+        hintsUsedOnBoard = 0;
+        ctrl.newFreePuzzle();
+        trackGameEvent('game_new_free_deal', {
+          game_id: 'yapp',
+          tier: ctrl.tier,
+          prev_solved: prevSolved,
+          prev_moves: prevMoves,
+        });
+        window.history.replaceState({}, '', '/yapp/');
+        render();
+      };
+      requestSwitchIfInProgress('a new board', 'New Free Board', runDeal);
     };
     root.querySelector('#btnNewFreeWin')?.addEventListener('click', doNewFree);
     root.querySelector('#btnNewFreeFoot')?.addEventListener('click', doNewFree);
@@ -1278,6 +1311,16 @@ export function mountYapp(root: HTMLElement): void {
       }
     });
 
+    root.querySelector('#btnConfirmKeepPlaying')?.addEventListener('click', cancelPendingSwitch);
+    root.querySelector('#switchConfirmBackdrop')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'switchConfirmBackdrop') cancelPendingSwitch();
+    });
+    root.querySelector('#btnConfirmProceed')?.addEventListener('click', () => {
+      const fn = pendingSwitch?.onConfirm;
+      pendingSwitch = null;
+      fn?.();
+    });
+
     // Mode & tier switching
     root.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -1285,32 +1328,36 @@ export function mountYapp(root: HTMLElement): void {
         stopYesterdayReplay();
         const prevMode = ctrl.mode;
         const next = el.dataset.mode as 'daily' | 'free';
-        if (next === 'daily') {
-          if (ctrl.setMode('daily')) {
+        if (next === prevMode) return;
+        const label = next === 'daily' ? `Daily #${puzzleNumber}` : 'Free Play';
+        requestSwitchIfInProgress(label, `Switch to ${label}`, () => {
+          if (next === 'daily') {
+            if (ctrl.setMode('daily')) {
+              hintsUsedOnBoard = 0;
+              trackGameEvent('mode_changed', {
+                game_id: 'yapp',
+                from_mode: prevMode,
+                to_mode: 'daily',
+                tier: ctrl.tier,
+              });
+              submitStatus = null;
+              victoryOverlayOpen = false;
+              window.history.replaceState({}, '', '/yapp/');
+              render();
+              refreshLeaderboard(true);
+            }
+          } else if (ctrl.setMode('free')) {
             hintsUsedOnBoard = 0;
             trackGameEvent('mode_changed', {
               game_id: 'yapp',
               from_mode: prevMode,
-              to_mode: 'daily',
+              to_mode: 'free',
               tier: ctrl.tier,
             });
-            submitStatus = null;
             victoryOverlayOpen = false;
-            window.history.replaceState({}, '', '/yapp/');
             render();
-            refreshLeaderboard(true);
           }
-        } else if (ctrl.setMode('free')) {
-          hintsUsedOnBoard = 0;
-          trackGameEvent('mode_changed', {
-            game_id: 'yapp',
-            from_mode: prevMode,
-            to_mode: 'free',
-            tier: ctrl.tier,
-          });
-          victoryOverlayOpen = false;
-          render();
-        }
+        });
       });
     });
 
@@ -1321,29 +1368,35 @@ export function mountYapp(root: HTMLElement): void {
         yestStep = 1;
         const prevTier = ctrl.tier;
         const nextTier = el.dataset.tier as DifficultyTier;
-        if (ctrl.setTier(nextTier)) {
-          hintsUsedOnBoard = 0;
-          trackGameEvent('tier_changed', {
-            game_id: 'yapp',
-            mode: ctrl.mode,
-            from_tier: prevTier,
-            to_tier: nextTier,
-          });
-          submitStatus = null;
-          victoryOverlayOpen = false;
-          render();
-          if (ctrl.mode === 'daily') refreshLeaderboard(true);
-        }
+        if (nextTier === prevTier) return;
+        const label = YAPP_TIER_CONFIG[nextTier].label;
+        requestSwitchIfInProgress(label, `Switch to ${label}`, () => {
+          if (ctrl.setTier(nextTier)) {
+            hintsUsedOnBoard = 0;
+            trackGameEvent('tier_changed', {
+              game_id: 'yapp',
+              mode: ctrl.mode,
+              from_tier: prevTier,
+              to_tier: nextTier,
+            });
+            submitStatus = null;
+            victoryOverlayOpen = false;
+            render();
+            if (ctrl.mode === 'daily') refreshLeaderboard(true);
+          }
+        });
       });
     });
 
     root.querySelector('#btnHookToDaily')?.addEventListener('click', () => {
       clearHint(false);
-      ctrl.openDailyTier();
-      submitStatus = null;
-      victoryOverlayOpen = false;
-      render();
-      refreshLeaderboard(true);
+      requestSwitchIfInProgress(`Daily #${puzzleNumber}`, `Switch to Daily #${puzzleNumber}`, () => {
+        ctrl.openDailyTier();
+        submitStatus = null;
+        victoryOverlayOpen = false;
+        render();
+        refreshLeaderboard(true);
+      });
     });
 
     root.querySelector('#btnSwitchFreeGate')?.addEventListener('click', () => {
@@ -1641,6 +1694,10 @@ export function mountYapp(root: HTMLElement): void {
       render();
       return;
     }
+    if (pendingSwitch) {
+      if (e.key === 'Escape') cancelPendingSwitch();
+      return;
+    }
     if (ctrl.paused && !ctrl.solved) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
@@ -1706,7 +1763,7 @@ export function mountYapp(root: HTMLElement): void {
 
   watchFocusPause({
     shouldPause: () =>
-      ctrl.canPause() && !tutorialOpen && !profileOpen && !cabinetOpen && !authBusy,
+      ctrl.canPause() && !pendingSwitch && !tutorialOpen && !profileOpen && !cabinetOpen && !authBusy,
     onPause: () => {
       endTrace();
       clearHint(false);

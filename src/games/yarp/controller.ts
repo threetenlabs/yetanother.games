@@ -169,6 +169,14 @@ export class YarpController {
     return this.mode === 'daily' ? this.startMs > 0 : this.moveLog.length > 0;
   }
 
+  hasInProgressAttempt(): boolean {
+    if (this.solved || this.isDailyGated() || this.dailyPendingStart) return false;
+    if (this.mode === 'daily') {
+      return this.startMs > 0 || this.accumulatedMs > 0 || this.moveLog.length > 0;
+    }
+    return this.moveLog.length > 0;
+  }
+
   pause(): boolean {
     if (!this.canPause()) return false;
     if (this.startMs > 0) {
@@ -574,6 +582,9 @@ export class YarpController {
 
   setMode(nextMode: 'daily' | 'free'): boolean {
     if (nextMode === this.mode) return false;
+    if (this.mode === 'daily' && this.hasInProgressAttempt() && !this.paused) {
+      this.pause();
+    }
     this.mode = nextMode;
     if (nextMode === 'daily') {
       this.tier = this.pickInitialDailyTier();
@@ -592,6 +603,9 @@ export class YarpController {
 
   setTier(nextTier: DifficultyTier): boolean {
     if (nextTier === this.tier) return false;
+    if (this.mode === 'daily' && this.hasInProgressAttempt() && !this.paused) {
+      this.pause();
+    }
     this.tier = nextTier;
     if (this.mode === 'daily') {
       this.saveActiveDailyTier(nextTier);

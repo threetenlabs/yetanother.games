@@ -185,4 +185,72 @@ describe('Playtest Polish & UX Regression Suite', () => {
     assert.equal(experimented.isPerfect, true);
     assert.ok(clean.total > experimented.total);
   });
+
+  it('detects in-progress attempts and pauses Daily timer cleanly when switching tiers or modes across all 3 games', () => {
+    let clock = 2_000_000;
+    const now = () => clock;
+
+    // Y.A.D.S.: Daily Easy -> start -> 15s -> switch to Medium -> 60s later switch back -> Easy stayed paused at 15s!
+    const yadsLocal = memoryStorage();
+    const yads = new YadsController({
+      dateKey: '2026-12-25',
+      store: new DailyStore('yads', { storage: yadsLocal, now }),
+      localStorage: yadsLocal,
+      sessionStorage: memoryStorage(),
+      now,
+    });
+    yads.signInPreview('apple', 'Helf');
+    yads.openDailyTier('easy');
+    assert.equal(yads.hasInProgressAttempt(), false); // still on Click-to-Start overlay
+    yads.startDailyAttempt();
+    assert.equal(yads.hasInProgressAttempt(), true);
+    clock += 15_000;
+    assert.equal(yads.tickElapsed(), 15);
+    yads.setTier('medium');
+    clock += 60_000;
+    yads.setTier('easy');
+    assert.equal(yads.paused, true);
+    assert.equal(yads.tickElapsed(), 15);
+
+    // Y.A.R.P.: same protection
+    const yarpLocal = memoryStorage();
+    const yarp = new YarpController({
+      dateKey: '2026-12-25',
+      store: new DailyStore('yarp', { storage: yarpLocal, now }),
+      localStorage: yarpLocal,
+      sessionStorage: memoryStorage(),
+      now,
+    });
+    yarp.signInPreview('apple', 'Helf');
+    yarp.openDailyTier('easy');
+    assert.equal(yarp.hasInProgressAttempt(), false);
+    yarp.startDailyAttempt();
+    assert.equal(yarp.hasInProgressAttempt(), true);
+    clock += 12_000;
+    yarp.setMode('free');
+    clock += 45_000;
+    yarp.setMode('daily');
+    assert.equal(yarp.paused, true);
+    assert.equal(yarp.tickElapsed(), 12);
+
+    // Y.A.P.P.: same protection
+    const yappLocal = memoryStorage();
+    const yapp = new YappController({
+      dateKey: '2026-12-25',
+      storage: yappLocal,
+      session: memoryStorage(),
+      now,
+    });
+    yapp.setSignedInUser({ uid: 'u1', name: 'Helf', provider: 'apple' });
+    yapp.openDailyTier('easy');
+    assert.equal(yapp.hasInProgressAttempt(), false);
+    yapp.startDailyAttempt();
+    assert.equal(yapp.hasInProgressAttempt(), true);
+    clock += 9_000;
+    yapp.setTier('hard');
+    clock += 50_000;
+    yapp.setTier('easy');
+    assert.equal(yapp.paused, true);
+    assert.equal(yapp.tickElapsed(), 9);
+  });
 });

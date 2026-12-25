@@ -115,3 +115,33 @@ export function formatLeaderboardBadge(live: boolean, env: 'prod' | 'nonprod'): 
 export function renderHowToPlayLabel(): string {
   return `${GUIDE_ICON_SVG}<span class="ttl-guide-full">How to Play</span><span class="ttl-guide-short">Guide</span>`;
 }
+
+export interface SwitchConfirmState {
+  isDaily: boolean;
+  currentTierLabel: string;
+  destLabel: string;
+  actionLabel: string;
+  wasPaused: boolean;
+  onConfirm: () => void;
+}
+
+export function renderSwitchConfirmModal(pending: SwitchConfirmState | null): string {
+  if (!pending) return '';
+  const heading = pending.isDaily ? 'Switch puzzles?' : 'Leave current game?';
+  const body = pending.isDaily
+    ? `Your ${pending.currentTierLabel} Daily progress and timer will pause so you can finish it later.`
+    : `Your current Free Play progress will be replaced.`;
+
+  return `
+    <div class="ttl-confirm-backdrop" id="switchConfirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="ttlConfirmTitle">
+      <div class="ttl-confirm-card">
+        <h2 id="ttlConfirmTitle">${heading}</h2>
+        <p>${body}</p>
+        <div class="ttl-confirm-actions">
+          <button type="button" class="ttl-confirm-btn primary" id="btnConfirmKeepPlaying">Keep Playing</button>
+          <button type="button" class="ttl-confirm-btn secondary" id="btnConfirmProceed">${pending.actionLabel}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}

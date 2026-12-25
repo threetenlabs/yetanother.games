@@ -36,6 +36,8 @@ import {
   renderGameSwitcherMenu,
   renderHowToPlayLabel,
   renderSoundIconSvg,
+  renderSwitchConfirmModal,
+  type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
@@ -151,6 +153,33 @@ export function mountYadsApp(root: HTMLElement): void {
   let tutorialOpen = false;
   let tutorialStep = 0;
   let switcherOpen = false;
+  let pendingSwitch: SwitchConfirmState | null = null;
+
+  function requestSwitchIfInProgress(destLabel: string, actionLabel: string, onConfirm: () => void) {
+    if (!ctrl.hasInProgressAttempt()) {
+      onConfirm();
+      return;
+    }
+    const wasPaused = ctrl.paused;
+    if (!wasPaused) ctrl.pause();
+    pendingSwitch = {
+      isDaily: ctrl.mode === 'daily',
+      currentTierLabel: YADS_TIER_CONFIG[ctrl.tier].label,
+      destLabel,
+      actionLabel,
+      wasPaused,
+      onConfirm,
+    };
+    render();
+  }
+
+  function cancelPendingSwitch() {
+    if (!pendingSwitch) return;
+    const shouldResume = !pendingSwitch.wasPaused;
+    pendingSwitch = null;
+    if (shouldResume) ctrl.resume();
+    render();
+  }
   let toastQueue: AchievementDef[] = [];
   let toastTimer: number | null = null;
 
@@ -1444,7 +1473,7 @@ export function mountYadsApp(root: HTMLElement): void {
               </div>
             </div>
           `
-                : ctrl.paused && !ctrl.solved
+                : ctrl.paused && !ctrl.solved && !pendingSwitch
                   ? `
             <div class="ttl-pause-overlay">
               <div class="ttl-pause-box">
@@ -1658,6 +1687,7 @@ export function mountYadsApp(root: HTMLElement): void {
       ${renderAchievementsModal()}
       ${renderProfileModal()}
       ${renderTutorialModal({ gameId: 'yads', open: tutorialOpen, step: tutorialStep })}
+      ${renderSwitchConfirmModal(pendingSwitch)}
       ${renderAchievementToast()}
     `;
 
@@ -2086,42 +2116,56 @@ export function mountYadsApp(root: HTMLElement): void {
       }
     });
 
+    root.querySelector('#btnConfirmKeepPlaying')?.addEventListener('click', cancelPendingSwitch);
+    root.querySelector('#switchConfirmBackdrop')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'switchConfirmBackdrop') cancelPendingSwitch();
+    });
+    root.querySelector('#btnConfirmProceed')?.addEventListener('click', () => {
+      const fn = pendingSwitch?.onConfirm;
+      pendingSwitch = null;
+      fn?.();
+    });
+
     // Mode & tier switching (both mobile above-the-board bar & desktop sidebar)
     root.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => {
       el.addEventListener('click', () => {
         clearHint(false);
         const prevMode = ctrl.mode;
         const next = el.dataset.mode as 'daily' | 'free';
-        if (next === 'daily') {
-          if (ctrl.setMode('daily')) {
+        if (next === prevMode) return;
+        const label = next === 'daily' ? `Daily #${puzzleNumber}` : 'Free Play';
+        requestSwitchIfInProgress(label, `Switch to ${label}`, () => {
+          if (next === 'daily') {
+            if (ctrl.setMode('daily')) {
+              hintsUsedOnDeal = 0;
+              trackGameEvent('mode_changed', {
+                game_id: 'yads',
+                from_mode: prevMode,
+                to_mode: 'daily',
+                tier: ctrl.tier,
+              });
+              if (ctrl.isDailyGated() && !dotdCtaTracked) {
+                dotdCtaTracked = true;
+                trackGameEvent('dotd_cta_shown', { game_id: 'yads', tier: ctrl.tier });
+              }
+              submitStatus = null;
+              victoryOverlayOpen = false;
+              window.history.replaceState({}, '', '/yads/');
+              render();
+              refreshLeaderboard(true);
+            }
+          } else if (ctrl.setMode('free')) {
             hintsUsedOnDeal = 0;
             trackGameEvent('mode_changed', {
               game_id: 'yads',
               from_mode: prevMode,
-              to_mode: 'daily',
+              to_mode: 'free',
               tier: ctrl.tier,
             });
-            if (ctrl.isDailyGated() && !dotdCtaTracked) {
-              dotdCtaTracked = true;
-              trackGameEvent('dotd_cta_shown', { game_id: 'yads', tier: ctrl.tier });
-            }
-            submitStatus = null;
             victoryOverlayOpen = false;
-            window.history.replaceState({}, '', '/yads/');
             render();
-            refreshLeaderboard(true);
           }
-        } else if (ctrl.setMode('free')) {
-          hintsUsedOnDeal = 0;
-          trackGameEvent('mode_changed', {
-            game_id: 'yads',
-            from_mode: prevMode,
-            to_mode: 'free',
-            tier: ctrl.tier,
-          });
-          victoryOverlayOpen = false;
-          render();
-        }
+        });
       });
     });
     root.querySelectorAll<HTMLElement>('[data-tier]').forEach((el) => {
@@ -2129,34 +2173,41 @@ export function mountYadsApp(root: HTMLElement): void {
         clearHint(false);
         const prevTier = ctrl.tier;
         const nextTier = el.dataset.tier as DifficultyTier;
-        if (ctrl.setTier(nextTier)) {
-          hintsUsedOnDeal = 0;
-          trackGameEvent('tier_changed', {
-            game_id: 'yads',
-            mode: ctrl.mode,
-            from_tier: prevTier,
-            to_tier: nextTier,
-          });
-          submitStatus = null;
-          victoryOverlayOpen = false;
-          render();
-          refreshLeaderboard(true);
-        }
+        if (nextTier === prevTier) return;
+        const label = YADS_TIER_CONFIG[nextTier].label;
+        requestSwitchIfInProgress(label, `Switch to ${label}`, () => {
+          if (ctrl.setTier(nextTier)) {
+            hintsUsedOnDeal = 0;
+            trackGameEvent('tier_changed', {
+              game_id: 'yads',
+              mode: ctrl.mode,
+              from_tier: prevTier,
+              to_tier: nextTier,
+            });
+            submitStatus = null;
+            victoryOverlayOpen = false;
+            render();
+            refreshLeaderboard(true);
+          }
+        });
       });
     });
     const handleNewFree = () => {
-      const prevSolved = ctrl.solved;
-      const prevMoves = ctrl.moveLog.length;
-      victoryOverlayOpen = false;
-      hintsUsedOnDeal = 0;
-      ctrl.dealNewFreeBoard();
-      trackGameEvent('game_new_free_deal', {
-        game_id: 'yads',
-        tier: ctrl.tier,
-        prev_solved: prevSolved,
-        prev_moves: prevMoves,
-      });
-      render();
+      const doDeal = () => {
+        const prevSolved = ctrl.solved;
+        const prevMoves = ctrl.moveLog.length;
+        victoryOverlayOpen = false;
+        hintsUsedOnDeal = 0;
+        ctrl.dealNewFreeBoard();
+        trackGameEvent('game_new_free_deal', {
+          game_id: 'yads',
+          tier: ctrl.tier,
+          prev_solved: prevSolved,
+          prev_moves: prevMoves,
+        });
+        render();
+      };
+      requestSwitchIfInProgress('a new deal', 'Deal New Table', doDeal);
     };
     root.querySelector('#btnNewFree')?.addEventListener('click', handleNewFree);
     root.querySelector('#btnNextFree')?.addEventListener('click', handleNewFree);
@@ -2590,6 +2641,10 @@ export function mountYadsApp(root: HTMLElement): void {
       render();
       return;
     }
+    if (pendingSwitch) {
+      if (e.key === 'Escape') cancelPendingSwitch();
+      return;
+    }
     if (ctrl.paused && !ctrl.solved) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
@@ -2643,7 +2698,7 @@ export function mountYadsApp(root: HTMLElement): void {
 
   watchFocusPause({
     shouldPause: () =>
-      ctrl.canPause() && !tutorialOpen && !profileOpen && !cabinetOpen && !authBusy,
+      ctrl.canPause() && !pendingSwitch && !tutorialOpen && !profileOpen && !cabinetOpen && !authBusy,
     onPause: () => {
       cancelActiveDrag();
       clearHint(false);

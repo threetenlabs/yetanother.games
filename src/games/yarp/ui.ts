@@ -36,6 +36,8 @@ import {
   renderGameSwitcherMenu,
   renderHowToPlayLabel,
   renderSoundIconSvg,
+  renderSwitchConfirmModal,
+  type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
@@ -241,6 +243,33 @@ export function mountYarpApp(root: HTMLElement): void {
   let tutorialOpen = false;
   let tutorialStep = 0;
   let switcherOpen = false;
+  let pendingSwitch: SwitchConfirmState | null = null;
+
+  function requestSwitchIfInProgress(destLabel: string, actionLabel: string, onConfirm: () => void) {
+    if (!ctrl.hasInProgressAttempt()) {
+      onConfirm();
+      return;
+    }
+    const wasPaused = ctrl.paused;
+    if (!wasPaused) ctrl.pause();
+    pendingSwitch = {
+      isDaily: ctrl.mode === 'daily',
+      currentTierLabel: TIER_CONFIG[ctrl.tier].label,
+      destLabel,
+      actionLabel,
+      wasPaused,
+      onConfirm,
+    };
+    render();
+  }
+
+  function cancelPendingSwitch() {
+    if (!pendingSwitch) return;
+    const shouldResume = !pendingSwitch.wasPaused;
+    pendingSwitch = null;
+    if (shouldResume) ctrl.resume();
+    render();
+  }
   let toastQueue: AchievementDef[] = [];
   let toastTimer: number | null = null;
 
@@ -856,7 +885,7 @@ export function mountYarpApp(root: HTMLElement): void {
               </div>
             </div>
           `
-                : ctrl.paused && !ctrl.solved
+                : ctrl.paused && !ctrl.solved && !pendingSwitch
                   ? `
             <div class="ttl-pause-overlay">
               <div class="ttl-pause-box">
@@ -1087,6 +1116,7 @@ export function mountYarpApp(root: HTMLElement): void {
       ${renderAchievementsModal()}
       ${renderProfileModal()}
       ${renderTutorialModal({ gameId: 'yarp', open: tutorialOpen, step: tutorialStep })}
+      ${renderSwitchConfirmModal(pendingSwitch)}
       ${renderAchievementToast()}
     `;
 
@@ -1342,38 +1372,52 @@ export function mountYarpApp(root: HTMLElement): void {
       }
     });
 
+    root.querySelector('#btnConfirmKeepPlaying')?.addEventListener('click', cancelPendingSwitch);
+    root.querySelector('#switchConfirmBackdrop')?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'switchConfirmBackdrop') cancelPendingSwitch();
+    });
+    root.querySelector('#btnConfirmProceed')?.addEventListener('click', () => {
+      const fn = pendingSwitch?.onConfirm;
+      pendingSwitch = null;
+      fn?.();
+    });
+
     root.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => {
       el.addEventListener('click', () => {
         const prevMode = ctrl.mode;
         const next = el.dataset.mode as 'daily' | 'free';
-        if (next === 'daily') {
-          if (ctrl.setMode('daily')) {
+        if (next === prevMode) return;
+        const label = next === 'daily' ? `Daily #${puzzleNumber}` : 'Free Play';
+        requestSwitchIfInProgress(label, `Switch to ${label}`, () => {
+          if (next === 'daily') {
+            if (ctrl.setMode('daily')) {
+              trackGameEvent('mode_changed', {
+                game_id: 'yarp',
+                from_mode: prevMode,
+                to_mode: 'daily',
+                tier: ctrl.tier,
+              });
+              if (ctrl.isDailyGated() && !dotdCtaTracked) {
+                dotdCtaTracked = true;
+                trackGameEvent('dotd_cta_shown', { game_id: 'yarp', tier: ctrl.tier });
+              }
+              submitStatus = null;
+              victoryOverlayOpen = false;
+              window.history.replaceState({}, '', '/yarp/');
+              render();
+              refreshLeaderboard(true);
+            }
+          } else if (ctrl.setMode('free')) {
             trackGameEvent('mode_changed', {
               game_id: 'yarp',
               from_mode: prevMode,
-              to_mode: 'daily',
+              to_mode: 'free',
               tier: ctrl.tier,
             });
-            if (ctrl.isDailyGated() && !dotdCtaTracked) {
-              dotdCtaTracked = true;
-              trackGameEvent('dotd_cta_shown', { game_id: 'yarp', tier: ctrl.tier });
-            }
-            submitStatus = null;
             victoryOverlayOpen = false;
-            window.history.replaceState({}, '', '/yarp/');
             render();
-            refreshLeaderboard(true);
           }
-        } else if (ctrl.setMode('free')) {
-          trackGameEvent('mode_changed', {
-            game_id: 'yarp',
-            from_mode: prevMode,
-            to_mode: 'free',
-            tier: ctrl.tier,
-          });
-          victoryOverlayOpen = false;
-          render();
-        }
+        });
       });
     });
 
@@ -1381,33 +1425,40 @@ export function mountYarpApp(root: HTMLElement): void {
       el.addEventListener('click', () => {
         const prevTier = ctrl.tier;
         const nextTier = el.dataset.tier as DifficultyTier;
-        if (ctrl.setTier(nextTier)) {
-          trackGameEvent('tier_changed', {
-            game_id: 'yarp',
-            mode: ctrl.mode,
-            from_tier: prevTier,
-            to_tier: nextTier,
-          });
-          submitStatus = null;
-          victoryOverlayOpen = false;
-          render();
-          refreshLeaderboard(true);
-        }
+        if (nextTier === prevTier) return;
+        const label = TIER_CONFIG[nextTier].label;
+        requestSwitchIfInProgress(label, `Switch to ${label}`, () => {
+          if (ctrl.setTier(nextTier)) {
+            trackGameEvent('tier_changed', {
+              game_id: 'yarp',
+              mode: ctrl.mode,
+              from_tier: prevTier,
+              to_tier: nextTier,
+            });
+            submitStatus = null;
+            victoryOverlayOpen = false;
+            render();
+            refreshLeaderboard(true);
+          }
+        });
       });
     });
 
     const handleNewFree = () => {
-      const prevSolved = ctrl.solved;
-      const prevMoves = ctrl.moveLog.length;
-      victoryOverlayOpen = false;
-      ctrl.dealNewFreeBoard();
-      trackGameEvent('game_new_free_deal', {
-        game_id: 'yarp',
-        tier: ctrl.tier,
-        prev_solved: prevSolved,
-        prev_moves: prevMoves,
-      });
-      render();
+      const doDeal = () => {
+        const prevSolved = ctrl.solved;
+        const prevMoves = ctrl.moveLog.length;
+        victoryOverlayOpen = false;
+        ctrl.dealNewFreeBoard();
+        trackGameEvent('game_new_free_deal', {
+          game_id: 'yarp',
+          tier: ctrl.tier,
+          prev_solved: prevSolved,
+          prev_moves: prevMoves,
+        });
+        render();
+      };
+      requestSwitchIfInProgress('a new board', 'Deal New Board', doDeal);
     };
     root.querySelector('#btnNewFree')?.addEventListener('click', handleNewFree);
     root.querySelector('#btnNextFree')?.addEventListener('click', handleNewFree);
@@ -1598,6 +1649,10 @@ export function mountYarpApp(root: HTMLElement): void {
       }
       return;
     }
+    if (pendingSwitch) {
+      if (e.key === 'Escape') cancelPendingSwitch();
+      return;
+    }
     if (ctrl.paused && !ctrl.solved) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
@@ -1658,7 +1713,13 @@ export function mountYarpApp(root: HTMLElement): void {
 
   watchFocusPause({
     shouldPause: () =>
-      ctrl.canPause() && !tutorialOpen && !profileOpen && !cabinetOpen && !yesterdayOpen && !authBusy,
+      ctrl.canPause() &&
+      !pendingSwitch &&
+      !tutorialOpen &&
+      !profileOpen &&
+      !cabinetOpen &&
+      !yesterdayOpen &&
+      !authBusy,
     onPause: () => {
       if (ctrl.pause()) render();
     },

@@ -489,6 +489,16 @@ export class YappController {
     );
   }
 
+  hasInProgressAttempt(): boolean {
+    if (this.solved || this.isDailyGated() || (this.mode === 'daily' && this.dailyPendingStart)) {
+      return false;
+    }
+    if (this.mode === 'daily') {
+      return this.startedAtMs > 0 || this.accumulatedMs > 0 || this.path.length > 1;
+    }
+    return this.path.length > 1;
+  }
+
   pause(): boolean {
     if (!this.canPause()) return false;
     if (this.startedAtMs > 0) {
@@ -563,6 +573,9 @@ export class YappController {
 
   setMode(nextMode: YappMode): boolean {
     if (nextMode === this.mode) return false;
+    if (this.mode === 'daily' && this.hasInProgressAttempt() && !this.paused) {
+      this.pause();
+    }
     this.mode = nextMode;
     this.loadBoardState(nextMode === 'free');
     return true;
@@ -577,6 +590,9 @@ export class YappController {
 
   setTier(nextTier: DifficultyTier): boolean {
     if (nextTier === this.tier) return false;
+    if (this.mode === 'daily' && this.hasInProgressAttempt() && !this.paused) {
+      this.pause();
+    }
     this.tier = nextTier;
     if (this.mode === 'daily') {
       this.saveActiveDailyTier(nextTier);
