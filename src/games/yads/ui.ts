@@ -4,6 +4,7 @@ import {
   renderAchievementTokenSvg,
   type AchievementDef,
 } from '../platform/achievements.ts';
+import { identifyAnalyticsUser, trackGameEvent } from '../platform/analytics.ts';
 import { puzzleAudio } from '../platform/audio.ts';
 import {
   formatCountdown,
@@ -373,6 +374,13 @@ export function mountYadsApp(root: HTMLElement): void {
     const mySeq = ++hintSeqId;
     hintPlaying = true;
     hintNoMovesMsg = null;
+    hintsUsedOnDeal += 1;
+    trackGameEvent('hint_used', {
+      game_id: 'yads',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      move_count: ctrl.moveLog.length,
+    });
     puzzleAudio.play('select');
 
     for (let i = 0; i < moves.length; i++) {
@@ -424,8 +432,33 @@ export function mountYadsApp(root: HTMLElement): void {
     }, 4600);
   }
 
+  // Analytics tracking guards
+  let viewedTracked = false;
+  let dotdCtaTracked = false;
+  let startedDealKey: string | null = null;
+  let hintsUsedOnDeal = 0;
+
+  function dealAnalyticsKey(): string {
+    return `${ctrl.mode}:${ctrl.tier}:${ctrl.deal.seed}`;
+  }
+
+  function trackStartedOnce() {
+    const key = dealAnalyticsKey();
+    if (startedDealKey === key) return;
+    startedDealKey = key;
+    trackGameEvent('game_started', {
+      game_id: 'yads',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      date_key: dateKey,
+      seed: ctrl.deal.seed,
+    });
+  }
+
   async function triggerStartDaily() {
     if (!ctrl.startDailyAttempt({ deferOpeningAutoCollect: true })) return;
+    hintsUsedOnDeal = 0;
+    trackStartedOnce();
     puzzleAudio.play('tile');
     timerFlashing = true;
     if (timerFlashHandle !== null) window.clearTimeout(timerFlashHandle);
@@ -485,6 +518,7 @@ export function mountYadsApp(root: HTMLElement): void {
   subscribeAuthProfile(async (profile, ready) => {
     authReady = ready;
     activeProfile = profile;
+    identifyAnalyticsUser(profile?.uid ?? null, { provider: profile?.provider });
     ctrl.setSignedInUser(
       profile
         ? {
@@ -507,6 +541,19 @@ export function mountYadsApp(root: HTMLElement): void {
     } else {
       profileOpen = false;
     }
+    if (!viewedTracked && ready) {
+      viewedTracked = true;
+      trackGameEvent('game_viewed', {
+        game_id: 'yads',
+        mode: ctrl.mode,
+        tier: ctrl.tier,
+        signed_in: Boolean(profile),
+      });
+    }
+    if (ctrl.isDailyGated() && ready && !dotdCtaTracked) {
+      dotdCtaTracked = true;
+      trackGameEvent('dotd_cta_shown', { game_id: 'yads', tier: ctrl.tier });
+    }
     await refreshLeaderboard();
   });
 
@@ -517,6 +564,38 @@ export function mountYadsApp(root: HTMLElement): void {
     victoryOverlayOpen = true;
     puzzleAudio.play(isUnderPar ? 'perfect' : 'win');
     showAchievementToasts(newlyEarned);
+
+    const dayComp = ctrl.getDayCompletions();
+    const isSweep = Boolean(dayComp.easy && dayComp.medium && dayComp.hard);
+    const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
+    const shownSec = ctrl.lockedCompletion ? ctrl.lockedCompletion.elapsedSec : ctrl.elapsedSec;
+    const shownScore = ctrl.lockedCompletion
+      ? ctrl.lockedCompletion.score
+      : (ctrl.freeSolvedScore ?? 0);
+    trackGameEvent('game_completed', {
+      game_id: 'yads',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      date_key: dateKey,
+      moves: shownMoves,
+      par: ctrl.deal.parMoves,
+      elapsed_sec: shownSec,
+      undos: ctrl.undos,
+      resets: ctrl.resets,
+      hints_used: hintsUsedOnDeal,
+      score: shownScore,
+      is_optimal: isUnderPar,
+      is_triple_sweep: ctrl.mode === 'daily' && isSweep,
+      is_deal_of_the_day: ctrl.mode === 'daily',
+    });
+    for (const def of newlyEarned) {
+      trackGameEvent('achievement_unlocked', {
+        game_id: 'yads',
+        achievement_id: def.id,
+        scope: def.scope,
+        studio_streak: ctrl.getStudioState().currentStreak,
+      });
+    }
 
     if (ctrl.mode === 'daily' && ctrl.signedInUser?.uid) {
       const solvedTier = ctrl.tier;
@@ -531,6 +610,14 @@ export function mountYadsApp(root: HTMLElement): void {
         undos: ctrl.undos,
         resets: ctrl.resets,
       }).then(async (res) => {
+        trackGameEvent('score_submitted', {
+          game_id: 'yads',
+          tier: solvedTier,
+          rank: res.rank ?? 0,
+          score: res.score ?? shownScore,
+          already_locked: Boolean(res.alreadyLocked),
+          ok: res.ok,
+        });
         submitStatus = res.ok
           ? res.rank
             ? `Posted to Daily Board · Rank #${res.rank}`
@@ -702,6 +789,7 @@ export function mountYadsApp(root: HTMLElement): void {
 
     const out = ctrl.performAction(action, { deferAutoCollect: true });
     if (!out.moved) return;
+    trackStartedOnce();
 
     isAnimating = true;
     try {
@@ -1686,7 +1774,16 @@ export function mountYadsApp(root: HTMLElement): void {
     };
     const doRestart = () => {
       clearHint();
+      const prevMoves = ctrl.moveLog.length;
+      const prevSec = ctrl.elapsedSec;
       if (ctrl.restartSameDeal()) {
+        trackGameEvent('game_restarted', {
+          game_id: 'yads',
+          mode: ctrl.mode,
+          tier: ctrl.tier,
+          moves_before_reset: prevMoves,
+          elapsed_sec: prevSec,
+        });
         puzzleAudio.play('undo');
         render();
       }
@@ -1705,6 +1802,16 @@ export function mountYadsApp(root: HTMLElement): void {
       render();
     });
 
+    root.querySelectorAll<HTMLAnchorElement>('.ttl-switcher-menu a').forEach((link) => {
+      link.addEventListener('click', () => {
+        trackGameEvent('game_switched', {
+          from_game: 'yads',
+          to_game: link.getAttribute('href') || 'unknown',
+          source: 'switcher',
+        });
+      });
+    });
+
     root.querySelector('#btnMute')?.addEventListener('click', () => {
       puzzleAudio.toggleMute();
       render();
@@ -1717,26 +1824,34 @@ export function mountYadsApp(root: HTMLElement): void {
       render();
     });
     root.querySelector('#btnSignInApple')?.addEventListener('click', async () => {
+      trackGameEvent('dotd_cta_tapped', { game_id: 'yads', provider: 'apple' });
       authBusy = true;
       authError = null;
       render();
       try {
         await signInWithAppleWeb();
+        trackGameEvent('sign_in_completed', { game_id: 'yads', provider: 'apple' });
       } catch (err) {
-        authError = err instanceof Error ? err.message : 'Apple sign-in failed.';
+        const msg = err instanceof Error ? err.message : 'Apple sign-in failed.';
+        trackGameEvent('sign_in_failed', { game_id: 'yads', provider: 'apple', error_code: msg });
+        authError = msg;
       } finally {
         authBusy = false;
         render();
       }
     });
     root.querySelector('#btnSignInGoogle')?.addEventListener('click', async () => {
+      trackGameEvent('dotd_cta_tapped', { game_id: 'yads', provider: 'google' });
       authBusy = true;
       authError = null;
       render();
       try {
         await signInWithGoogleWeb();
+        trackGameEvent('sign_in_completed', { game_id: 'yads', provider: 'google' });
       } catch (err) {
-        authError = err instanceof Error ? err.message : 'Google sign-in failed.';
+        const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
+        trackGameEvent('sign_in_failed', { game_id: 'yads', provider: 'google', error_code: msg });
+        authError = msg;
       } finally {
         authBusy = false;
         render();
@@ -1798,9 +1913,16 @@ export function mountYadsApp(root: HTMLElement): void {
         const nextPhotoUrl =
           profileStyleUrls[profileDraftStyle] ||
           (await avatarUrlForUid(activeProfile.uid, profileDraftStyle));
+        const prevName = activeProfile.name;
+        const prevPhoto = activeProfile.photoUrl;
         const updated = await updateYassProfile(activeProfile, {
           name: check.value,
           photoUrl: nextPhotoUrl,
+        });
+        trackGameEvent('profile_updated', {
+          game_id: 'yads',
+          changed_name: updated.name !== prevName,
+          changed_avatar: updated.photoUrl !== prevPhoto,
         });
         activeProfile = updated;
         ctrl.setSignedInUser({
@@ -1825,6 +1947,7 @@ export function mountYadsApp(root: HTMLElement): void {
     root.querySelector('#btnOpenTutorial')?.addEventListener('click', () => {
       tutorialStep = 0;
       tutorialOpen = true;
+      trackGameEvent('tutorial_opened', { game_id: 'yads', step_reached: 1 });
       render();
     });
     root.querySelector('#btnCloseTutorial')?.addEventListener('click', () => {
@@ -1833,6 +1956,7 @@ export function mountYadsApp(root: HTMLElement): void {
     });
     root.querySelector('#btnTutDone')?.addEventListener('click', () => {
       tutorialOpen = false;
+      trackGameEvent('tutorial_completed', { game_id: 'yads', step_reached: 3 });
       render();
     });
     root.querySelector('#btnTutPrev')?.addEventListener('click', () => {
@@ -1860,9 +1984,21 @@ export function mountYadsApp(root: HTMLElement): void {
     root.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => {
       el.addEventListener('click', () => {
         clearHint(false);
+        const prevMode = ctrl.mode;
         const next = el.dataset.mode as 'daily' | 'free';
         if (next === 'daily') {
           if (ctrl.setMode('daily')) {
+            hintsUsedOnDeal = 0;
+            trackGameEvent('mode_changed', {
+              game_id: 'yads',
+              from_mode: prevMode,
+              to_mode: 'daily',
+              tier: ctrl.tier,
+            });
+            if (ctrl.isDailyGated() && !dotdCtaTracked) {
+              dotdCtaTracked = true;
+              trackGameEvent('dotd_cta_shown', { game_id: 'yads', tier: ctrl.tier });
+            }
             submitStatus = null;
             victoryOverlayOpen = false;
             window.history.replaceState({}, '', '/yads/');
@@ -1870,6 +2006,13 @@ export function mountYadsApp(root: HTMLElement): void {
             refreshLeaderboard(true);
           }
         } else if (ctrl.setMode('free')) {
+          hintsUsedOnDeal = 0;
+          trackGameEvent('mode_changed', {
+            game_id: 'yads',
+            from_mode: prevMode,
+            to_mode: 'free',
+            tier: ctrl.tier,
+          });
           victoryOverlayOpen = false;
           render();
         }
@@ -1878,7 +2021,16 @@ export function mountYadsApp(root: HTMLElement): void {
     root.querySelectorAll<HTMLElement>('[data-tier]').forEach((el) => {
       el.addEventListener('click', () => {
         clearHint(false);
-        if (ctrl.setTier(el.dataset.tier as DifficultyTier)) {
+        const prevTier = ctrl.tier;
+        const nextTier = el.dataset.tier as DifficultyTier;
+        if (ctrl.setTier(nextTier)) {
+          hintsUsedOnDeal = 0;
+          trackGameEvent('tier_changed', {
+            game_id: 'yads',
+            mode: ctrl.mode,
+            from_tier: prevTier,
+            to_tier: nextTier,
+          });
           submitStatus = null;
           victoryOverlayOpen = false;
           render();
@@ -1887,8 +2039,17 @@ export function mountYadsApp(root: HTMLElement): void {
       });
     });
     const handleNewFree = () => {
+      const prevSolved = ctrl.solved;
+      const prevMoves = ctrl.moveLog.length;
       victoryOverlayOpen = false;
+      hintsUsedOnDeal = 0;
       ctrl.dealNewFreeBoard();
+      trackGameEvent('game_new_free_deal', {
+        game_id: 'yads',
+        tier: ctrl.tier,
+        prev_solved: prevSolved,
+        prev_moves: prevMoves,
+      });
       render();
     };
     root.querySelector('#btnNewFree')?.addEventListener('click', handleNewFree);
@@ -1934,6 +2095,12 @@ export function mountYadsApp(root: HTMLElement): void {
         dayCompletions: dayComp,
       });
       navigator.clipboard?.writeText(text);
+      trackGameEvent('share_game', {
+        game_id: 'yads',
+        mode: ctrl.mode,
+        tier: ctrl.tier,
+        score: shownScore,
+      });
       (e.currentTarget as HTMLElement).textContent = '✓ Copied!';
     };
     root.querySelector('#btnCopyShare')?.addEventListener('click', handleCopyShare);

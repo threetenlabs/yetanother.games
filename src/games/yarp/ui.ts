@@ -3,6 +3,7 @@ import {
   renderAchievementTokenSvg,
   type AchievementDef,
 } from '../platform/achievements.ts';
+import { identifyAnalyticsUser, trackGameEvent } from '../platform/analytics.ts';
 import { puzzleAudio } from '../platform/audio.ts';
 import {
   formatCountdown,
@@ -136,10 +137,11 @@ export function mountYarpApp(root: HTMLElement): void {
     render();
   }
 
-  // Subscribe to shared Y.A.S.S. Firebase Auth session across threetenlabs.com
+  // Subscribe to shared Y.A.S.S. Firebase Auth session
   subscribeAuthProfile(async (profile, ready) => {
     authReady = ready;
     activeProfile = profile;
+    identifyAnalyticsUser(profile?.uid ?? null, { provider: profile?.provider });
     ctrl.setSignedInUser(
       profile
         ? {
@@ -162,8 +164,42 @@ export function mountYarpApp(root: HTMLElement): void {
     } else {
       profileOpen = false;
     }
+    if (!viewedTracked && ready) {
+      viewedTracked = true;
+      trackGameEvent('game_viewed', {
+        game_id: 'yarp',
+        mode: ctrl.mode,
+        tier: ctrl.tier,
+        signed_in: Boolean(profile),
+      });
+    }
+    if (ctrl.isDailyGated() && ready && !dotdCtaTracked) {
+      dotdCtaTracked = true;
+      trackGameEvent('dotd_cta_shown', { game_id: 'yarp', tier: ctrl.tier });
+    }
     await refreshLeaderboard();
   });
+
+  let viewedTracked = false;
+  let dotdCtaTracked = false;
+  let startedBoardKey: string | null = null;
+
+  function boardAnalyticsKey(): string {
+    return `${ctrl.mode}:${ctrl.tier}:${ctrl.board.seed}`;
+  }
+
+  function trackStartedOnce() {
+    const key = boardAnalyticsKey();
+    if (startedBoardKey === key) return;
+    startedBoardKey = key;
+    trackGameEvent('game_started', {
+      game_id: 'yarp',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      date_key: dateKey,
+      seed: ctrl.board.seed,
+    });
+  }
 
   let bumpingPuck: number | null = null;
   let swipePuck: number | null = null;
@@ -174,6 +210,7 @@ export function mountYarpApp(root: HTMLElement): void {
 
   function triggerStartDaily() {
     if (!ctrl.startDailyAttempt()) return;
+    trackStartedOnce();
     puzzleAudio.play('select');
     timerFlashing = true;
     if (timerFlashHandle !== null) window.clearTimeout(timerFlashHandle);
@@ -496,6 +533,7 @@ export function mountYarpApp(root: HTMLElement): void {
   function doSlide(puckIdx: number, dirIdx: DirIndex) {
     const out = ctrl.slide(puckIdx, dirIdx);
     if (!out.moved) return;
+    trackStartedOnce();
     bumpingPuck = out.puck;
     puzzleAudio.play('slide');
     puzzleAudio.play('bump');
@@ -503,6 +541,38 @@ export function mountYarpApp(root: HTMLElement): void {
       victoryOverlayOpen = true;
       puzzleAudio.play(out.isPerfect ? 'perfect' : 'win');
       showAchievementToasts(out.newlyEarned);
+
+      const dayComp = ctrl.getDayCompletions();
+      const isSweep = Boolean(dayComp.easy && dayComp.medium && dayComp.hard);
+      const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
+      const shownSec = ctrl.lockedCompletion ? ctrl.lockedCompletion.elapsedSec : ctrl.freeSolvedSec;
+      const shownScore = ctrl.lockedCompletion
+        ? ctrl.lockedCompletion.score
+        : (ctrl.freeSolvedScore ?? 0);
+      trackGameEvent('game_completed', {
+        game_id: 'yarp',
+        mode: ctrl.mode,
+        tier: ctrl.tier,
+        date_key: dateKey,
+        moves: shownMoves,
+        par: ctrl.board.optimalMoves.length,
+        elapsed_sec: shownSec,
+        undos: 0,
+        resets: ctrl.resets,
+        hints_used: 0,
+        score: shownScore,
+        is_optimal: out.isPerfect,
+        is_triple_sweep: ctrl.mode === 'daily' && isSweep,
+        is_deal_of_the_day: ctrl.mode === 'daily',
+      });
+      for (const def of out.newlyEarned) {
+        trackGameEvent('achievement_unlocked', {
+          game_id: 'yarp',
+          achievement_id: def.id,
+          scope: def.scope,
+          studio_streak: ctrl.getStudioState().currentStreak,
+        });
+      }
 
       if (ctrl.mode === 'daily' && ctrl.signedInUser?.uid) {
         const solvedTier = ctrl.tier;
@@ -516,6 +586,14 @@ export function mountYarpApp(root: HTMLElement): void {
           elapsedSec: ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec,
           resets: ctrl.resets,
         }).then(async (res) => {
+          trackGameEvent('score_submitted', {
+            game_id: 'yarp',
+            tier: solvedTier,
+            rank: res.rank ?? 0,
+            score: res.score ?? shownScore,
+            already_locked: Boolean(res.alreadyLocked),
+            ok: res.ok,
+          });
           submitStatus = res.ok
             ? res.rank
               ? `Posted to Daily Board · Rank #${res.rank}`
@@ -1040,7 +1118,16 @@ export function mountYarpApp(root: HTMLElement): void {
     });
 
     root.querySelector('#btnReset')?.addEventListener('click', () => {
+      const prevMoves = ctrl.moveLog.length;
+      const prevSec = ctrl.elapsedSec;
       if (ctrl.resetSameBoard()) {
+        trackGameEvent('game_restarted', {
+          game_id: 'yarp',
+          mode: ctrl.mode,
+          tier: ctrl.tier,
+          moves_before_reset: prevMoves,
+          elapsed_sec: prevSec,
+        });
         puzzleAudio.play('undo');
         render();
       }
@@ -1050,6 +1137,16 @@ export function mountYarpApp(root: HTMLElement): void {
       e.stopPropagation();
       switcherOpen = !switcherOpen;
       render();
+    });
+
+    root.querySelectorAll<HTMLAnchorElement>('.ttl-switcher-menu a').forEach((link) => {
+      link.addEventListener('click', () => {
+        trackGameEvent('game_switched', {
+          from_game: 'yarp',
+          to_game: link.getAttribute('href') || 'unknown',
+          source: 'switcher',
+        });
+      });
     });
 
     root.querySelector('#btnMute')?.addEventListener('click', () => {
@@ -1067,26 +1164,34 @@ export function mountYarpApp(root: HTMLElement): void {
       render();
     });
     root.querySelector('#btnSignInApple')?.addEventListener('click', async () => {
+      trackGameEvent('dotd_cta_tapped', { game_id: 'yarp', provider: 'apple' });
       authBusy = true;
       authError = null;
       render();
       try {
         await signInWithAppleWeb();
+        trackGameEvent('sign_in_completed', { game_id: 'yarp', provider: 'apple' });
       } catch (err) {
-        authError = err instanceof Error ? err.message : 'Apple sign-in failed.';
+        const msg = err instanceof Error ? err.message : 'Apple sign-in failed.';
+        trackGameEvent('sign_in_failed', { game_id: 'yarp', provider: 'apple', error_code: msg });
+        authError = msg;
       } finally {
         authBusy = false;
         render();
       }
     });
     root.querySelector('#btnSignInGoogle')?.addEventListener('click', async () => {
+      trackGameEvent('dotd_cta_tapped', { game_id: 'yarp', provider: 'google' });
       authBusy = true;
       authError = null;
       render();
       try {
         await signInWithGoogleWeb();
+        trackGameEvent('sign_in_completed', { game_id: 'yarp', provider: 'google' });
       } catch (err) {
-        authError = err instanceof Error ? err.message : 'Google sign-in failed.';
+        const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
+        trackGameEvent('sign_in_failed', { game_id: 'yarp', provider: 'google', error_code: msg });
+        authError = msg;
       } finally {
         authBusy = false;
         render();
@@ -1141,9 +1246,16 @@ export function mountYarpApp(root: HTMLElement): void {
         const nextPhotoUrl =
           profileStyleUrls[profileDraftStyle] ||
           (await avatarUrlForUid(activeProfile.uid, profileDraftStyle));
+        const prevName = activeProfile.name;
+        const prevPhoto = activeProfile.photoUrl;
         const updated = await updateYassProfile(activeProfile, {
           name: check.value,
           photoUrl: nextPhotoUrl,
+        });
+        trackGameEvent('profile_updated', {
+          game_id: 'yarp',
+          changed_name: updated.name !== prevName,
+          changed_avatar: updated.photoUrl !== prevPhoto,
         });
         activeProfile = updated;
         ctrl.setSignedInUser({
@@ -1176,6 +1288,7 @@ export function mountYarpApp(root: HTMLElement): void {
     root.querySelector('#btnOpenTutorial')?.addEventListener('click', () => {
       tutorialStep = 0;
       tutorialOpen = true;
+      trackGameEvent('tutorial_opened', { game_id: 'yarp', step_reached: 1 });
       render();
     });
     root.querySelector('#btnCloseTutorial')?.addEventListener('click', () => {
@@ -1184,6 +1297,7 @@ export function mountYarpApp(root: HTMLElement): void {
     });
     root.querySelector('#btnTutDone')?.addEventListener('click', () => {
       tutorialOpen = false;
+      trackGameEvent('tutorial_completed', { game_id: 'yarp', step_reached: 3 });
       render();
     });
     root.querySelector('#btnTutPrev')?.addEventListener('click', () => {
@@ -1209,9 +1323,20 @@ export function mountYarpApp(root: HTMLElement): void {
 
     root.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => {
       el.addEventListener('click', () => {
+        const prevMode = ctrl.mode;
         const next = el.dataset.mode as 'daily' | 'free';
         if (next === 'daily') {
           if (ctrl.setMode('daily')) {
+            trackGameEvent('mode_changed', {
+              game_id: 'yarp',
+              from_mode: prevMode,
+              to_mode: 'daily',
+              tier: ctrl.tier,
+            });
+            if (ctrl.isDailyGated() && !dotdCtaTracked) {
+              dotdCtaTracked = true;
+              trackGameEvent('dotd_cta_shown', { game_id: 'yarp', tier: ctrl.tier });
+            }
             submitStatus = null;
             victoryOverlayOpen = false;
             window.history.replaceState({}, '', '/yarp/');
@@ -1219,6 +1344,12 @@ export function mountYarpApp(root: HTMLElement): void {
             refreshLeaderboard(true);
           }
         } else if (ctrl.setMode('free')) {
+          trackGameEvent('mode_changed', {
+            game_id: 'yarp',
+            from_mode: prevMode,
+            to_mode: 'free',
+            tier: ctrl.tier,
+          });
           victoryOverlayOpen = false;
           render();
         }
@@ -1227,7 +1358,15 @@ export function mountYarpApp(root: HTMLElement): void {
 
     root.querySelectorAll<HTMLElement>('[data-tier]').forEach((el) => {
       el.addEventListener('click', () => {
-        if (ctrl.setTier(el.dataset.tier as DifficultyTier)) {
+        const prevTier = ctrl.tier;
+        const nextTier = el.dataset.tier as DifficultyTier;
+        if (ctrl.setTier(nextTier)) {
+          trackGameEvent('tier_changed', {
+            game_id: 'yarp',
+            mode: ctrl.mode,
+            from_tier: prevTier,
+            to_tier: nextTier,
+          });
           submitStatus = null;
           victoryOverlayOpen = false;
           render();
@@ -1237,8 +1376,16 @@ export function mountYarpApp(root: HTMLElement): void {
     });
 
     const handleNewFree = () => {
+      const prevSolved = ctrl.solved;
+      const prevMoves = ctrl.moveLog.length;
       victoryOverlayOpen = false;
       ctrl.dealNewFreeBoard();
+      trackGameEvent('game_new_free_deal', {
+        game_id: 'yarp',
+        tier: ctrl.tier,
+        prev_solved: prevSolved,
+        prev_moves: prevMoves,
+      });
       render();
     };
     root.querySelector('#btnNewFree')?.addEventListener('click', handleNewFree);
@@ -1269,6 +1416,12 @@ export function mountYarpApp(root: HTMLElement): void {
         dayCompletions: dayComp,
       });
       navigator.clipboard?.writeText(text);
+      trackGameEvent('share_game', {
+        game_id: 'yarp',
+        mode: ctrl.mode,
+        tier: ctrl.tier,
+        score: shownScore,
+      });
       (e.currentTarget as HTMLElement).textContent = '✓ Copied!';
     };
     root.querySelector('#btnCopyShare')?.addEventListener('click', handleCopyShare);
@@ -1302,6 +1455,7 @@ export function mountYarpApp(root: HTMLElement): void {
     root.querySelector('#btnOpenYesterday')?.addEventListener('click', () => {
       yesterdayOpen = true;
       loadYesterdayBoard(ctrl.tier);
+      trackGameEvent('yesterday_solution_opened', { game_id: 'yarp', tier: ctrl.tier });
       render();
     });
     root.querySelector('#btnCloseYesterday')?.addEventListener('click', () => {

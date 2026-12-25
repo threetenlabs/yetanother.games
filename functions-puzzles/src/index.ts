@@ -133,6 +133,7 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
   let verifiedMoves = 0;
   let optimalOrPar = 0;
   let totalScore = 0;
+  let isPerfectOrFlawless = false;
 
   if (gameId === 'yarp') {
     const board = generateBoard(getDailySeed(dateKey), typedTier);
@@ -155,6 +156,7 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
     }
     verifiedMoves = verification.moveCount;
     optimalOrPar = optimal;
+    isPerfectOrFlawless = verifiedMoves === optimal;
     totalScore = calculateYarpScore({
       moves: verifiedMoves,
       optimal,
@@ -176,6 +178,7 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
     }
     verifiedMoves = verification.moveCount;
     optimalOrPar = deal.parMoves;
+    isPerfectOrFlawless = verifiedMoves <= deal.parMoves;
     totalScore = calculateYadsScore({
       moves: verifiedMoves,
       parMoves: deal.parMoves,
@@ -198,6 +201,7 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
     }
     verifiedMoves = safeUndos; // tracks trims/backtracks cleanly for leaderboard detail
     optimalOrPar = 0;
+    isPerfectOrFlawless = safeUndos === 0 && safeResets === 0;
     totalScore = calculateYappScore({
       elapsedSec: safeElapsed,
       backtracks: safeUndos,
@@ -267,6 +271,13 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
         tier: typedTier,
         optimal: optimalOrPar,
         top: top50,
+        stats: {
+          totalSolves: FieldValue.increment(1),
+          perfectSolves: FieldValue.increment(isPerfectOrFlawless ? 1 : 0),
+          sumMoves: FieldValue.increment(verifiedMoves),
+          sumElapsedSec: FieldValue.increment(safeElapsed),
+          sumScore: FieldValue.increment(totalScore),
+        },
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }

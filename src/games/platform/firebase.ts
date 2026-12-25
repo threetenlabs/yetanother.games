@@ -127,10 +127,15 @@ export function resolveFirebaseEnv(): 'prod' | 'nonprod' {
   return 'nonprod';
 }
 
-function getFirebaseServices() {
+export function ensureFirebaseApp() {
   const env = resolveFirebaseEnv();
   const config = env === 'prod' ? PROD_CONFIG : NONPROD_CONFIG;
-  const app = getApps().length > 0 ? getApp() : initializeApp(config);
+  return getApps().length > 0 ? getApp() : initializeApp(config);
+}
+
+function getFirebaseServices() {
+  const env = resolveFirebaseEnv();
+  const app = ensureFirebaseApp();
   return {
     env,
     app,

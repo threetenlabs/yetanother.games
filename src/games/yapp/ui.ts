@@ -4,6 +4,7 @@ import {
   renderAchievementTokenSvg,
   type AchievementDef,
 } from '../platform/achievements.ts';
+import { identifyAnalyticsUser, trackGameEvent } from '../platform/analytics.ts';
 import { puzzleAudio } from '../platform/audio.ts';
 import {
   formatCountdown,
@@ -274,6 +275,29 @@ export function mountYapp(root: HTMLElement): void {
   let isTracing = false;
   let tracePointerId = -1;
 
+  // Analytics tracking guards
+  let viewedTracked = false;
+  let dotdCtaTracked = false;
+  let startedBoardKey: string | null = null;
+  let hintsUsedOnBoard = 0;
+
+  function boardAnalyticsKey(): string {
+    return `${ctrl.mode}:${ctrl.tier}:${ctrl.board.seed}`;
+  }
+
+  function trackStartedOnce() {
+    const key = boardAnalyticsKey();
+    if (startedBoardKey === key) return;
+    startedBoardKey = key;
+    trackGameEvent('game_started', {
+      game_id: 'yapp',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      date_key: dateKey,
+      seed: ctrl.board.seed,
+    });
+  }
+
   function stopYesterdayReplay() {
     if (yestTimer !== null) {
       window.clearInterval(yestTimer);
@@ -317,6 +341,13 @@ export function mountYapp(root: HTMLElement): void {
     const mySeq = ++hintSeqId;
     hintPlaying = true;
     hintNotice = null;
+    hintsUsedOnBoard += 1;
+    trackGameEvent('hint_used', {
+      game_id: 'yapp',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      move_count: Math.max(0, ctrl.path.length - 1),
+    });
     puzzleAudio.play('select');
 
     for (let i = 0; i < legal.length; i++) {
@@ -346,6 +377,8 @@ export function mountYapp(root: HTMLElement): void {
 
   function triggerStartDaily() {
     if (!ctrl.startDailyAttempt()) return;
+    hintsUsedOnBoard = 0;
+    trackStartedOnce();
     puzzleAudio.play('select');
     timerFlashing = true;
     if (timerFlashHandle !== null) window.clearTimeout(timerFlashHandle);
@@ -393,6 +426,7 @@ export function mountYapp(root: HTMLElement): void {
   subscribeAuthProfile(async (profile, ready) => {
     authReady = ready;
     activeProfile = profile;
+    identifyAnalyticsUser(profile?.uid ?? null, { provider: profile?.provider });
     ctrl.setSignedInUser(
       profile
         ? {
@@ -415,6 +449,15 @@ export function mountYapp(root: HTMLElement): void {
     } else {
       profileOpen = false;
     }
+    if (!viewedTracked && ready) {
+      viewedTracked = true;
+      trackGameEvent('game_viewed', {
+        game_id: 'yapp',
+        mode: ctrl.mode,
+        tier: ctrl.tier,
+        signed_in: Boolean(profile),
+      });
+    }
     await refreshLeaderboard();
   });
 
@@ -424,6 +467,34 @@ export function mountYapp(root: HTMLElement): void {
     victoryOverlayOpen = true;
     puzzleAudio.play(flawless ? 'perfect' : 'win');
     showAchievementToasts(newlyEarned);
+
+    const scorePreview = ctrl.getScorePreview();
+    const shownSec = ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec;
+    const shownTrims = ctrl.lockedCompletion?.moves ?? ctrl.backtracks;
+    trackGameEvent('game_completed', {
+      game_id: 'yapp',
+      mode: ctrl.mode,
+      tier: ctrl.tier,
+      date_key: dateKey,
+      moves: shownTrims,
+      par: 0,
+      elapsed_sec: shownSec,
+      undos: shownTrims,
+      resets: ctrl.lockedCompletion?.resets ?? ctrl.resets,
+      hints_used: hintsUsedOnBoard,
+      score: scorePreview.total,
+      is_optimal: flawless,
+      is_triple_sweep: ctrl.mode === 'daily' && ctrl.getSweepCount() === 3,
+      is_deal_of_the_day: ctrl.mode === 'daily',
+    });
+    for (const def of newlyEarned) {
+      trackGameEvent('achievement_unlocked', {
+        game_id: 'yapp',
+        achievement_id: def.id,
+        scope: def.scope,
+        studio_streak: ctrl.getStudioState().currentStreak,
+      });
+    }
 
     if (ctrl.mode === 'daily' && ctrl.signedInUser?.uid) {
       const solvedTier = ctrl.tier;
@@ -438,6 +509,14 @@ export function mountYapp(root: HTMLElement): void {
         undos: ctrl.backtracks,
         resets: ctrl.resets,
       }).then(async (res) => {
+        trackGameEvent('score_submitted', {
+          game_id: 'yapp',
+          tier: solvedTier,
+          rank: res.rank ?? 0,
+          score: res.score ?? scorePreview.total,
+          already_locked: Boolean(res.alreadyLocked),
+          ok: res.ok,
+        });
         submitStatus = res.ok
           ? res.alreadyLocked
             ? 'Official Daily already recorded.'
@@ -470,9 +549,14 @@ export function mountYapp(root: HTMLElement): void {
     }
 
     if (res.wonNow) {
+      trackStartedOnce();
       handleWinSideEffects(Boolean(res.flawless), res.newlyEarned);
       render();
       return;
+    }
+
+    if (res.action === 'advance') {
+      trackStartedOnce();
     }
 
     if (res.action === 'retract' || res.action === 'trim') {
@@ -665,6 +749,10 @@ export function mountYapp(root: HTMLElement): void {
     const spec = ctrl.getSpec();
 
     if (gated && authReady) {
+      if (!dotdCtaTracked) {
+        dotdCtaTracked = true;
+        trackGameEvent('dotd_cta_shown', { game_id: 'yapp', tier: ctrl.tier });
+      }
       return `
         <div class="yapp-board-overlay">
           <div class="yapp-overlay-card">
@@ -1067,7 +1155,16 @@ export function mountYapp(root: HTMLElement): void {
     });
     root.querySelector('#btnClear')?.addEventListener('click', () => {
       clearHint(false);
+      const prevCells = Math.max(0, ctrl.path.length - 1);
+      const prevSec = ctrl.elapsedSec;
       if (ctrl.clearPath()) {
+        trackGameEvent('game_restarted', {
+          game_id: 'yapp',
+          mode: ctrl.mode,
+          tier: ctrl.tier,
+          moves_before_reset: prevCells,
+          elapsed_sec: prevSec,
+        });
         puzzleAudio.play('undo');
         render();
       }
@@ -1093,10 +1190,19 @@ export function mountYapp(root: HTMLElement): void {
       }
     });
     const doNewFree = () => {
+      const prevSolved = ctrl.solved;
+      const prevMoves = Math.max(0, ctrl.path.length - 1);
       clearHint(false);
       submitStatus = null;
       victoryOverlayOpen = false;
+      hintsUsedOnBoard = 0;
       ctrl.newFreePuzzle();
+      trackGameEvent('game_new_free_deal', {
+        game_id: 'yapp',
+        tier: ctrl.tier,
+        prev_solved: prevSolved,
+        prev_moves: prevMoves,
+      });
       window.history.replaceState({}, '', '/yapp/');
       render();
     };
@@ -1120,6 +1226,12 @@ export function mountYapp(root: HTMLElement): void {
       });
       try {
         await navigator.clipboard.writeText(card);
+        trackGameEvent('share_game', {
+          game_id: 'yapp',
+          mode: ctrl.mode,
+          tier: ctrl.tier,
+          score: score.total,
+        });
         copyFeedback = true;
         render();
         window.setTimeout(() => {
@@ -1136,9 +1248,17 @@ export function mountYapp(root: HTMLElement): void {
       el.addEventListener('click', () => {
         clearHint(false);
         stopYesterdayReplay();
+        const prevMode = ctrl.mode;
         const next = el.dataset.mode as 'daily' | 'free';
         if (next === 'daily') {
           if (ctrl.setMode('daily')) {
+            hintsUsedOnBoard = 0;
+            trackGameEvent('mode_changed', {
+              game_id: 'yapp',
+              from_mode: prevMode,
+              to_mode: 'daily',
+              tier: ctrl.tier,
+            });
             submitStatus = null;
             victoryOverlayOpen = false;
             window.history.replaceState({}, '', '/yapp/');
@@ -1146,6 +1266,13 @@ export function mountYapp(root: HTMLElement): void {
             refreshLeaderboard(true);
           }
         } else if (ctrl.setMode('free')) {
+          hintsUsedOnBoard = 0;
+          trackGameEvent('mode_changed', {
+            game_id: 'yapp',
+            from_mode: prevMode,
+            to_mode: 'free',
+            tier: ctrl.tier,
+          });
           victoryOverlayOpen = false;
           render();
         }
@@ -1157,7 +1284,16 @@ export function mountYapp(root: HTMLElement): void {
         clearHint(false);
         stopYesterdayReplay();
         yestStep = 1;
-        if (ctrl.setTier(el.dataset.tier as DifficultyTier)) {
+        const prevTier = ctrl.tier;
+        const nextTier = el.dataset.tier as DifficultyTier;
+        if (ctrl.setTier(nextTier)) {
+          hintsUsedOnBoard = 0;
+          trackGameEvent('tier_changed', {
+            game_id: 'yapp',
+            mode: ctrl.mode,
+            from_tier: prevTier,
+            to_tier: nextTier,
+          });
           submitStatus = null;
           victoryOverlayOpen = false;
           render();
@@ -1186,6 +1322,7 @@ export function mountYapp(root: HTMLElement): void {
       yestOpen = !yestOpen;
       stopYesterdayReplay();
       if (yestOpen) {
+        trackGameEvent('yesterday_solution_opened', { game_id: 'yapp', tier: ctrl.tier });
         yestStep = 1;
         const total = ctrl.getYesterdaySolution().board.totalCells;
         yestTimer = window.setInterval(() => {
@@ -1237,9 +1374,20 @@ export function mountYapp(root: HTMLElement): void {
       render();
     });
 
+    root.querySelectorAll<HTMLAnchorElement>('.ttl-switcher-menu a').forEach((link) => {
+      link.addEventListener('click', () => {
+        trackGameEvent('game_switched', {
+          from_game: 'yapp',
+          to_game: link.getAttribute('href') || 'unknown',
+          source: 'switcher',
+        });
+      });
+    });
+
     root.querySelector('#btnOpenTutorial')?.addEventListener('click', () => {
       tutorialStep = 0;
       tutorialOpen = true;
+      trackGameEvent('tutorial_opened', { game_id: 'yapp', step_reached: 1 });
       render();
     });
     root.querySelector('#btnCloseTutorial')?.addEventListener('click', () => {
@@ -1248,6 +1396,7 @@ export function mountYapp(root: HTMLElement): void {
     });
     root.querySelector('#btnTutDone')?.addEventListener('click', () => {
       tutorialOpen = false;
+      trackGameEvent('tutorial_completed', { game_id: 'yapp', step_reached: 3 });
       render();
     });
     root.querySelector('#btnTutPrev')?.addEventListener('click', () => {
@@ -1297,26 +1446,34 @@ export function mountYapp(root: HTMLElement): void {
 
     // Auth sign-in buttons
     root.querySelector('#btnSignInApple')?.addEventListener('click', async () => {
+      trackGameEvent('dotd_cta_tapped', { game_id: 'yapp', provider: 'apple' });
       authBusy = true;
       authError = null;
       render();
       try {
         await signInWithAppleWeb();
+        trackGameEvent('sign_in_completed', { game_id: 'yapp', provider: 'apple' });
       } catch (err) {
-        authError = err instanceof Error ? err.message : 'Apple sign-in cancelled.';
+        const msg = err instanceof Error ? err.message : 'Apple sign-in cancelled.';
+        trackGameEvent('sign_in_failed', { game_id: 'yapp', provider: 'apple', error_code: msg });
+        authError = msg;
       } finally {
         authBusy = false;
         render();
       }
     });
     root.querySelector('#btnSignInGoogle')?.addEventListener('click', async () => {
+      trackGameEvent('dotd_cta_tapped', { game_id: 'yapp', provider: 'google' });
       authBusy = true;
       authError = null;
       render();
       try {
         await signInWithGoogleWeb();
+        trackGameEvent('sign_in_completed', { game_id: 'yapp', provider: 'google' });
       } catch (err) {
-        authError = err instanceof Error ? err.message : 'Google sign-in cancelled.';
+        const msg = err instanceof Error ? err.message : 'Google sign-in cancelled.';
+        trackGameEvent('sign_in_failed', { game_id: 'yapp', provider: 'google', error_code: msg });
+        authError = msg;
       } finally {
         authBusy = false;
         render();
@@ -1356,9 +1513,16 @@ export function mountYapp(root: HTMLElement): void {
         const photoUrl =
           profileStyleUrls[profileDraftStyle] ??
           (await avatarUrlForUid(activeProfile.uid, profileDraftStyle));
+        const prevName = activeProfile.name;
+        const prevPhoto = activeProfile.photoUrl;
         const updated = await updateYassProfile(activeProfile, {
           name: profileDraftName,
           photoUrl,
+        });
+        trackGameEvent('profile_updated', {
+          game_id: 'yapp',
+          changed_name: updated.name !== prevName,
+          changed_avatar: updated.photoUrl !== prevPhoto,
         });
         activeProfile = updated;
         ctrl.setSignedInUser({

@@ -96,4 +96,21 @@ import CatalogCard from '../components/CatalogCard.astro';
       </div>
     </div>
   </section>
+
+  <script>
+    import { trackGameEvent } from '../games/platform/analytics.ts';
+    trackGameEvent('game_viewed', { game_id: 'hub' });
+    document.querySelectorAll<HTMLElement>('[data-game]').forEach((card) => {
+      const target = card.dataset.game || 'unknown';
+      card.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          trackGameEvent('game_switched', {
+            from_game: 'hub',
+            to_game: target,
+            source: 'hub',
+          });
+        });
+      });
+    });
+  </script>
 </Base>
