@@ -27,9 +27,14 @@ import {
   updateYassProfile,
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
+import { watchFocusPause } from '../platform/focusPause.ts';
 import {
   CHEVRON_DOWN_SVG,
+  formatLeaderboardBadge,
+  PAUSE_ICON_SVG,
+  PLAY_ICON_SVG,
   renderGameSwitcherMenu,
+  renderHowToPlayLabel,
   renderSoundIconSvg,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
@@ -557,7 +562,7 @@ export function mountYarpApp(root: HTMLElement): void {
         moves: shownMoves,
         par: ctrl.board.optimalMoves.length,
         elapsed_sec: shownSec,
-        undos: 0,
+        undos: ctrl.undos,
         resets: ctrl.resets,
         hints_used: 0,
         score: shownScore,
@@ -584,6 +589,7 @@ export function mountYarpApp(root: HTMLElement): void {
           tier: solvedTier,
           movesLog: ctrl.moveLog.map((m) => ({ puck: m.puck, dir: m.dir })),
           elapsedSec: ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec,
+          undos: ctrl.undos,
           resets: ctrl.resets,
         }).then(async (res) => {
           trackGameEvent('score_submitted', {
@@ -681,10 +687,10 @@ export function mountYarpApp(root: HTMLElement): void {
             </button>
             ${renderGameSwitcherMenu('yarp', switcherOpen)}
           </div>
-          <p class="yarp-subtitle">Get the red ★ puck onto the red ★ goal. Pucks slide until they hit a wall or another puck—use the other three as bumpers.</p>
+          <p class="yarp-subtitle">Goal: land the red ★ puck on the red ★ target. Pucks slide until they hit a wall or another puck—park the other pucks as bumpers.</p>
         </div>
         <div class="yarp-head-tools">
-          <button class="y-btn" id="btnOpenTutorial">? How to Play</button>
+          <button class="y-btn" id="btnOpenTutorial">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
               ? `<button class="y-btn" id="btnNewFree">New Board</button>`
@@ -720,15 +726,14 @@ export function mountYarpApp(root: HTMLElement): void {
       <div class="yarp-shell">
         <section class="yarp-stage" aria-label="Y.A.R.P. puzzle board">
           <div class="yarp-goal-strip">
-            <span>Goal: land</span>
+            <span><strong>Goal:</strong> slide</span>
             <span class="yarp-mini-chip c-red" aria-hidden="true">★</span>
-            <span>on</span>
+            <span>onto</span>
             <span class="yarp-mini-chip c-goal" aria-hidden="true">★</span>
-            <span>· Use</span>
+            <span>· Pucks stop at walls or</span>
             <span class="yarp-mini-chip c-blue" aria-hidden="true">●</span>
             <span class="yarp-mini-chip c-green" aria-hidden="true">■</span>
             <span class="yarp-mini-chip c-amber" aria-hidden="true">▲</span>
-            <span>as bumpers</span>
           </div>
 
           <div class="yarp-stage-bar">
@@ -743,7 +748,14 @@ export function mountYarpApp(root: HTMLElement): void {
               </div>
               <div class="yarp-metric">
                 <span class="yarp-metric-label">Time</span>
-                <span class="yarp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
+                <span class="ttl-time-row">
+                  <span class="yarp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
+                  ${
+                    ctrl.canPause()
+                      ? `<button type="button" class="ttl-pause-mini-btn light" id="btnPauseGame" aria-label="Pause timer" title="Pause game">${PAUSE_ICON_SVG}</button>`
+                      : ''
+                  }
+                </span>
               </div>
             </div>
             <div class="yarp-stage-actions">
@@ -752,7 +764,7 @@ export function mountYarpApp(root: HTMLElement): void {
             </div>
           </div>
 
-          <div class="yarp-board-frame ${pendingStart || (gated && authReady) ? 'is-masked' : ''}" id="yarpBoard">
+          <div class="yarp-board-frame ${pendingStart || (gated && authReady) || ctrl.paused ? 'is-masked' : ''}" id="yarpBoard">
             ${Array.from({ length: BOARD_SIZE * BOARD_SIZE }, (_, idx) => {
               const r = Math.floor(idx / BOARD_SIZE);
               const c = idx % BOARD_SIZE;
@@ -853,8 +865,19 @@ export function mountYarpApp(root: HTMLElement): void {
               </div>
             </div>
           `
-                : ctrl.solved && victoryOverlayOpen
+                : ctrl.paused && !ctrl.solved
                   ? `
+            <div class="ttl-pause-overlay">
+              <div class="ttl-pause-box">
+                <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}` : `Free Play · ${TIER_CONFIG[ctrl.tier].label}`}</span>
+                <h2>Game Paused</h2>
+                <p>Your timer is stopped at <strong>${formatElapsed(shownSec)}</strong>. Tap below to pick up right where you left off.</p>
+                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume Board</button>
+              </div>
+            </div>
+          `
+                  : ctrl.solved && victoryOverlayOpen
+                    ? `
             <div class="yarp-victory-overlay">
               <div class="yarp-victory-box ${isPerfectWin ? 'perfect' : ''}">
                 <span class="tag" style="color:${isPerfectWin ? '#f6c963' : '#7dd3fc'};">
@@ -862,9 +885,9 @@ export function mountYarpApp(root: HTMLElement): void {
                 </span>
                 <div class="yarp-score-big">${shownScore.toLocaleString()} pts</div>
                 <div class="yarp-victory-meta">
-                  <span>Moves ${shownMoves}/${optLen}</span>
+                  <span>Path ${shownMoves}/${optLen}</span>
                   <span>Time ${formatElapsed(shownSec)}</span>
-                  <span>${ctrl.resets === 0 ? 'Clean' : `${ctrl.resets} reset${ctrl.resets === 1 ? '' : 's'}`}</span>
+                  <span>${ctrl.undos === 0 && ctrl.resets === 0 ? 'Clean' : [ctrl.undos > 0 ? `${ctrl.undos} undo${ctrl.undos === 1 ? '' : 's'}` : '', ctrl.resets > 0 ? `${ctrl.resets} reset${ctrl.resets === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span>
                 </div>
                 ${
                   submitStatus && ctrl.mode === 'daily'
@@ -982,7 +1005,7 @@ export function mountYarpApp(root: HTMLElement): void {
           <div class="yarp-card">
             <div class="yarp-card-head">
               <h3>Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}</h3>
-              <span class="tag">${lbLive ? `Global · ${resolveFirebaseEnv()}` : 'Offline'}</span>
+              <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
             </div>
             <div class="yarp-lb-list">
               ${
@@ -1108,6 +1131,13 @@ export function mountYarpApp(root: HTMLElement): void {
       el.addEventListener('click', () => {
         doSlide(ctrl.selectedPuck, Number(el.dataset.dest) as DirIndex);
       });
+    });
+
+    root.querySelector('#btnPauseGame')?.addEventListener('click', () => {
+      if (ctrl.pause()) render();
+    });
+    root.querySelector('#btnResumeGame')?.addEventListener('click', () => {
+      if (ctrl.resume()) render();
     });
 
     root.querySelector('#btnUndo')?.addEventListener('click', () => {
@@ -1577,6 +1607,13 @@ export function mountYarpApp(root: HTMLElement): void {
       }
       return;
     }
+    if (ctrl.paused && !ctrl.solved) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        if (ctrl.resume()) render();
+      }
+      return;
+    }
     if (ctrl.dailyPendingStart && !ctrl.isDailyGated() && authReady) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -1627,6 +1664,14 @@ export function mountYarpApp(root: HTMLElement): void {
     const cd = document.getElementById('yarpCountdown');
     if (cd) cd.textContent = formatCountdown(getMsUntilNextEasternMidnight());
   }, 500);
+
+  watchFocusPause({
+    shouldPause: () =>
+      ctrl.canPause() && !tutorialOpen && !profileOpen && !cabinetOpen && !yesterdayOpen && !authBusy,
+    onPause: () => {
+      if (ctrl.pause()) render();
+    },
+  });
 
   watchDailyRollover({
     mountedDateKey: dateKey,

@@ -41,9 +41,12 @@ interface SavedYadsProgress {
   seed: string;
   tier?: DifficultyTier;
   moveLog: YadsAction[];
+  totalMoves?: number;
   undos: number;
   resets: number;
   startedAtMs?: number;
+  accumulatedMs?: number;
+  runningSinceMs?: number;
 }
 
 export interface SignedInYadsUser {
@@ -112,15 +115,18 @@ export class YadsController {
   state: YadsGameState;
   selection: YadsSelection = null;
   moveLog: YadsAction[] = [];
+  totalMoves = 0;
   undoStack: UndoFrame[] = [];
   undos = 0;
   resets = 0;
   solved = false;
+  paused = false;
   dailyPendingStart = false;
   lockedCompletion: DailyTierCompletion | null = null;
   freeSolvedScore: number | null = null;
   freeSolvedSec = 0;
   startMs: number;
+  accumulatedMs = 0;
   elapsedSec = 0;
 
   constructor(options: YadsControllerOptions) {
@@ -170,7 +176,36 @@ export class YadsController {
   }
 
   isBoardBlocked(): boolean {
-    return this.isDailyGated() || this.dailyPendingStart;
+    return this.isDailyGated() || this.dailyPendingStart || this.paused;
+  }
+
+  canPause(): boolean {
+    return !this.solved && !this.isDailyGated() && !this.dailyPendingStart && !this.paused && this.startMs > 0;
+  }
+
+  pause(): boolean {
+    if (!this.canPause()) return false;
+    this.accumulatedMs += Math.max(0, this.now() - this.startMs);
+    this.startMs = 0;
+    this.paused = true;
+    this.elapsedSec = Math.max(0, Math.floor(this.accumulatedMs / 1000));
+    this.persistCurrentProgress();
+    return true;
+  }
+
+  resume(): boolean {
+    if (!this.paused || this.solved || this.isDailyGated() || this.dailyPendingStart) return false;
+    this.paused = false;
+    this.startMs = this.now();
+    this.persistCurrentProgress();
+    return true;
+  }
+
+  private getActiveElapsedMs(): number {
+    if (this.startMs > 0 && !this.paused && !this.solved) {
+      return this.accumulatedMs + Math.max(0, this.now() - this.startMs);
+    }
+    return this.accumulatedMs;
   }
 
   startDailyAttempt(options?: { deferOpeningAutoCollect?: boolean }): boolean {
@@ -179,9 +214,11 @@ export class YadsController {
     }
     const wip = this.store.getOrStartWip(this.dateKey, this.tier);
     this.dailyPendingStart = false;
+    this.paused = false;
+    this.accumulatedMs = 0;
     this.startMs = wip.startedAtMs;
     this.resets = wip.resets;
-    this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+    this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
     if (!options?.deferOpeningAutoCollect) {
       runSafeAutoCollect(this.state);
     }
@@ -275,8 +312,12 @@ export class YadsController {
           seed: parsed.seed,
           tier,
           moveLog: parsed.moveLog,
+          totalMoves: typeof parsed.totalMoves === 'number' ? parsed.totalMoves : undefined,
           undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
           resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+          accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : undefined,
+          runningSinceMs:
+            typeof parsed.runningSinceMs === 'number' ? parsed.runningSinceMs : undefined,
         };
       }
     } catch {
@@ -302,8 +343,11 @@ export class YadsController {
           seed: this.deal.seed,
           tier: this.tier,
           moveLog: this.moveLog.slice(),
+          totalMoves: this.totalMoves,
           undos: this.undos,
           resets: this.resets,
+          accumulatedMs: this.accumulatedMs,
+          runningSinceMs: this.paused ? 0 : this.startMs,
         };
         this.local.setItem(this.dailyWipKey(this.tier), JSON.stringify(payload));
       } catch {
@@ -334,6 +378,10 @@ export class YadsController {
     this.moveLog = appliedLog;
     this.undoStack = rebuiltUndo;
     this.undos = saved.undos;
+    this.totalMoves =
+      typeof saved.totalMoves === 'number'
+        ? Math.max(appliedLog.length, saved.totalMoves)
+        : appliedLog.length + saved.undos;
   }
 
   private loadSavedFreeSession(): SavedYadsProgress | null {
@@ -347,9 +395,13 @@ export class YadsController {
           seed: parsed.seed,
           tier: parseTier(parsed.tier),
           moveLog: Array.isArray(parsed.moveLog) ? parsed.moveLog : [],
+          totalMoves: typeof parsed.totalMoves === 'number' ? parsed.totalMoves : undefined,
           undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
           resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
           startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : 0,
+          accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : undefined,
+          runningSinceMs:
+            typeof parsed.runningSinceMs === 'number' ? parsed.runningSinceMs : undefined,
         };
       }
     } catch {
@@ -365,9 +417,12 @@ export class YadsController {
         seed,
         tier: t,
         moveLog: this.moveLog.slice(),
+        totalMoves: this.totalMoves,
         undos: this.undos,
         resets: this.resets,
         startedAtMs: this.startMs,
+        accumulatedMs: this.accumulatedMs,
+        runningSinceMs: this.paused ? 0 : this.startMs,
       };
       this.session.setItem(FREE_SESSION_KEY, JSON.stringify(payload));
     } catch {
@@ -403,8 +458,11 @@ export class YadsController {
     this.state = createInitialState(this.deal, { autoCollect: this.mode !== 'free' });
     this.selection = null;
     this.moveLog = [];
+    this.totalMoves = 0;
     this.undoStack = [];
     this.undos = 0;
+    this.paused = false;
+    this.accumulatedMs = 0;
     this.freeSolvedScore = null;
     this.freeSolvedSec = 0;
 
@@ -431,10 +489,22 @@ export class YadsController {
           const existingWip = this.store.getWip(this.dateKey, this.tier);
           if (existingWip) {
             this.dailyPendingStart = false;
-            this.startMs = existingWip.startedAtMs;
             this.resets = existingWip.resets;
-            this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
             const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.deal.seed && typeof saved.accumulatedMs === 'number') {
+              this.accumulatedMs = saved.accumulatedMs;
+              if (saved.runningSinceMs && saved.runningSinceMs > 0) {
+                this.startMs = saved.runningSinceMs;
+                this.paused = false;
+              } else {
+                this.startMs = 0;
+                this.paused = true;
+              }
+            } else {
+              this.accumulatedMs = 0;
+              this.startMs = existingWip.startedAtMs;
+            }
+            this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
             if (saved && saved.seed === this.deal.seed && saved.moveLog.length > 0) {
               this.replaySavedMoves(saved, true);
             }
@@ -453,10 +523,22 @@ export class YadsController {
           if (this.dailyPendingStart) {
             this.state = createInitialState(this.deal, { autoCollect: false });
           } else if (existingWip) {
-            this.startMs = existingWip.startedAtMs;
             this.resets = existingWip.resets;
-            this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
             const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.deal.seed && typeof saved.accumulatedMs === 'number') {
+              this.accumulatedMs = saved.accumulatedMs;
+              if (saved.runningSinceMs && saved.runningSinceMs > 0) {
+                this.startMs = saved.runningSinceMs;
+                this.paused = false;
+              } else {
+                this.startMs = 0;
+                this.paused = true;
+              }
+            } else {
+              this.accumulatedMs = 0;
+              this.startMs = existingWip.startedAtMs;
+            }
+            this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
             if (saved && saved.seed === this.deal.seed && saved.moveLog.length > 0) {
               this.replaySavedMoves(saved, true);
             }
@@ -483,7 +565,17 @@ export class YadsController {
       ) {
         this.replaySavedMoves(savedFree, false);
         this.resets = savedFree.resets;
-        if (savedFree.startedAtMs && savedFree.startedAtMs > 0) {
+        if (typeof savedFree.accumulatedMs === 'number' && (savedFree.accumulatedMs > 0 || (savedFree.runningSinceMs ?? 0) > 0)) {
+          this.accumulatedMs = savedFree.accumulatedMs;
+          if (savedFree.runningSinceMs && savedFree.runningSinceMs > 0) {
+            this.startMs = savedFree.runningSinceMs;
+            this.paused = false;
+          } else {
+            this.startMs = 0;
+            this.paused = true;
+          }
+          this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
+        } else if (savedFree.startedAtMs && savedFree.startedAtMs > 0) {
           this.startMs = savedFree.startedAtMs;
           this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
         }
@@ -609,8 +701,12 @@ export class YadsController {
       return { wonNow: false, isUnderPar: false, newlyEarned: [] };
     }
     this.solved = true;
-    this.elapsedSec =
-      this.startMs > 0 ? Math.max(1, Math.floor((this.now() - this.startMs) / 1000)) : 1;
+    const totalMs =
+      this.startMs > 0 || this.accumulatedMs > 0
+        ? this.accumulatedMs + (this.startMs > 0 ? Math.max(0, this.now() - this.startMs) : 0)
+        : 0;
+    this.accumulatedMs = totalMs;
+    this.elapsedSec = totalMs > 0 ? Math.max(1, Math.floor(totalMs / 1000)) : 1;
     const sc = calculateYadsScore({
       moves: this.moveLog.length,
       parMoves: this.deal.parMoves,
@@ -685,6 +781,7 @@ export class YadsController {
 
     this.undoStack.push(snapshot);
     this.moveLog.push(action);
+    this.totalMoves += 1;
     this.selection = null;
 
     const win = this.finalizeWinIfNeeded();
@@ -808,6 +905,7 @@ export class YadsController {
     this.state = prev.state;
     this.moveLog = prev.moveLog;
     this.undos += 1;
+    this.totalMoves += 1;
     this.selection = null;
     this.persistCurrentProgress();
     return true;
@@ -829,9 +927,11 @@ export class YadsController {
       this.freeSolvedScore = null;
       this.freeSolvedSec = 0;
       this.startMs = 0;
+      this.accumulatedMs = 0;
       this.elapsedSec = 0;
       this.resets = 0;
       this.undos = 0;
+      this.totalMoves = 0;
     } else {
       this.resets += 1;
     }
@@ -845,8 +945,8 @@ export class YadsController {
   }
 
   tickElapsed(): number {
-    if (!this.solved && !this.isBoardBlocked() && this.startMs > 0) {
-      this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+    if (!this.solved && !this.isBoardBlocked() && (this.startMs > 0 || this.accumulatedMs > 0)) {
+      this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
     }
     return this.elapsedSec;
   }

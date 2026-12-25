@@ -18,6 +18,7 @@ import type { DifficultyTier } from '../platform/dailyStore.ts';
 import {
   fetchCloudDailyCompletions,
   fetchLiveDailyLeaderboard,
+  resolveFirebaseEnv,
   signInWithAppleWeb,
   signInWithGoogleWeb,
   signOutWeb,
@@ -26,9 +27,14 @@ import {
   updateYassProfile,
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
+import { watchFocusPause } from '../platform/focusPause.ts';
 import {
   CHEVRON_DOWN_SVG,
+  formatLeaderboardBadge,
+  PAUSE_ICON_SVG,
+  PLAY_ICON_SVG,
   renderGameSwitcherMenu,
+  renderHowToPlayLabel,
   renderSoundIconSvg,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
@@ -785,6 +791,19 @@ export function mountYapp(root: HTMLElement): void {
       `;
     }
 
+    if (ctrl.paused && !ctrl.solved) {
+      return `
+        <div class="ttl-pause-overlay">
+          <div class="ttl-pause-box">
+            <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${spec.label}` : `Free Play · ${spec.label}`}</span>
+            <h2>Game Paused</h2>
+            <p>Your timer is stopped at <strong>${formatElapsed(ctrl.elapsedSec)}</strong>. Tap below to continue your path.</p>
+            <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume Grid</button>
+          </div>
+        </div>
+      `;
+    }
+
     if (ctrl.solved && victoryOverlayOpen) {
       const score = ctrl.getScorePreview();
       const shownSec = ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec;
@@ -881,7 +900,7 @@ export function mountYapp(root: HTMLElement): void {
             <h2>Daily Standings</h2>
             <div style="font-size:0.76rem;color:var(--muted);">Daily #${puzzleNumber} · ${spec.label} ${spec.shortLabel}</div>
           </div>
-          <span class="tag">${lbLive ? 'Live' : 'Local'}</span>
+          <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
         </div>
         ${
           lbLoading
@@ -965,11 +984,11 @@ export function mountYapp(root: HTMLElement): void {
             </button>
             ${renderGameSwitcherMenu('yapp', switcherOpen)}
           </div>
-          <p>Yet Another Path Puzzle · Trace one continuous line through 1–${spec.waypoints}, dodge walls, and fill every square.</p>
+          <p>Yet Another Path Puzzle · Draw one unbroken line from 1 to ${spec.waypoints} without crossing walls, visiting every square.</p>
         </div>
 
         <div class="yapp-header-actions">
-          <button type="button" class="yp-pill" id="btnOpenTutorial" title="Animated How to Play guide">? <span class="yp-pill-label">How to Play</span></button>
+          <button type="button" class="yp-pill" id="btnOpenTutorial" title="Animated How to Play guide">${renderHowToPlayLabel()}</button>
           <button type="button" class="yp-pill" id="btnOpenCabinet" title="Three Ten Achievements">🏆 <span>${Object.keys(studio.earnedIds).length}</span></button>
           <button type="button" class="yp-pill" id="btnMute" aria-label="${puzzleAudio.isMuted() ? 'Unmute sound' : 'Mute sound'}" title="${puzzleAudio.isMuted() ? 'Unmute sound' : 'Mute sound'}">
             ${renderSoundIconSvg(puzzleAudio.isMuted())}
@@ -978,7 +997,7 @@ export function mountYapp(root: HTMLElement): void {
       </header>
 
       <!-- Mobile Above-the-Board Mode & Difficulty Switcher (shown <= 960px) -->
-      <div class="ttl-mobile-switch" aria-label="Puzzle mode and difficulty">
+      <div class="ttl-mobile-switcher" aria-label="Puzzle mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes">
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}</button>
@@ -1004,7 +1023,7 @@ export function mountYapp(root: HTMLElement): void {
       <div class="yapp-shell">
         <section class="yapp-stage" aria-label="Y.A.P.P. continuous path puzzle board">
           <div class="yapp-goal-strip">
-            <span><strong>Trace 1 → ${spec.waypoints}</strong> in order · <strong>Fill every square</strong> · <strong>Drag back</strong> anytime to erase</span>
+            <span><strong>Goal:</strong> Connect <strong>1 → ${spec.waypoints}</strong> in one unbroken line · <strong>Fill every square</strong> · Drag back to erase</span>
           </div>
 
           <div class="yapp-stage-bar">
@@ -1019,7 +1038,14 @@ export function mountYapp(root: HTMLElement): void {
               </div>
               <div class="yapp-metric">
                 <span class="yapp-metric-label">Time</span>
-                <span class="yapp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yappClock">${formatElapsed(shownSec)}</span>
+                <span class="ttl-time-row">
+                  <span class="yapp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yappClock">${formatElapsed(shownSec)}</span>
+                  ${
+                    ctrl.canPause()
+                      ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="Pause timer" title="Pause game">${PAUSE_ICON_SVG}</button>`
+                      : ''
+                  }
+                </span>
               </div>
             </div>
             <div class="yapp-stage-actions">
@@ -1031,7 +1057,7 @@ export function mountYapp(root: HTMLElement): void {
 
           <div id="yappNoticeSlot">${noticeMsg ? `<div class="yapp-notice-pill">${noticeMsg}</div>` : ''}</div>
 
-          <div class="yapp-board-wrap ${pendingStart || (gated && authReady) ? 'is-masked' : ''}" id="yappBoardWrap">
+          <div class="yapp-board-wrap ${pendingStart || (gated && authReady) || ctrl.paused ? 'is-masked' : ''}" id="yappBoardWrap">
             ${renderYappSvg({
               board: ctrl.board,
               path: ctrl.path,
@@ -1143,6 +1169,15 @@ export function mountYapp(root: HTMLElement): void {
         }
       });
     }
+
+    root.querySelector('#btnPauseGame')?.addEventListener('click', () => {
+      endTrace();
+      clearHint(false);
+      if (ctrl.pause()) render();
+    });
+    root.querySelector('#btnResumeGame')?.addEventListener('click', () => {
+      if (ctrl.resume()) render();
+    });
 
     // Stage buttons
     root.querySelector('#btnHint')?.addEventListener('click', playAllHints);
@@ -1606,6 +1641,13 @@ export function mountYapp(root: HTMLElement): void {
       render();
       return;
     }
+    if (ctrl.paused && !ctrl.solved) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        if (ctrl.resume()) render();
+      }
+      return;
+    }
     if (ctrl.dailyPendingStart && !ctrl.isDailyGated() && authReady) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -1661,6 +1703,16 @@ export function mountYapp(root: HTMLElement): void {
     const cd = document.getElementById('yappCountdown');
     if (cd) cd.textContent = formatCountdown(getMsUntilNextEasternMidnight());
   }, 500);
+
+  watchFocusPause({
+    shouldPause: () =>
+      ctrl.canPause() && !tutorialOpen && !profileOpen && !cabinetOpen && !authBusy,
+    onPause: () => {
+      endTrace();
+      clearHint(false);
+      if (ctrl.pause()) render();
+    },
+  });
 
   watchDailyRollover({
     mountedDateKey: dateKey,

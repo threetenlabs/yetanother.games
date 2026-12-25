@@ -23,9 +23,9 @@ const LOTUS_SVG = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidd
 
 const YARP_SLIDES: TutorialSlide[] = [
   {
-    kicker: 'Step 1 of 3 · Gliding',
-    title: 'Pucks slide until they hit a wall',
-    body: 'Swipe any puck (or tap a dot). It glides all the way across the board until a dark wall or another puck stops it.',
+    kicker: 'Step 1 of 3 · The Goal',
+    title: 'Land the red ★ puck on the red ★ target',
+    body: 'Swipe any puck (or tap a dot) to slide it. Pucks never stop mid-grid—they glide straight until they hit a dark wall or another puck.',
     stageHtml: `
       <div class="tut-stage tut-yarp-stage">
         <div class="tut-yarp-grid">
@@ -39,9 +39,9 @@ const YARP_SLIDES: TutorialSlide[] = [
     `,
   },
   {
-    kicker: 'Step 2 of 3 · Bank Shots',
-    title: 'Use the other pucks as bumpers',
-    body: 'Move the blue, green, or amber pucks into place first so the red ★ puck stops right where it can turn onto the red ★ goal.',
+    kicker: 'Step 2 of 3 · Bumpers',
+    title: 'Move other pucks to act as stoppers',
+    body: 'Slide the blue, green, or amber pucks into position first so the red ★ puck hits them, stops in the right lane, and shoots straight onto the red ★ target.',
     stageHtml: `
       <div class="tut-stage tut-yarp-stage">
         <div class="tut-yarp-grid">
@@ -57,8 +57,8 @@ const YARP_SLIDES: TutorialSlide[] = [
   },
   {
     kicker: 'Step 3 of 3 · Scoring',
-    title: 'Match Optimal for top points',
-    body: 'Every board has an exact shortest solution. Hit Optimal in Easy, Medium, and Hard Dailies to top the leaderboard—or practice unlimited Free Play.',
+    title: 'Find the shortest route (Optimal)',
+    body: 'Every board has an exact shortest solution. Matching Optimal with fewer undos earns top Daily points—and Yesterday’s Optimal unlocks at midnight ET.',
     stageHtml: `
       <div class="tut-stage tut-score-stage">
         <div class="tut-score-card">
@@ -78,9 +78,9 @@ const YARP_SLIDES: TutorialSlide[] = [
 
 const YADS_SLIDES: TutorialSlide[] = [
   {
-    kicker: 'Step 1 of 3 · Stacking',
-    title: 'Stack descending, different colors',
-    body: 'Drag or click numbered tiles onto a higher number of a different color (e.g. Blue 6 onto Red 7). Valid alternating runs move together!',
+    kicker: 'Step 1 of 3 · The Goal',
+    title: 'Stack descending in different colors',
+    body: 'Clear every tile off the table. Drag numbered tiles onto a higher number of a different color (like Blue 6 on Red 7). Valid runs move together, and Free Cells hold 1 spare card each.',
     stageHtml: `
       <div class="tut-stage tut-yads-stage">
         <div class="tut-yads-demo-stack">
@@ -96,9 +96,9 @@ const YADS_SLIDES: TutorialSlide[] = [
     `,
   },
   {
-    kicker: 'Step 2 of 3 · Dragon Lock',
-    title: 'Uncover 4 matching Dragons to seal them',
-    body: 'Dragons never stack on numbers. When all 4 matching Dragons are exposed and a Free Cell is open, click the glowing LOCK button—or drag a Dragon straight onto it!',
+    kicker: 'Step 2 of 3 · Sealing Dragons',
+    title: 'Uncover all 4 matching Dragons to lock them',
+    body: 'Dragons cannot stack on numbers. When all 4 matching Dragons are uncovered and a Free Cell is open (or holds one), tap the glowing LOCK button to seal all 4 permanently into one Free Cell.',
     stageHtml: `
       <div class="tut-stage tut-yads-stage">
         <div class="tut-dragon-demo">
@@ -120,9 +120,9 @@ const YADS_SLIDES: TutorialSlide[] = [
     `,
   },
   {
-    kicker: 'Step 3 of 3 · Auto-Collect & Win',
-    title: 'Clear 1–9 & Lotus to win the table',
-    body: 'The Lotus flower and safe low cards glide up to the top Foundations automatically. Use Free Cells to park single tiles, and double-click any tile for a quick move.',
+    kicker: 'Step 3 of 3 · Clearing the Table',
+    title: '1–9 & Lotus clear automatically',
+    body: 'Once uncovered, the Lotus and safe 1–9 cards glide up to the top slots automatically. Double-tap any tile for a quick move, or use Hint to preview productive moves.',
     stageHtml: `
       <div class="tut-stage tut-yads-stage">
         <div class="tut-collect-demo">
@@ -144,9 +144,9 @@ const YADS_SLIDES: TutorialSlide[] = [
 
 const YAPP_SLIDES: TutorialSlide[] = [
   {
-    kicker: 'Step 1 of 3 · Continuous Trace',
-    title: 'Connect waypoints 1 → 2 → 3 in order',
-    body: 'Press on node 1 and drag smoothly across adjacent squares to draw one continuous path. You must pass through every numbered node in exact ascending order.',
+    kicker: 'Step 1 of 3 · The Goal',
+    title: 'Draw one unbroken line from 1 to the end',
+    body: 'Press on circle 1 and drag horizontally or vertically (no diagonals) through every numbered circle in exact order: 1 → 2 → 3 → …',
     stageHtml: `
       <div class="tut-stage tut-yapp-stage">
         <svg class="tut-yapp-svg" viewBox="0 0 180 120" aria-hidden="true">
@@ -167,9 +167,9 @@ const YAPP_SLIDES: TutorialSlide[] = [
     `,
   },
   {
-    kicker: 'Step 2 of 3 · Fill Every Square',
-    title: 'Route around walls & cover every cell',
-    body: 'Thick dark barrier walls block direct crossings. Your path cannot cross itself, and every single square on the grid must be filled before landing on the final number.',
+    kicker: 'Step 2 of 3 · Every Square Counts',
+    title: 'Go around walls & fill every empty square',
+    body: 'Thick dark bars block passage between squares. Your path cannot cross itself, and every single square on the grid must be filled before landing on the final number.',
     stageHtml: `
       <div class="tut-stage tut-yapp-stage">
         <svg class="tut-yapp-svg" viewBox="0 0 180 120" aria-hidden="true">
@@ -191,9 +191,9 @@ const YAPP_SLIDES: TutorialSlide[] = [
     `,
   },
   {
-    kicker: 'Step 3 of 3 · Flow & Scoring',
-    title: 'Drag back to erase · Solve cleanly for top score',
-    body: 'Drag backward along your ribbon—or tap any earlier square—to trim back cleanly. Fewer backtracks and brisker times earn top Daily leaderboard scores!',
+    kicker: 'Step 3 of 3 · Editing & Scoring',
+    title: 'Drag backward anytime to re-route',
+    body: 'Slide backward along your line—or tap any earlier square—to trim back cleanly. Solving in one smooth stroke (0 trims) earns top Daily leaderboard points.',
     stageHtml: `
       <div class="tut-stage tut-score-stage">
         <div class="tut-score-card">

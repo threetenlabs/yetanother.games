@@ -127,18 +127,49 @@
   touch-action: none;
 }
 
+.yads-goal-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+
 .yads-goal-strip {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
   padding: 7px 12px;
-  margin-bottom: 12px;
   border-radius: 10px;
   background: rgba(7, 22, 18, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.78rem;
   color: #d3e5de;
+}
+
+.yads-dragon-bubble {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2a210c 0%, #1c1507 100%);
+  border: 1.5px solid #f4c668;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #fef3c7;
+  animation: yadsBubbleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.yads-dragon-bubble strong {
+  color: #ffffff;
+}
+
+@keyframes yadsBubbleIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .yads-goal-strip strong {
@@ -515,7 +546,7 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.36), inset 0 0 0 2px rgba(71, 85, 105, 0.28);
 }
 
-/* Flying Card Animation Layer */
+/* Flying Card / Stack Animation Layer */
 .yads-fly-card {
   position: fixed;
   z-index: 130;
@@ -523,6 +554,29 @@
   margin: 0 !important;
   will-change: transform, opacity;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+}
+
+.yads-fly-stack {
+  position: fixed;
+  z-index: 130;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+}
+
+.yads-fly-stack .yads-card + .yads-card {
+  margin-top: -70px;
+}
+
+@media (max-width: 680px) {
+  .yads-fly-stack .yads-card + .yads-card {
+    margin-top: -54px;
+  }
+  .yads-drag-ghost .yads-card + .yads-card {
+    margin-top: -54px;
+  }
 }
 
 .yads-slot.seal-flash {

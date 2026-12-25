@@ -27,9 +27,14 @@ import {
   updateYassProfile,
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
+import { watchFocusPause } from '../platform/focusPause.ts';
 import {
   CHEVRON_DOWN_SVG,
+  formatLeaderboardBadge,
+  PAUSE_ICON_SVG,
+  PLAY_ICON_SVG,
   renderGameSwitcherMenu,
+  renderHowToPlayLabel,
   renderSoundIconSvg,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
@@ -417,9 +422,23 @@ export function mountYadsApp(root: HTMLElement): void {
     offsetX: number;
     offsetY: number;
     width: number;
+    height: number;
     active: boolean;
     ghostEl: HTMLElement | null;
+    captureEl: HTMLElement | null;
   } | null = null;
+
+  let activeFlightNodes: HTMLElement[] = [];
+
+  function flushActiveFlights() {
+    for (const node of activeFlightNodes) {
+      node.getAnimations?.().forEach((a) => a.cancel());
+      node.remove();
+    }
+    activeFlightNodes = [];
+    document.querySelectorAll('.yads-fly-card, .yads-fly-stack').forEach((el) => el.remove());
+    isAnimating = false;
+  }
 
   function showAchievementToasts(earned: AchievementDef[]) {
     if (earned.length === 0) return;
@@ -636,48 +655,77 @@ export function mountYadsApp(root: HTMLElement): void {
   }
 
   function animateFlyingCards(
-    flights: Array<{ card: YadsCard; fromRect: DOMRect; toRect: DOMRect; durationMs?: number }>
+    flights: Array<{ cards: YadsCard[]; fromRect: DOMRect; toRect: DOMRect; durationMs?: number }>
   ): Promise<void> {
     if (flights.length === 0 || typeof document === 'undefined') return Promise.resolve();
-    const promises = flights.map(({ card, fromRect, toRect, durationMs = 260 }) => {
+    const promises = flights.map(({ cards, fromRect, toRect, durationMs = 220 }) => {
       return new Promise<void>((resolve) => {
+        if (cards.length === 0) {
+          resolve();
+          return;
+        }
+        const isStack = cards.length > 1;
         const el = document.createElement('div');
-        el.className = `${cardClasses(card)} yads-fly-card`;
-        el.innerHTML = renderCardInnerHtml(card);
+        if (isStack) {
+          el.className = 'yads-fly-stack';
+          el.innerHTML = cards
+            .map((c) => `<div class="${cardClasses(c)}">${renderCardInnerHtml(c)}</div>`)
+            .join('');
+          el.style.width = `${fromRect.width}px`;
+        } else {
+          el.className = `${cardClasses(cards[0])} yads-fly-card`;
+          el.innerHTML = renderCardInnerHtml(cards[0]);
+          el.style.width = `${fromRect.width}px`;
+          el.style.height = `${fromRect.height}px`;
+        }
         el.style.left = `${fromRect.left}px`;
         el.style.top = `${fromRect.top}px`;
-        el.style.width = `${fromRect.width}px`;
-        el.style.height = `${fromRect.height}px`;
         document.body.appendChild(el);
+        activeFlightNodes.push(el);
 
         const dx = toRect.left - fromRect.left;
         const dy = toRect.top - fromRect.top;
-        const sx = toRect.width / Math.max(1, fromRect.width);
-        const sy = toRect.height / Math.max(1, fromRect.height);
+
+        const finish = () => {
+          el.remove();
+          activeFlightNodes = activeFlightNodes.filter((n) => n !== el);
+          resolve();
+        };
 
         if (typeof el.animate === 'function') {
           const anim = el.animate(
             [
-              { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
-              { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.98 },
+              { transform: 'translate(0px, 0px)', opacity: 1 },
+              { transform: `translate(${dx}px, ${dy}px)`, opacity: 0.98 },
             ],
             { duration: durationMs, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
           );
-          anim.onfinish = () => {
-            el.remove();
-            resolve();
-          };
-          anim.oncancel = () => {
-            el.remove();
-            resolve();
-          };
+          anim.onfinish = finish;
+          anim.oncancel = finish;
         } else {
-          el.remove();
-          resolve();
+          finish();
         }
       });
     });
     return Promise.all(promises).then(() => undefined);
+  }
+
+  function computeColumnLandingRect(toCol: number, cardW: number, cardH: number): DOMRect | null {
+    const col = ctrl.state.columns[toCol];
+    if (col && col.length > 0) {
+      const topEl = root.querySelector<HTMLElement>(
+        `[data-card-col="${toCol}"][data-card-idx="${col.length - 1}"]`
+      );
+      if (topEl) {
+        const r = topEl.getBoundingClientRect();
+        const step = window.innerWidth <= 680 ? 28 : 34;
+        return new DOMRect(r.left, r.top + step, cardW, cardH);
+      }
+    }
+    const colEl = root.querySelector<HTMLElement>(`[data-col="${toCol}"]`);
+    if (!colEl) return null;
+    const r = colEl.getBoundingClientRect();
+    return new DOMRect(r.left + 3, r.top + 3, cardW, cardH);
   }
 
   async function drainAutoCollectAnimated() {
@@ -695,7 +743,7 @@ export function mountYadsApp(root: HTMLElement): void {
       const toRect = dstEl?.getBoundingClientRect();
 
       // Pause briefly so the player sees the newly uncovered tile before it glides up
-      await new Promise((r) => window.setTimeout(r, 95));
+      await new Promise((r) => window.setTimeout(r, 85));
 
       const stepRes = ctrl.stepAutoCollect();
       if (!stepRes.step) break;
@@ -703,7 +751,7 @@ export function mountYadsApp(root: HTMLElement): void {
       puzzleAudio.play('collect');
 
       if (fromRect && toRect) {
-        await animateFlyingCards([{ card: stepRes.step.card, fromRect, toRect, durationMs: 260 }]);
+        await animateFlyingCards([{ cards: [stepRes.step.card], fromRect, toRect, durationMs: 240 }]);
       }
 
       if (stepRes.wonNow) {
@@ -715,13 +763,16 @@ export function mountYadsApp(root: HTMLElement): void {
   }
 
   async function executeAction(action: YadsAction, fromDrag = false) {
-    if (isAnimating) return;
+    if (isAnimating) {
+      // Never swallow a user's next move — immediately finish any in-flight glide first
+      flushActiveFlights();
+    }
     clearHint();
 
-    // Capture source rects BEFORE mutating state for smooth visible card glides
-    let dragonFlights: Array<{ card: YadsCard; fromRect: DOMRect; toRect: DOMRect; durationMs: number }> = [];
+    // Capture source rects BEFORE mutating state for smooth, unstretched card glides
+    let dragonFlights: Array<{ cards: YadsCard[]; fromRect: DOMRect; toRect: DOMRect; durationMs: number }> = [];
     let targetLockSlot = -1;
-    let moveFlight: { card: YadsCard; fromRect: DOMRect; toRect: DOMRect; durationMs: number } | null = null;
+    let moveFlight: { cards: YadsCard[]; fromRect: DOMRect; toRect: DOMRect; durationMs: number } | null = null;
 
     if (action.t === 'lock') {
       targetLockSlot = findDragonLockSlot(ctrl.state, action.dragon);
@@ -737,7 +788,7 @@ export function mountYadsApp(root: HTMLElement): void {
           if (top && top.kind === 'dragon' && top.dragon === action.dragon) {
             const el = root.querySelector<HTMLElement>(`[data-card-col="${c}"][data-card-idx="${col.length - 1}"]`);
             if (el) {
-              dragonFlights.push({ card: top, fromRect: el.getBoundingClientRect(), toRect, durationMs: 340 });
+              dragonFlights.push({ cards: [top], fromRect: el.getBoundingClientRect(), toRect, durationMs: 320 });
             }
           }
         }
@@ -746,44 +797,54 @@ export function mountYadsApp(root: HTMLElement): void {
           if (cell && cell.kind === 'card' && cell.card.kind === 'dragon' && cell.card.dragon === action.dragon) {
             const el = root.querySelector<HTMLElement>(`[data-free-card="${s}"]`);
             if (el) {
-              dragonFlights.push({ card: cell.card, fromRect: el.getBoundingClientRect(), toRect, durationMs: 340 });
+              dragonFlights.push({ cards: [cell.card], fromRect: el.getBoundingClientRect(), toRect, durationMs: 320 });
             }
           }
         }
       }
     } else if (!fromDrag) {
       let srcEl: HTMLElement | null = null;
-      let dstEl: HTMLElement | null = null;
-      let card: YadsCard | null = null;
+      let toRect: DOMRect | null = null;
+      let cards: YadsCard[] = [];
       if (action.t === 'c2c') {
-        card = ctrl.state.columns[action.from]?.[action.idx] ?? null;
+        const col = ctrl.state.columns[action.from];
+        cards = col ? col.slice(action.idx) : [];
         srcEl = root.querySelector<HTMLElement>(`[data-card-col="${action.from}"][data-card-idx="${action.idx}"]`);
-        dstEl = root.querySelector<HTMLElement>(`[data-col="${action.to}"]`);
+        if (srcEl) {
+          const fr = srcEl.getBoundingClientRect();
+          toRect = computeColumnLandingRect(action.to, fr.width, fr.height);
+        }
       } else if (action.t === 'c2f') {
         const col = ctrl.state.columns[action.from];
-        card = col?.[col.length - 1] ?? null;
+        const c = col?.[col.length - 1] ?? null;
+        if (c) cards = [c];
         srcEl = col ? root.querySelector<HTMLElement>(`[data-card-col="${action.from}"][data-card-idx="${col.length - 1}"]`) : null;
-        dstEl = root.querySelector<HTMLElement>(`[data-free-slot="${action.slot}"]`);
+        toRect = root.querySelector<HTMLElement>(`[data-free-slot="${action.slot}"]`)?.getBoundingClientRect() ?? null;
       } else if (action.t === 'c2d') {
         const col = ctrl.state.columns[action.from];
-        card = col?.[col.length - 1] ?? null;
+        const c = col?.[col.length - 1] ?? null;
+        if (c) cards = [c];
         srcEl = col ? root.querySelector<HTMLElement>(`[data-card-col="${action.from}"][data-card-idx="${col.length - 1}"]`) : null;
-        const fKey = card?.kind === 'flower' ? 'flower' : card?.kind === 'num' ? card.suit : 'flower';
-        dstEl = root.querySelector<HTMLElement>(`[data-foundation="${fKey}"]`);
+        const fKey = c?.kind === 'flower' ? 'flower' : c?.kind === 'num' ? c.suit : 'flower';
+        toRect = root.querySelector<HTMLElement>(`[data-foundation="${fKey}"]`)?.getBoundingClientRect() ?? null;
       } else if (action.t === 'f2c') {
         const cell = ctrl.state.free[action.slot];
-        card = cell?.kind === 'card' ? cell.card : null;
+        if (cell?.kind === 'card') cards = [cell.card];
         srcEl = root.querySelector<HTMLElement>(`[data-free-card="${action.slot}"]`);
-        dstEl = root.querySelector<HTMLElement>(`[data-col="${action.to}"]`);
+        if (srcEl) {
+          const fr = srcEl.getBoundingClientRect();
+          toRect = computeColumnLandingRect(action.to, fr.width, fr.height);
+        }
       } else if (action.t === 'f2d') {
         const cell = ctrl.state.free[action.slot];
-        card = cell?.kind === 'card' ? cell.card : null;
+        const c = cell?.kind === 'card' ? cell.card : null;
+        if (c) cards = [c];
         srcEl = root.querySelector<HTMLElement>(`[data-free-card="${action.slot}"]`);
-        const fKey = card?.kind === 'flower' ? 'flower' : card?.kind === 'num' ? card.suit : 'flower';
-        dstEl = root.querySelector<HTMLElement>(`[data-foundation="${fKey}"]`);
+        const fKey = c?.kind === 'flower' ? 'flower' : c?.kind === 'num' ? c.suit : 'flower';
+        toRect = root.querySelector<HTMLElement>(`[data-foundation="${fKey}"]`)?.getBoundingClientRect() ?? null;
       }
-      if (card && srcEl && dstEl) {
-        moveFlight = { card, fromRect: srcEl.getBoundingClientRect(), toRect: dstEl.getBoundingClientRect(), durationMs: 210 };
+      if (cards.length > 0 && srcEl && toRect) {
+        moveFlight = { cards, fromRect: srcEl.getBoundingClientRect(), toRect, durationMs: 200 };
       }
     }
 
@@ -1036,7 +1097,8 @@ export function mountYadsApp(root: HTMLElement): void {
     const stuck = ctrl.isStuck();
 
     const parMoves = ctrl.deal.parMoves;
-    const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
+    const shownDepth = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
+    const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.totalMoves;
     const shownSec = ctrl.lockedCompletion
       ? ctrl.lockedCompletion.elapsedSec
       : ctrl.solved
@@ -1045,7 +1107,7 @@ export function mountYadsApp(root: HTMLElement): void {
     const shownScore = ctrl.lockedCompletion
       ? ctrl.lockedCompletion.score
       : (ctrl.freeSolvedScore ?? 0);
-    const isUnderPar = ctrl.solved && shownMoves <= parMoves;
+    const isUnderPar = ctrl.solved && shownDepth <= parMoves;
 
     const nextDailyTier: DifficultyTier | null =
       ctrl.mode === 'daily' && ctrl.signedInUser
@@ -1093,10 +1155,10 @@ export function mountYadsApp(root: HTMLElement): void {
             </button>
             ${renderGameSwitcherMenu('yads', switcherOpen)}
           </div>
-          <p class="yads-subtitle">Yet Another Dragon Solitaire · Stack descending different colors, lock matching Dragons into Free Cells, and clear 1–9.</p>
+          <p class="yads-subtitle">Yet Another Dragon Solitaire · Clear every tile: stack descending different colors, seal sets of 4 matching Dragons, and clear 1–9.</p>
         </div>
         <div class="yads-head-tools">
-          <button class="yd-btn" id="btnOpenTutorial">? How to Play</button>
+          <button class="yd-btn" id="btnOpenTutorial">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
               ? `<button class="yd-btn" id="btnNewFree">New Deal</button>`
@@ -1131,8 +1193,26 @@ export function mountYadsApp(root: HTMLElement): void {
 
       <div class="yads-shell">
         <section class="yads-stage" aria-label="Y.A.D.S. solitaire table">
-          <div class="yads-goal-strip">
-            <span><strong>Stack</strong> descending different colors · <strong>Expose 4</strong> matching Dragons to lock a Free Cell · <strong>Clear 1–9</strong></span>
+          <div class="yads-goal-wrap">
+            <div class="yads-goal-strip">
+              <span><strong>Goal:</strong> Clear every tile · Stack descending <strong>different colors</strong> · Uncover <strong>4 matching Dragons</strong> to lock</span>
+            </div>
+            ${
+              ctrl.tier === 'easy' && lockableSet.size > 0 && !boardBlocked && !ctrl.solved
+                ? Array.from(lockableSet)
+                    .slice(0, 1)
+                    .map((d) => {
+                      const meta = YADS_DRAGON_META[d];
+                      return `
+                        <div class="yads-dragon-bubble" role="status">
+                          <span><strong>4/4 ${meta.name}s ready!</strong> Tap Lock to seal them into a Free Cell.</span>
+                          <button class="yd-btn yd-btn-gold" data-lock-dragon="${d}" style="padding:4px 10px;font-size:0.74rem;white-space:nowrap;">🔒 Lock ${meta.kanji}</button>
+                        </div>
+                      `;
+                    })
+                    .join('')
+                : ''
+            }
           </div>
 
           <div class="yads-stage-bar">
@@ -1147,34 +1227,25 @@ export function mountYadsApp(root: HTMLElement): void {
               </div>
               <div class="yads-metric">
                 <span class="yads-metric-label">Time</span>
-                <span class="yads-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yadsClock">${formatElapsed(shownSec)}</span>
+                <span class="ttl-time-row">
+                  <span class="yads-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yadsClock">${formatElapsed(shownSec)}</span>
+                  ${
+                    ctrl.canPause()
+                      ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="Pause timer" title="Pause game">${PAUSE_ICON_SVG}</button>`
+                      : ''
+                  }
+                </span>
               </div>
             </div>
             <div class="yads-stage-actions">
-              <button class="yd-stage-btn ${hintPlaying ? 'is-hinting' : ''}" id="btnHint" ${ctrl.solved || boardBlocked ? 'disabled' : ''} title="${hintPlaying ? 'Stop hint preview (Key H)' : 'Animate all available moves left to right (Key H)'}">${HINT_BULB_SVG} ${hintPlaying ? 'Stop' : 'Hint'}</button>
+              <button class="yd-stage-btn ${hintPlaying ? 'is-hinting' : ''}" id="btnHint" ${ctrl.solved || boardBlocked ? 'disabled' : ''} title="${hintPlaying ? 'Stop hint preview (Key H)' : 'Preview productive moves left to right (Key H)'}">${HINT_BULB_SVG} ${hintPlaying ? 'Stop' : 'Hint'}</button>
               <button class="yd-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.undoStack.length === 0 ? 'disabled' : ''}>↶ Undo</button>
               <button class="yd-stage-btn" id="btnRestart" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.moveLog.length === 0 && !ctrl.solved) ? 'disabled' : ''}>↺ Restart</button>
             </div>
           </div>
           ${hintNoMovesMsg ? `<div class="yads-hint-toast">${hintNoMovesMsg}</div>` : ''}
 
-          <div class="yads-table-body ${pendingStart || (gated && authReady) ? 'is-masked' : ''}">
-            ${
-              lockableSet.size > 0 && !boardBlocked && !ctrl.solved
-                ? Array.from(lockableSet)
-                    .slice(0, 1)
-                    .map((d) => {
-                      const meta = YADS_DRAGON_META[d];
-                      return `
-                        <div class="yads-dragon-banner">
-                          <span><strong>4/4 ${meta.name}s uncovered!</strong> Click Lock (or drag a Dragon onto the Lock button) to seal them into a Free Cell.</span>
-                          <button class="yd-btn yd-btn-gold" data-lock-dragon="${d}" style="padding:5px 11px;font-size:0.78rem;">🔒 Lock ${meta.kanji} ${meta.name}s</button>
-                        </div>
-                      `;
-                    })
-                    .join('')
-                : ''
-            }
+          <div class="yads-table-body ${pendingStart || (gated && authReady) || ctrl.paused ? 'is-masked' : ''}">
             <div class="yads-top-row ${spec.suits.length === 2 ? 'suits-2' : ''}">
               ${ctrl.state.free
                 .map((cell, i) => {
@@ -1381,8 +1452,19 @@ export function mountYadsApp(root: HTMLElement): void {
               </div>
             </div>
           `
-                : ctrl.solved && victoryOverlayOpen
+                : ctrl.paused && !ctrl.solved
                   ? `
+            <div class="ttl-pause-overlay">
+              <div class="ttl-pause-box">
+                <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${spec.label}` : `Free Play · ${spec.label}`}</span>
+                <h2>Game Paused</h2>
+                <p>Your timer is stopped at <strong>${formatElapsed(shownSec)}</strong>. Tap below to pick up right where you left off.</p>
+                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume Table</button>
+              </div>
+            </div>
+          `
+                  : ctrl.solved && victoryOverlayOpen
+                    ? `
             <div class="yads-victory-overlay">
               <div class="yads-victory-box ${isUnderPar ? 'perfect' : ''}">
                 <span class="tag" style="color:${isUnderPar ? '#f6c963' : '#6ee7b7'};">
@@ -1390,7 +1472,7 @@ export function mountYadsApp(root: HTMLElement): void {
                 </span>
                 <div class="yads-score-big">${shownScore.toLocaleString()} pts</div>
                 <div class="yads-victory-meta">
-                  <span>Moves ${shownMoves} (Par ${parMoves})</span>
+                  <span>${ctrl.totalMoves > shownDepth ? `Moves ${ctrl.totalMoves} (Path ${shownDepth} / Par ${parMoves})` : `Moves ${shownDepth} (Par ${parMoves})`}</span>
                   <span>Time ${formatElapsed(shownSec)}</span>
                 </div>
                 ${
@@ -1462,7 +1544,7 @@ export function mountYadsApp(root: HTMLElement): void {
               </span>
               <div class="yads-score-big">${shownScore.toLocaleString()} pts</div>
               <div class="yads-result-meta">
-                <span>Moves: ${shownMoves} (Par ${parMoves})</span>
+                <span>${ctrl.totalMoves > shownDepth ? `Moves: ${ctrl.totalMoves} (Path ${shownDepth} / Par ${parMoves})` : `Moves: ${shownDepth} (Par ${parMoves})`}</span>
                 <span>Time: ${formatElapsed(shownSec)}</span>
               </div>
               ${
@@ -1492,7 +1574,7 @@ export function mountYadsApp(root: HTMLElement): void {
           <div class="yads-card-panel">
             <div class="yads-card-head">
               <h3>Daily #${puzzleNumber} · ${spec.label}</h3>
-              <span class="tag">${lbLive ? `Global · ${resolveFirebaseEnv()}` : 'Offline'}</span>
+              <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
             </div>
             <div class="yads-lb-list">
               ${
@@ -1591,6 +1673,13 @@ export function mountYadsApp(root: HTMLElement): void {
   }
 
   function cleanupDragGhost() {
+    if (dragInfo?.captureEl) {
+      try {
+        dragInfo.captureEl.releasePointerCapture(dragInfo.pointerId);
+      } catch {
+        // ignore if already released
+      }
+    }
     if (dragInfo?.ghostEl) {
       dragInfo.ghostEl.remove();
     }
@@ -1632,27 +1721,39 @@ export function mountYadsApp(root: HTMLElement): void {
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
+        if (isAnimating) flushActiveFlights();
         clearHint(false);
         cleanupDragGhost();
         if (ctrl.solved || ctrl.isBoardBlocked()) return;
 
-        // If user already selected something else and clicks a valid destination column, move immediately!
-        if (
+        const col = ctrl.state.columns[ci];
+        const canDragThis = Boolean(col && isValidRun(col, idx));
+        const isValidDestForCurrentSel = Boolean(
           ctrl.selection &&
-          !(ctrl.selection.zone === 'col' && ctrl.selection.col === ci) &&
-          ctrl.getValidDestinations().columns.has(ci)
-        ) {
-          if (ctrl.selection.zone === 'col') {
-            executeAction({ t: 'c2c', from: ctrl.selection.col, idx: ctrl.selection.idx, to: ci });
-          } else {
-            executeAction({ t: 'f2c', slot: ctrl.selection.slot, to: ci });
+            !(ctrl.selection.zone === 'col' && ctrl.selection.col === ci) &&
+            ctrl.getValidDestinations().columns.has(ci)
+        );
+
+        // If this card itself cannot be dragged, complete click-to-move immediately when valid
+        if (!canDragThis) {
+          if (isValidDestForCurrentSel && ctrl.selection) {
+            if (ctrl.selection.zone === 'col') {
+              executeAction({ t: 'c2c', from: ctrl.selection.col, idx: ctrl.selection.idx, to: ci });
+            } else {
+              executeAction({ t: 'f2c', slot: ctrl.selection.slot, to: ci });
+            }
           }
           return;
         }
 
-        const col = ctrl.state.columns[ci];
-        if (!col || !isValidRun(col, idx)) return;
         const rect = el.getBoundingClientRect();
+        const lastCardEl =
+          col.length - 1 > idx
+            ? root.querySelector<HTMLElement>(`[data-card-col="${ci}"][data-card-idx="${col.length - 1}"]`)
+            : el;
+        const lastRect = lastCardEl?.getBoundingClientRect() ?? rect;
+        const stackHeight = Math.max(rect.height, lastRect.bottom - rect.top);
+
         dragInfo = {
           pointerId: e.pointerId,
           zone: 'col',
@@ -1665,8 +1766,10 @@ export function mountYadsApp(root: HTMLElement): void {
           offsetX: e.clientX - rect.left,
           offsetY: e.clientY - rect.top,
           width: rect.width,
+          height: stackHeight,
           active: false,
           ghostEl: null,
+          captureEl: el,
         };
       });
     });
@@ -1689,6 +1792,7 @@ export function mountYadsApp(root: HTMLElement): void {
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
+        if (isAnimating) flushActiveFlights();
         clearHint(false);
         cleanupDragGhost();
         if (ctrl.solved || ctrl.isBoardBlocked()) return;
@@ -1707,8 +1811,10 @@ export function mountYadsApp(root: HTMLElement): void {
           offsetX: e.clientX - rect.left,
           offsetY: e.clientY - rect.top,
           width: rect.width,
+          height: rect.height,
           active: false,
           ghostEl: null,
+          captureEl: el,
         };
       });
     });
@@ -1762,6 +1868,14 @@ export function mountYadsApp(root: HTMLElement): void {
       el.addEventListener('click', () => {
         executeAction({ t: 'lock', dragon: el.dataset.lockDragon as YadsDragon });
       });
+    });
+
+    root.querySelector('#btnPauseGame')?.addEventListener('click', () => {
+      clearHint(false);
+      if (ctrl.pause()) render();
+    });
+    root.querySelector('#btnResumeGame')?.addEventListener('click', () => {
+      if (ctrl.resume()) render();
     });
 
     // Stage buttons
@@ -2170,7 +2284,7 @@ export function mountYadsApp(root: HTMLElement): void {
     clientX: number,
     clientY: number
   ): { action: YadsAction; el: HTMLElement } | null {
-    const cardHeight = Math.max(88, Math.min(130, info.width * 1.38));
+    const cardHeight = info.height > 0 ? info.height : Math.max(82, Math.min(130, info.width * 1.38));
     const cardLeft = clientX - info.offsetX;
     const cardTop = clientY - info.offsetY;
     const rawCardBox = {
@@ -2179,8 +2293,8 @@ export function mountYadsApp(root: HTMLElement): void {
       right: cardLeft + info.width,
       bottom: cardTop + cardHeight,
     };
-    // Expanded forgiveness box so slightly off-center drops still catch legal neighbors
-    const pad = 12;
+    // Generous forgiveness padding so edge/adjacent drops reliably land on the intended legal column
+    const pad = 14;
     const cardBox = {
       left: rawCardBox.left - pad,
       top: rawCardBox.top - pad,
@@ -2191,9 +2305,9 @@ export function mountYadsApp(root: HTMLElement): void {
     const cardCy = (rawCardBox.top + rawCardBox.bottom) / 2;
 
     const tableauRect = root.querySelector<HTMLElement>('.yads-tableau')?.getBoundingClientRect();
-    const tableauBottom = tableauRect ? tableauRect.bottom + 36 : 0;
+    const tableauBottom = tableauRect ? tableauRect.bottom + 48 : 0;
 
-    // If the player places the card right back on its own origin (>65% overlap), let them cancel cleanly
+    // Measure overlap with starting column/slot so intentional drop-back cancels cleanly
     const sourceEl =
       info.zone === 'col'
         ? root.querySelector<HTMLElement>(`[data-col="${info.col}"]`)
@@ -2231,13 +2345,13 @@ export function mountYadsApp(root: HTMLElement): void {
         el,
         priority,
         box: {
-          left: r.left - 6,
-          top: r.top - 6,
-          right: r.right + 6,
+          left: r.left - 10,
+          top: r.top - 10,
+          right: r.right + 10,
           bottom:
             extendToTableauBottom && tableauBottom
-              ? Math.max(r.bottom + 12, tableauBottom)
-              : r.bottom + 10,
+              ? Math.max(r.bottom + 18, tableauBottom)
+              : r.bottom + 14,
         },
       });
     };
@@ -2298,17 +2412,18 @@ export function mountYadsApp(root: HTMLElement): void {
 
     let best: { action: YadsAction; el: HTMLElement; score: number; overlap: number } | null = null;
     const rawCardArea = Math.max(1, info.width * cardHeight);
+    const snapRadius = 48;
 
     for (const c of candidates) {
       const overlap = rectOverlapArea(cardBox, c.box);
       const dist = pointToRectDist(cardCx, cardCy, c.box);
-      if (overlap <= 0 && dist > 38) continue;
+      if (overlap <= 0 && dist > snapRadius) continue;
 
       // Combine overlap ratio + gentle priority nudge + proximity tie-break
       const score =
         overlap > 0
           ? overlap / rawCardArea + c.priority * 0.04 - dist * 0.0005
-          : 0.001 * (38 - dist) / 38;
+          : 0.001 * (snapRadius - dist) / snapRadius;
 
       if (!best || score > best.score) {
         best = { action: c.action, el: c.el, score, overlap };
@@ -2317,8 +2432,11 @@ export function mountYadsApp(root: HTMLElement): void {
 
     if (!best) return null;
 
-    // Respect intentional drop-back-on-origin cancel (card barely left its starting slot/column)
-    if (originArea > rawCardArea * 0.62 && best.overlap < originArea * 0.5) {
+    // Only cancel if dropped squarely back on origin with minimal intent toward the target
+    if (
+      (best.overlap === 0 && originArea > rawCardArea * 0.65) ||
+      (originArea > rawCardArea * 0.78 && originArea > best.overlap * 2.4)
+    ) {
       return null;
     }
 
@@ -2334,8 +2452,13 @@ export function mountYadsApp(root: HTMLElement): void {
       return;
     }
     const dist = Math.hypot(e.clientX - dragInfo.startX, e.clientY - dragInfo.startY);
-    if (!dragInfo.active && dist >= 7) {
+    if (!dragInfo.active && dist >= 5) {
       dragInfo.active = true;
+      try {
+        dragInfo.captureEl?.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic/unsupported capture
+      }
       if (dragInfo.zone === 'col') {
         ctrl.selection = { zone: 'col', col: dragInfo.col, idx: dragInfo.idx };
         // Dim source cards
@@ -2397,8 +2520,21 @@ export function mountYadsApp(root: HTMLElement): void {
     if (!dragInfo || e.pointerId !== dragInfo.pointerId) return;
     const info = dragInfo;
     if (!info.active) {
-      // Short click -> toggle selection
+      // Short click -> complete click-to-move if another card was selected and this column is a valid target; else toggle selection
       cleanupDragGhost();
+      if (
+        info.zone === 'col' &&
+        ctrl.selection &&
+        !(ctrl.selection.zone === 'col' && ctrl.selection.col === info.col) &&
+        ctrl.getValidDestinations().columns.has(info.col)
+      ) {
+        if (ctrl.selection.zone === 'col') {
+          executeAction({ t: 'c2c', from: ctrl.selection.col, idx: ctrl.selection.idx, to: info.col });
+        } else {
+          executeAction({ t: 'f2c', slot: ctrl.selection.slot, to: info.col });
+        }
+        return;
+      }
       const changed =
         info.zone === 'col'
           ? ctrl.selectColumnCard(info.col, info.idx)
@@ -2462,6 +2598,13 @@ export function mountYadsApp(root: HTMLElement): void {
       render();
       return;
     }
+    if (ctrl.paused && !ctrl.solved) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        if (ctrl.resume()) render();
+      }
+      return;
+    }
     if (ctrl.dailyPendingStart && !ctrl.isDailyGated() && authReady) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -2505,6 +2648,16 @@ export function mountYadsApp(root: HTMLElement): void {
     const cd = document.getElementById('yadsCountdown');
     if (cd) cd.textContent = formatCountdown(getMsUntilNextEasternMidnight());
   }, 500);
+
+  watchFocusPause({
+    shouldPause: () =>
+      ctrl.canPause() && !tutorialOpen && !profileOpen && !cabinetOpen && !authBusy,
+    onPause: () => {
+      cancelActiveDrag();
+      clearHint(false);
+      if (ctrl.pause()) render();
+    },
+  });
 
   watchDailyRollover({
     mountedDateKey: dateKey,

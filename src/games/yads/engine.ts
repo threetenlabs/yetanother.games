@@ -448,8 +448,8 @@ export function hasAnyLegalMove(state: YadsGameState): boolean {
 }
 
 /**
- * Lists legal available moves strictly left-to-right (matching Y.A.S.S.'s
- * non-strategic Hint philosophy: shows what is legal without ranking strategy).
+ * Lists productive, progress-advancing legal moves strictly left-to-right
+ * (filters out lateral zero-progress shuffles like moving a 7 from one 8 onto another 8).
  */
 export function listAvailableMoves(state: YadsGameState): YadsAction[] {
   const spec = YADS_TIER_CONFIG[state.tier];
@@ -462,7 +462,7 @@ export function listAvailableMoves(state: YadsGameState): YadsAction[] {
     }
   }
 
-  // 2. Free Cells (left-to-right: slot 0 -> 2)
+  // 2. Free Cells (left-to-right: slot 0 -> 2) — always frees a Free Cell
   for (let slot = 0; slot < state.free.length; slot++) {
     const cell = state.free[slot];
     if (!cell || cell.kind !== 'card') continue;
@@ -502,28 +502,41 @@ export function listAvailableMoves(state: YadsGameState): YadsAction[] {
 
     for (let idx = runTop; idx < col.length; idx++) {
       const card = col[idx];
+      const below = idx > 0 ? col[idx - 1] : null;
+      const alreadyProperlyStacked = below !== null && canStackOn(below, card);
+      // Only worth splitting off an already-valid run if the card underneath can immediately go to foundation
+      const uncoversFoundationCard = below !== null && canSendToFoundation(state, below);
+
       for (let to = 0; to < state.columns.length; to++) {
         if (to === from) continue;
         const dst = state.columns[to];
         if (dst.length === 0) {
+          // Moving the full intact run to an empty col uncovers the blocked card underneath
           if (idx > 0 && idx === runTop && to === firstEmptyCol) {
             moves.push({ t: 'c2c', from, idx, to });
           }
         } else if (canStackOn(dst[dst.length - 1], card)) {
+          // Skip lateral zero-progress shuffles (e.g. moving a 7 already under an 8 onto another 8)
+          if (alreadyProperlyStacked && !uncoversFoundationCard) continue;
           moves.push({ t: 'c2c', from, idx, to });
         }
       }
     }
   }
 
-  // 4. Only suggest parking a top tile into an empty Free Cell if no stacking/lock moves exist
+  // 4. Only suggest parking a top tile into an empty Free Cell if no productive moves exist
   if (moves.length === 0) {
     const emptySlot = state.free.findIndex((f) => f === null);
     if (emptySlot !== -1) {
+      // Prefer columns that uncover a card underneath rather than emptying a 1-card column
+      const multiCols: number[] = [];
+      const singleCols: number[] = [];
       for (let from = 0; from < state.columns.length; from++) {
-        if (state.columns[from].length > 0) {
-          moves.push({ t: 'c2f', from, slot: emptySlot });
-        }
+        if (state.columns[from].length > 1) multiCols.push(from);
+        else if (state.columns[from].length === 1) singleCols.push(from);
+      }
+      for (const from of [...multiCols, ...singleCols]) {
+        moves.push({ t: 'c2f', from, slot: emptySlot });
       }
     }
   }

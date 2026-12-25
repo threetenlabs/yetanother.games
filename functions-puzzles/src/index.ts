@@ -162,6 +162,7 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
       optimal,
       elapsedSec: safeElapsed,
       resets: safeResets,
+      undos: safeUndos,
       tier: typedTier,
     }).total;
   } else if (gameId === 'yads') {

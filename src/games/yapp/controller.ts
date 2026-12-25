@@ -64,6 +64,8 @@ interface SavedDailyWip {
   path: number[];
   backtracks: number;
   resets: number;
+  accumulatedMs?: number;
+  runningSinceMs?: number;
 }
 
 interface SavedFreeSession {
@@ -96,8 +98,10 @@ export class YappController {
   backtracks = 0;
   resets = 0;
   startedAtMs = 0;
+  accumulatedMs = 0;
   elapsedSec = 0;
   solved = false;
+  paused = false;
   dailyPendingStart = false;
   lockedCompletion: DailyTierCompletion | null = null;
   earlyFinishNotice = false;
@@ -276,6 +280,9 @@ export class YappController {
           path: entry.path.filter((x): x is number => Number.isInteger(x)),
           backtracks: typeof entry.backtracks === 'number' ? entry.backtracks : 0,
           resets: typeof entry.resets === 'number' ? entry.resets : 0,
+          accumulatedMs: typeof entry.accumulatedMs === 'number' ? entry.accumulatedMs : undefined,
+          runningSinceMs:
+            typeof entry.runningSinceMs === 'number' ? entry.runningSinceMs : undefined,
         };
       }
     } catch {
@@ -295,6 +302,8 @@ export class YappController {
         path: this.path.slice(),
         backtracks: this.backtracks,
         resets: this.resets,
+        accumulatedMs: this.accumulatedMs,
+        runningSinceMs: this.paused ? 0 : this.startedAtMs,
       };
       this.storage.setItem(DAILY_WIP_KEY, JSON.stringify(map));
     } catch {
@@ -375,7 +384,8 @@ export class YappController {
     this.backtracks = saved.backtracks;
     this.resets = saved.resets;
     this.elapsedSec = saved.elapsedSec;
-    this.startedAtMs = this.now() - saved.elapsedSec * 1000;
+    this.accumulatedMs = saved.elapsedSec * 1000;
+    this.startedAtMs = saved.path.length > 1 ? this.now() : 0;
     this.solved = saved.solved && verifyYappSolution(this.board, this.path).solved;
   }
 
@@ -413,15 +423,29 @@ export class YappController {
     this.backtracks = 0;
     this.resets = 0;
     this.solved = false;
+    this.paused = false;
+    this.accumulatedMs = 0;
 
     if (this.mode === 'daily') {
       const startedMs = this.readDailyStartMs(this.tier);
       const hasSession = Boolean(this.signedInUser || (!this.authResolved && this.readSignInHint()));
       if (startedMs !== null && hasSession) {
         this.dailyPendingStart = false;
-        this.startedAtMs = startedMs;
-        this.elapsedSec = Math.max(0, Math.floor((this.now() - startedMs) / 1000));
         const wip = this.readDailyWip(this.tier);
+        if (wip && typeof wip.accumulatedMs === 'number') {
+          this.accumulatedMs = wip.accumulatedMs;
+          if (wip.runningSinceMs && wip.runningSinceMs > 0) {
+            this.startedAtMs = wip.runningSinceMs;
+            this.paused = false;
+          } else {
+            this.startedAtMs = 0;
+            this.paused = true;
+          }
+        } else {
+          this.accumulatedMs = 0;
+          this.startedAtMs = startedMs;
+        }
+        this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
         if (wip && wip.path.length > 0 && wip.path[0] === this.board.waypoints[0].cell) {
           this.path = wip.path.slice();
           this.backtracks = wip.backtracks;
@@ -452,7 +476,46 @@ export class YappController {
   }
 
   isBoardBlocked(): boolean {
-    return this.isDailyGated() || (this.mode === 'daily' && this.dailyPendingStart);
+    return this.isDailyGated() || (this.mode === 'daily' && this.dailyPendingStart) || this.paused;
+  }
+
+  canPause(): boolean {
+    return (
+      !this.solved &&
+      !this.isDailyGated() &&
+      !(this.mode === 'daily' && this.dailyPendingStart) &&
+      !this.paused &&
+      (this.startedAtMs > 0 || this.accumulatedMs > 0)
+    );
+  }
+
+  pause(): boolean {
+    if (!this.canPause()) return false;
+    if (this.startedAtMs > 0) {
+      this.accumulatedMs += Math.max(0, this.now() - this.startedAtMs);
+      this.startedAtMs = 0;
+    }
+    this.paused = true;
+    this.elapsedSec = Math.max(0, Math.floor(this.accumulatedMs / 1000));
+    this.persistActiveProgress();
+    return true;
+  }
+
+  resume(): boolean {
+    if (!this.paused || this.solved || this.isDailyGated() || (this.mode === 'daily' && this.dailyPendingStart)) {
+      return false;
+    }
+    this.paused = false;
+    this.startedAtMs = this.now();
+    this.persistActiveProgress();
+    return true;
+  }
+
+  private getActiveElapsedMs(): number {
+    if (this.startedAtMs > 0 && !this.paused && !this.solved) {
+      return this.accumulatedMs + Math.max(0, this.now() - this.startedAtMs);
+    }
+    return this.accumulatedMs;
   }
 
   startDailyAttempt(): boolean {
@@ -463,8 +526,10 @@ export class YappController {
     const startMs = existingMs ?? this.now();
     if (existingMs === null) this.writeDailyStartMs(startMs, this.tier);
     this.dailyPendingStart = false;
+    this.paused = false;
+    this.accumulatedMs = 0;
     this.startedAtMs = startMs;
-    this.elapsedSec = Math.max(0, Math.floor((this.now() - startMs) / 1000));
+    this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
     this.saveActiveDailyTier(this.tier);
     this.saveDailyWip(this.tier);
     return true;
@@ -538,6 +603,7 @@ export class YappController {
       this.resets = 0;
       this.backtracks = 0;
       this.startedAtMs = 0;
+      this.accumulatedMs = 0;
       this.elapsedSec = 0;
       this.solved = false;
     }
@@ -557,8 +623,8 @@ export class YappController {
   }
 
   tickElapsed(): number {
-    if (!this.solved && !this.isBoardBlocked() && this.startedAtMs > 0) {
-      this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startedAtMs) / 1000));
+    if (!this.solved && !this.isBoardBlocked() && (this.startedAtMs > 0 || this.accumulatedMs > 0)) {
+      this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
     }
     return this.elapsedSec;
   }
@@ -711,8 +777,11 @@ export class YappController {
   }
 
   private finalizeWin(hitWaypoint?: number): YappStepResult {
+    const totalMs =
+      this.accumulatedMs + (this.startedAtMs > 0 ? Math.max(0, this.now() - this.startedAtMs) : 0);
+    this.accumulatedMs = totalMs;
+    this.elapsedSec = totalMs > 0 ? Math.max(1, Math.floor(totalMs / 1000)) : 1;
     this.solved = true;
-    this.tickElapsed();
     const safeSec = Math.max(1, this.elapsedSec);
     const breakdown = calculateYappScore({
       elapsedSec: safeSec,

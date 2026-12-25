@@ -2699,3 +2699,177 @@ a.card:hover {
 .ya-wordmark.light .ya-wordmark-text strong {
   color: #fbbf24;
 }
+
+/* =====================================================================
+   UNIFORM GAME CHROME: Guide Button, Pause Button & Focus-Loss Overlay
+   ===================================================================== */
+.ttl-guide-svg {
+  display: block;
+  flex: none;
+}
+
+.ttl-guide-short {
+  display: none;
+}
+
+@media (max-width: 440px) {
+  .ttl-guide-full {
+    display: none;
+  }
+  .ttl-guide-short {
+    display: inline;
+  }
+}
+
+.ttl-time-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ttl-pause-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(148, 163, 184, 0.14);
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.14s var(--ease), background 0.14s var(--ease), transform 0.14s var(--ease);
+}
+
+.ttl-pause-mini-btn:hover {
+  opacity: 1;
+  background: rgba(148, 163, 184, 0.28);
+  transform: scale(1.06);
+}
+
+.ttl-pause-mini-btn.light {
+  border-color: var(--line-strong);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.ttl-pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  border-radius: inherit;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+.ttl-pause-box {
+  width: min(330px, 100%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 18px;
+  padding: 20px 18px;
+  text-align: center;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+}
+
+.ttl-pause-box h2 {
+  font-size: 1.25rem;
+  margin: 8px 0 6px;
+  color: var(--ink);
+}
+
+.ttl-pause-box p {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin: 0 0 16px;
+  line-height: 1.45;
+}
+
+.ttl-pause-resume-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 11px;
+  border: 0;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+.ttl-pause-resume-btn:hover {
+  background: var(--ink-2);
+  transform: translateY(-1px);
+}
+
+/* Uniform Mobile Margins & Header Rhythm Across Y.A.R.P., Y.A.D.S., Y.A.P.P. */
+@media (max-width: 640px) {
+  .yarp-page,
+  .yads-page,
+  .yapp-page {
+    padding: 12px 0 44px;
+  }
+
+  .yarp-head,
+  .yads-head,
+  .yapp-header {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .yarp-head-icon,
+  .yads-head-icon,
+  .yapp-brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .yarp-head .tag,
+  .yarp-subtitle,
+  .yads-head .tag,
+  .yads-subtitle,
+  .yapp-brand .tag,
+  .yapp-brand p {
+    display: none;
+  }
+
+  .yarp-head h1,
+  .yads-head h1,
+  .yapp-brand h1 {
+    font-size: 1.24rem;
+  }
+
+  .yarp-head-tools,
+  .yads-head-tools,
+  .yapp-header-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .yarp-head-tools .y-btn,
+  .yads-head-tools .yd-btn,
+  .yapp-header-actions .yp-pill {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    border-radius: 10px;
+  }
+}

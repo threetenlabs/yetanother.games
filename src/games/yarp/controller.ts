@@ -31,8 +31,12 @@ interface SavedYarpProgress {
   tier?: DifficultyTier;
   moveLog: Array<{ puck: number; dir: DirIndex }>;
   selectedPuck: number;
+  undos?: number;
+  totalMoves?: number;
   resets: number;
   startedAtMs?: number;
+  accumulatedMs?: number;
+  runningSinceMs?: number;
 }
 
 export interface SignedInUser {
@@ -96,14 +100,18 @@ export class YarpController {
   positions: [number, number, number, number];
   selectedPuck = 0;
   moveLog: YarpMove[] = [];
+  totalMoves = 0;
   undoStack: UndoSnapshot[] = [];
+  undos = 0;
   resets = 0;
   solved = false;
+  paused = false;
   dailyPendingStart = false;
   lockedCompletion: DailyTierCompletion | null = null;
   freeSolvedScore: number | null = null;
   freeSolvedSec = 0;
   startMs: number;
+  accumulatedMs = 0;
   elapsedSec = 0;
 
   constructor(options: YarpControllerOptions) {
@@ -153,7 +161,39 @@ export class YarpController {
   }
 
   isBoardBlocked(): boolean {
-    return this.isDailyGated() || this.dailyPendingStart;
+    return this.isDailyGated() || this.dailyPendingStart || this.paused;
+  }
+
+  canPause(): boolean {
+    if (this.solved || this.isDailyGated() || this.dailyPendingStart || this.paused) return false;
+    return this.mode === 'daily' ? this.startMs > 0 : this.moveLog.length > 0;
+  }
+
+  pause(): boolean {
+    if (!this.canPause()) return false;
+    if (this.startMs > 0) {
+      this.accumulatedMs += Math.max(0, this.now() - this.startMs);
+      this.startMs = 0;
+    }
+    this.paused = true;
+    this.elapsedSec = Math.max(0, Math.floor(this.accumulatedMs / 1000));
+    this.persistCurrentProgress();
+    return true;
+  }
+
+  resume(): boolean {
+    if (!this.paused || this.solved || this.isDailyGated() || this.dailyPendingStart) return false;
+    this.paused = false;
+    this.startMs = this.now();
+    this.persistCurrentProgress();
+    return true;
+  }
+
+  private getActiveElapsedMs(): number {
+    if (this.startMs > 0 && !this.paused && !this.solved) {
+      return this.accumulatedMs + Math.max(0, this.now() - this.startMs);
+    }
+    return this.accumulatedMs;
   }
 
   startDailyAttempt(): boolean {
@@ -162,9 +202,11 @@ export class YarpController {
     }
     const wip = this.store.getOrStartWip(this.dateKey, this.tier);
     this.dailyPendingStart = false;
+    this.paused = false;
+    this.accumulatedMs = 0;
     this.startMs = wip.startedAtMs;
     this.resets = wip.resets;
-    this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+    this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
     this.saveActiveDailyTier(this.tier);
     this.persistCurrentProgress();
     return true;
@@ -256,7 +298,12 @@ export class YarpController {
           tier,
           moveLog: parsed.moveLog,
           selectedPuck: typeof parsed.selectedPuck === 'number' ? parsed.selectedPuck : 0,
+          undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
+          totalMoves: typeof parsed.totalMoves === 'number' ? parsed.totalMoves : undefined,
           resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+          accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : undefined,
+          runningSinceMs:
+            typeof parsed.runningSinceMs === 'number' ? parsed.runningSinceMs : undefined,
         };
       }
     } catch {
@@ -283,7 +330,11 @@ export class YarpController {
           tier: this.tier,
           moveLog: this.moveLog.map((m) => ({ puck: m.puck, dir: m.dir })),
           selectedPuck: this.selectedPuck,
+          undos: this.undos,
+          totalMoves: this.totalMoves,
           resets: this.resets,
+          accumulatedMs: this.accumulatedMs,
+          runningSinceMs: this.paused ? 0 : this.startMs,
         };
         this.local.setItem(this.dailyWipKey(this.tier), JSON.stringify(payload));
       } catch {
@@ -318,6 +369,11 @@ export class YarpController {
     this.positions = pos;
     this.moveLog = log;
     this.undoStack = undo;
+    this.undos = saved.undos ?? 0;
+    this.totalMoves =
+      typeof saved.totalMoves === 'number'
+        ? Math.max(log.length, saved.totalMoves)
+        : log.length + this.undos;
     this.selectedPuck = saved.selectedPuck >= 0 && saved.selectedPuck <= 3 ? saved.selectedPuck : sel;
   }
 
@@ -333,8 +389,13 @@ export class YarpController {
           tier: parseTier(parsed.tier),
           moveLog: Array.isArray(parsed.moveLog) ? parsed.moveLog : [],
           selectedPuck: typeof parsed.selectedPuck === 'number' ? parsed.selectedPuck : 0,
+          undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
+          totalMoves: typeof parsed.totalMoves === 'number' ? parsed.totalMoves : undefined,
           resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
           startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : 0,
+          accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : undefined,
+          runningSinceMs:
+            typeof parsed.runningSinceMs === 'number' ? parsed.runningSinceMs : undefined,
         };
       }
     } catch {
@@ -351,8 +412,12 @@ export class YarpController {
         tier: t,
         moveLog: this.moveLog.map((m) => ({ puck: m.puck, dir: m.dir })),
         selectedPuck: this.selectedPuck,
+        undos: this.undos,
+        totalMoves: this.totalMoves,
         resets: this.resets,
         startedAtMs: this.startMs,
+        accumulatedMs: this.accumulatedMs,
+        runningSinceMs: this.paused ? 0 : this.startMs,
       };
       this.session.setItem(FREE_SESSION_KEY, JSON.stringify(payload));
     } catch {
@@ -365,7 +430,11 @@ export class YarpController {
     this.positions = [...this.board.startPositions];
     this.selectedPuck = 0;
     this.moveLog = [];
+    this.totalMoves = 0;
     this.undoStack = [];
+    this.undos = 0;
+    this.paused = false;
+    this.accumulatedMs = 0;
     this.freeSolvedScore = null;
     this.freeSolvedSec = 0;
 
@@ -398,10 +467,22 @@ export class YarpController {
           const existingWip = this.store.getWip(this.dateKey, this.tier);
           if (existingWip) {
             this.dailyPendingStart = false;
-            this.startMs = existingWip.startedAtMs;
             this.resets = existingWip.resets;
-            this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
             const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.board.seed && typeof saved.accumulatedMs === 'number') {
+              this.accumulatedMs = saved.accumulatedMs;
+              if (saved.runningSinceMs && saved.runningSinceMs > 0) {
+                this.startMs = saved.runningSinceMs;
+                this.paused = false;
+              } else {
+                this.startMs = 0;
+                this.paused = true;
+              }
+            } else {
+              this.accumulatedMs = 0;
+              this.startMs = existingWip.startedAtMs;
+            }
+            this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
             if (saved && saved.seed === this.board.seed && saved.moveLog.length > 0) {
               this.replaySavedMoves(saved);
             }
@@ -559,15 +640,20 @@ export class YarpController {
     this.positions[puckIdx] = to;
     this.selectedPuck = puckIdx;
     this.moveLog.push({ puck: puckIdx, dir: dirIdx, from, to });
+    this.totalMoves += 1;
 
     if (this.positions[0] === this.board.goal) {
       this.solved = true;
-      this.elapsedSec = Math.max(1, Math.floor((this.now() - this.startMs) / 1000));
+      const totalMs =
+        this.accumulatedMs + (this.startMs > 0 ? Math.max(0, this.now() - this.startMs) : 0);
+      this.accumulatedMs = totalMs;
+      this.elapsedSec = Math.max(1, Math.floor(totalMs / 1000));
       const sc = calculateYarpScore({
         moves: this.moveLog.length,
         optimal: this.board.optimalMoves.length,
         elapsedSec: this.elapsedSec,
         resets: this.resets,
+        undos: this.undos,
         tier: this.tier,
       });
 
@@ -622,6 +708,8 @@ export class YarpController {
     this.positions = prev.positions;
     this.moveLog = prev.moveLog;
     this.selectedPuck = prev.selectedPuck;
+    this.undos += 1;
+    this.totalMoves += 1;
     this.persistCurrentProgress();
     return true;
   }
@@ -644,8 +732,11 @@ export class YarpController {
       this.freeSolvedScore = null;
       this.freeSolvedSec = 0;
       this.startMs = this.now();
+      this.accumulatedMs = 0;
       this.elapsedSec = 0;
       this.resets = 0;
+      this.undos = 0;
+      this.totalMoves = 0;
     } else {
       this.resets += 1;
     }
@@ -660,7 +751,7 @@ export class YarpController {
 
   tickElapsed(): number {
     if (!this.solved && !this.isBoardBlocked()) {
-      this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+      this.elapsedSec = Math.max(0, Math.floor(this.getActiveElapsedMs() / 1000));
     }
     return this.elapsedSec;
   }

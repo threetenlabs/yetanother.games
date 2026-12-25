@@ -95,3 +95,23 @@ export function renderGameSwitcherMenu(currentId: ActiveGameId, open: boolean): 
 }
 
 export const CHEVRON_DOWN_SVG = `<svg class="ttl-sw-chev" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"/></svg>`;
+
+/** Minimal open-book guide icon (replaces literal `?` text before "How to Play"). */
+export const GUIDE_ICON_SVG = `<svg class="ttl-guide-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
+
+export const PAUSE_ICON_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+
+export const PLAY_ICON_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+
+/**
+ * Uniform leaderboard badge text across all games:
+ * hides "prod" in production, keeps "nonprod" clearly flagged in non-prod.
+ */
+export function formatLeaderboardBadge(live: boolean, env: 'prod' | 'nonprod'): string {
+  if (!live) return 'Offline';
+  return env === 'prod' ? 'Global' : `Global · ${env}`;
+}
+
+export function renderHowToPlayLabel(): string {
+  return `${GUIDE_ICON_SVG}<span class="ttl-guide-full">How to Play</span><span class="ttl-guide-short">Guide</span>`;
+}

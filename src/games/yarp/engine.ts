@@ -296,6 +296,7 @@ export function calculateYarpScore(params: {
   optimal: number;
   elapsedSec: number;
   resets: number;
+  undos?: number;
   tier: DifficultyTier;
 }): YarpScoreBreakdown {
   const cfg = TIER_CONFIG[params.tier];
@@ -303,7 +304,8 @@ export function calculateYarpScore(params: {
   const baseScore = 4000;
   const moveBonus = Math.round(5000 * Math.exp(-overOptimal * 0.32));
   const timeBonus = Math.round(3000 * Math.exp(-Math.max(0, params.elapsedSec) / cfg.timeDecay));
-  const resetPenalty = Math.min(1200, Math.max(0, params.resets) * 150);
+  const safeUndos = Math.max(0, params.undos ?? 0);
+  const resetPenalty = Math.min(1400, Math.max(0, params.resets) * 150 + safeUndos * 100);
   const raw = Math.max(1000, baseScore + moveBonus + timeBonus - resetPenalty);
   const total = Math.round(raw * cfg.multiplier);
 
