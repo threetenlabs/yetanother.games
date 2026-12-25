@@ -286,18 +286,27 @@
 
 @media (max-width: 680px) {
   .yads-stage { padding: 11px; }
-  .yads-top-row,
-  .yads-top-row.suits-2 {
-    gap: 5px;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 54px minmax(0, 0.82fr) repeat(3, minmax(0, 1fr));
+  /* Switch to clean 2-row mobile tray before slots can ever squish */
+  .yads-top-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px 4px;
+    margin-bottom: 12px;
   }
   .yads-top-row.suits-2 {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 54px minmax(0, 0.82fr) repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .yads-dragon-panel {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 6px;
   }
 }
 
 .yads-slot {
   min-height: 102px;
+  min-width: 0;
+  overflow: hidden;
   border-radius: 10px;
   border: 1.5px dashed rgba(173, 212, 198, 0.3);
   background: rgba(6, 20, 16, 0.44);
@@ -480,6 +489,7 @@
 .yads-card {
   width: 100%;
   height: 104px;
+  overflow: hidden;
   border-radius: 9px;
   background: linear-gradient(180deg, #fdfaf2 0%, #f1eadb 100%);
   border: 1.5px solid #c6bba3;
@@ -675,6 +685,12 @@
   font-weight: 800;
   opacity: 0.65;
   line-height: 1;
+}
+
+.yads-card.s-flower .yc-foot {
+  justify-content: center;
+  font-size: clamp(0.46rem, 1.5vw, 0.58rem);
+  letter-spacing: 0.02em;
 }
 
 .yads-slot .yads-card {
@@ -877,22 +893,72 @@
   .yads-head h1 { font-size: 1.35rem; }
   .yads-goal-strip { font-size: 0.72rem; padding: 5px 8px; margin-bottom: 8px; }
   .yads-stage-bar { margin-bottom: 8px; }
+
+  /* Mobile-first 2-row tray: Dragon Lock bar spans full width on row 1,
+     leaving 7 equal card slots (or 6 on Easy) on row 2 with zero squish! */
+  .yads-top-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px 4px;
+    margin-bottom: 10px;
+  }
+  .yads-top-row.suits-2 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .yads-dragon-panel {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .yads-dragon-btn {
+    min-height: 32px;
+    font-size: 0.74rem;
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .yads-slot {
+    min-height: 78px;
+  }
+  .yads-slot-label {
+    font-size: 0.56rem;
+    letter-spacing: 0.02em;
+    gap: 2px;
+  }
+  .yads-locked-seal > div {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .yads-locked-seal span {
+    font-size: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 560px) {
+  .yads-page .wrap {
+    padding: 0 8px;
+  }
 }
 
 @media (max-width: 480px) {
-  .yads-stage { padding: 8px; border-radius: 16px; }
+  .yads-stage { padding: 10px 6px; border-radius: 16px; }
   .yads-top-row,
-  .yads-top-row.suits-2 { gap: 3px; }
-  .yads-top-row { grid-template-columns: repeat(3, minmax(0, 1fr)) 46px minmax(0, 0.85fr) repeat(3, minmax(0, 1fr)); }
-  .yads-top-row.suits-2 { grid-template-columns: repeat(3, minmax(0, 1fr)) 46px minmax(0, 0.85fr) repeat(2, minmax(0, 1fr)); }
-  .yads-slot { min-height: 70px; }
+  .yads-top-row.suits-2 { gap: 6px 3px; }
+  .yads-tableau { gap: 3px; }
+  .yads-tableau.cols-8 { gap: 2.5px; }
+  .yads-col { padding: 1.5px; min-height: 92px; }
+  .yads-slot { min-height: 74px; padding: 1.5px; }
   .yads-card,
-  .yads-slot .yads-card { height: 72px; padding: 3px; border-radius: 7px; }
-  .yads-col .yads-card + .yads-card { margin-top: -46px; }
-  .yc-rank { font-size: 0.78rem; }
+  .yads-slot .yads-card { height: 76px; padding: 3px 3.5px; border-radius: 7px; }
+  .yads-col .yads-card + .yads-card { margin-top: -48px; }
+  .yads-fly-stack .yads-card + .yads-card,
+  .yads-drag-ghost .yads-card + .yads-card { margin-top: -48px; }
+  .yc-head { height: 19px; gap: 1px; }
+  .yc-rank { font-size: 0.8rem; }
   .yc-suit-sm { width: 11px; height: 11px; }
   .yc-mid svg { width: 22px; height: 22px; }
-  .yads-dragon-btn { font-size: 0.56rem; gap: 2px; }
+  .yc-foot { font-size: 0.54rem; }
+  .yads-dragon-btn { font-size: 0.7rem; min-height: 30px; }
 }
 
 /* Right Sidebar Cards (Matches Y.A.R.P. & Three Ten Labs System) */
