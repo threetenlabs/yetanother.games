@@ -121,7 +121,7 @@ describe('Daily Hub Core (4-Game Calendar, Shared Streaks, Combined Standings & 
     assert.equal(stats.maxGamesInOneDay, 4);
   });
 
-  it('combines live 4-game boards into normalized Combined Daily Standings', () => {
+  it('combines live 4-game boards by directly summing actual earned scores', () => {
     const rows = buildCombinedStandings({
       currentUid: 'u_helf',
       perGameBoards: [
@@ -145,13 +145,13 @@ describe('Daily Hub Core (4-Game Calendar, Shared Streaks, Combined Standings & 
 
     assert.equal(rows.length, 2);
     assert.equal(rows[0].uid, 'u_clara');
-    assert.equal(rows[0].studioPts, 950 + 900);
+    assert.equal(rows[0].studioPts, 11400 + 4500);
     assert.equal(rows[0].winsCount, 2);
     assert.deepEqual(rows[0].gamesPlayed, ['yass', 'yarp']);
 
     assert.equal(rows[1].uid, 'u_helf');
     assert.equal(rows[1].isCurrentUser, true);
-    assert.equal(rows[1].studioPts, 1000);
+    assert.equal(rows[1].studioPts, 12000);
   });
 
   it('derives unified 4-game trophies and merges live Y.A.S.S. achievements', () => {

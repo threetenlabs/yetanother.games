@@ -276,7 +276,7 @@ export const submitPuzzleScore = onCall({ enforceAppCheck: false }, async (reque
     .doc(yearKey);
   const studioBoardRef = db.collection('puzzleLeaderboards').doc(`studio_${dateKey}`);
   const studioScoreRef = studioBoardRef.collection('scores').doc(auth.uid);
-  const earnedStudioPts = computeStudioPoints(gameId, typedTier, totalScore);
+  const earnedStudioPts = Math.max(0, Math.round(totalScore));
 
   const submittedAt = new Date().toISOString();
   const row: StoredBoardRow = {

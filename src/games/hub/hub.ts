@@ -371,7 +371,7 @@ export function mountDailyHub(root: HTMLElement): void {
         <div class="hub-card">
           <div class="hub-section-head">
             <h2>Combined Standings${envTag}</h2>
-            <span class="hub-muted-mono">Up to 1,000 pts / puzzle</span>
+            <span class="hub-muted-mono">Total daily points</span>
           </div>
           ${
             boardsLoading

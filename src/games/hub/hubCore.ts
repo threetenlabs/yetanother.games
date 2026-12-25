@@ -355,7 +355,7 @@ export function computeHubStats(
 
 /**
  * Combines today's live per-game leaderboards (Y.A.S.S. 1/2/4-suit + Y.A.R.P. + Y.A.D.S. + Y.A.P.P.)
- * and/or pre-aggregated `studio_{dateKey}` rows into one normalized 4-game Combined Daily Standings table.
+ * and/or pre-aggregated `studio_{dateKey}` rows by directly summing each player's real puzzle scores.
  */
 export function buildCombinedStandings(params: {
   serverStudioRows?: Array<{
@@ -386,7 +386,7 @@ export function buildCombinedStandings(params: {
     }
   >();
 
-  // 1. Fold every live per-game board (includes Y.A.S.S. + Y.A.R.P. + Y.A.D.S. + Y.A.P.P.)
+  // 1. Fold every live per-game board using actual earned scores
   for (const board of params.perGameBoards) {
     const puzzleKey = `${board.gameId}_${board.tierKey}`;
     for (const row of board.entries) {
@@ -405,7 +405,7 @@ export function buildCombinedStandings(params: {
       }
       if (!acc.avatar && row.avatar) acc.avatar = row.avatar;
       if (row.isCreator) acc.isCreator = true;
-      const pts = computeStudioPoints(board.gameId, board.tierKey, row.score);
+      const pts = Math.max(0, Math.round(row.score || 0));
       const prev = acc.puzzles.get(puzzleKey) ?? 0;
       if (pts > prev) acc.puzzles.set(puzzleKey, pts);
       acc.games.add(board.gameId);
