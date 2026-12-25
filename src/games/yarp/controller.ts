@@ -684,6 +684,7 @@ export class YarpController {
           score: sc.total,
           completedAt: new Date(this.now()).toISOString(),
           finalPositions: [...this.positions] as [number, number, number, number],
+          movePucks: this.moveLog.map((m) => m.puck),
         };
         this.store.saveCompletion(record);
         this.clearDailyWipProgress(this.tier);

@@ -25,6 +25,7 @@ import {
   submitDailyPuzzleScore,
   subscribeAuthProfile,
   updateYassProfile,
+  type LeaderboardDailyStats,
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
 import { watchFocusPause } from '../platform/focusPause.ts';
@@ -49,8 +50,15 @@ import {
   type GravatarStyle,
 } from '../platform/profile.ts';
 import { renderTutorialModal } from '../platform/tutorial.ts';
+import {
+  bindShareModal,
+  collectStudioDailySummary,
+  renderShareModal,
+  SHARE_ICON_SVG,
+  type GameShareInput,
+  type ShareScope,
+} from '../platform/share.ts';
 import { YappController } from './controller.ts';
-import { buildYappShareCard } from './engine.ts';
 import { YAPP_TIER_CONFIG, type YappBoard } from './types.ts';
 
 const HINT_BULB_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>`;
@@ -239,12 +247,16 @@ export function mountYapp(root: HTMLElement): void {
   let authError: string | null = null;
   let activeProfile: ThreeTenProfile | null = null;
   let liveEntries: LeaderboardEntry[] = [];
+  let lbStats: LeaderboardDailyStats | null = null;
   let lbLive = false;
   let lbLoading = true;
   let lbReqSeq = 0;
   let submitStatus: string | null = null;
   let victoryOverlayOpen = false;
-  let copyFeedback = false;
+  let shareOpen = false;
+  let shareScope: ShareScope = 'puzzle';
+  let shareCopied = false;
+  let shareSavedImg = false;
 
   // Profile modal state
   let profileOpen = false;
@@ -453,9 +465,41 @@ export function mountYapp(root: HTMLElement): void {
     });
     if (reqId !== lbReqSeq) return;
     liveEntries = res.entries;
+    lbStats = res.stats ?? null;
     lbLive = res.live;
     lbLoading = false;
     render();
+  }
+
+  function buildCurrentShareInput(): GameShareInput | null {
+    if (!ctrl.solved) return null;
+    const score = ctrl.getScorePreview();
+    const shownSec = ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec;
+    const shownTrims = ctrl.lockedCompletion?.moves ?? ctrl.backtracks;
+    const shownResets = ctrl.lockedCompletion?.resets ?? ctrl.resets;
+    const legTrims =
+      ctrl.lockedCompletion?.legTrims && ctrl.lockedCompletion.legTrims.length > 0
+        ? ctrl.lockedCompletion.legTrims
+        : ctrl.legTrims;
+    const myRank = liveEntries.find((e) => e.isCurrentUser)?.rank ?? null;
+    const spec = YAPP_TIER_CONFIG[ctrl.tier];
+    return {
+      gameId: 'yapp',
+      mode: ctrl.mode,
+      puzzleNumber,
+      dateKey,
+      tier: ctrl.tier,
+      seed: ctrl.board.seed,
+      gridLabel: spec.shortLabel,
+      waypoints: ctrl.board.waypoints.length,
+      backtracks: shownTrims,
+      resets: shownResets,
+      elapsedSec: shownSec,
+      score: score.total,
+      legTrims,
+      dayCompletions: ctrl.getDayCompletions(),
+      community: ctrl.mode === 'daily' ? { rank: myRank, stats: lbStats } : undefined,
+    };
   }
 
   subscribeAuthProfile(async (profile, ready) => {
@@ -855,7 +899,7 @@ export function mountYapp(root: HTMLElement): void {
                     ? `<button type="button" class="yp-btn yp-btn-amber" id="btnNewFreeWin">Next Board →</button>`
                     : ''
               }
-              <button type="button" class="yp-btn" id="btnCopyShare">${copyFeedback ? 'Copied!' : 'Copy Result'}</button>
+              <button type="button" class="yp-btn ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} Share Result</button>
               <button type="button" class="yp-btn" id="btnDismissVictory">View Board</button>
             </div>
           </div>
@@ -1147,6 +1191,40 @@ export function mountYapp(root: HTMLElement): void {
             </div>
           </div>
 
+          ${
+            ctrl.solved
+              ? (() => {
+                  const score = ctrl.getScorePreview();
+                  const shownSec = ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec;
+                  const shownTrims = ctrl.lockedCompletion?.moves ?? ctrl.backtracks;
+                  const nextTier = ctrl.mode === 'daily' ? ctrl.getNextUnfinishedDailyTier() : null;
+                  return `
+                    <div class="yp-card yp-result-card ${score.flawless ? 'perfect' : ''}">
+                      <span class="tag" style="color:${score.flawless ? '#f6c963' : '#fbbf24'};">
+                        ${score.flawless ? '★ Flawless Single Stroke!' : 'Circuit Complete!'}
+                      </span>
+                      <div class="yp-result-score">${score.total.toLocaleString()} pts</div>
+                      <div class="yp-result-meta">
+                        <span>Time ${formatElapsed(shownSec)}</span>
+                        <span>${shownTrims === 0 ? '0 Trims' : `${shownTrims} ${shownTrims === 1 ? 'Trim' : 'Trims'}`}</span>
+                      </div>
+                      ${submitStatus && ctrl.mode === 'daily' ? `<div style="font-size:0.76rem;color:#93c5fd;margin:-4px 0 10px;">${escapeHtml(submitStatus)}</div>` : ''}
+                      <div class="yp-result-actions">
+                        <button type="button" class="yp-btn yp-btn-amber ttl-inline-share-btn" id="btnSideShare">${SHARE_ICON_SVG} Share Result</button>
+                        ${
+                          ctrl.mode === 'daily' && nextTier
+                            ? `<button type="button" class="yp-btn" id="btnSideNextDaily">Play ${YAPP_TIER_CONFIG[nextTier].label} →</button>`
+                            : ctrl.mode === 'free'
+                              ? `<button type="button" class="yp-btn" id="btnSideNewFree">Next Board →</button>`
+                              : ''
+                        }
+                      </div>
+                    </div>
+                  `;
+                })()
+              : ''
+          }
+
           ${renderLeaderboardCard()}
           ${renderYesterdayDrawer()}
         </aside>
@@ -1155,6 +1233,14 @@ export function mountYapp(root: HTMLElement): void {
       ${renderAchievementsModal()}
       ${renderProfileModal()}
       ${renderTutorialModal({ gameId: 'yapp', open: tutorialOpen, step: tutorialStep })}
+      ${renderShareModal({
+        open: shareOpen,
+        scope: shareScope,
+        input: shareOpen ? buildCurrentShareInput() : null,
+        summary: shareOpen ? collectStudioDailySummary(dateKey, puzzleNumber) : null,
+        copied: shareCopied,
+        savedImage: shareSavedImg,
+      })}
       ${renderSwitchConfirmModal(pendingSwitch)}
       ${renderAchievementToast()}
     `;
@@ -1277,39 +1363,76 @@ export function mountYapp(root: HTMLElement): void {
     root.querySelector('#btnNewFreeWin')?.addEventListener('click', doNewFree);
     root.querySelector('#btnNewFreeFoot')?.addEventListener('click', doNewFree);
     root.querySelector('#btnNewFreeSide')?.addEventListener('click', doNewFree);
-
-    root.querySelector('#btnCopyShare')?.addEventListener('click', async () => {
-      const score = ctrl.getScorePreview();
-      const shownSec = ctrl.lockedCompletion?.elapsedSec ?? ctrl.elapsedSec;
-      const shownTrims = ctrl.lockedCompletion?.moves ?? ctrl.backtracks;
-      const card = buildYappShareCard({
-        puzzleNumber,
-        tier: ctrl.tier,
-        mode: ctrl.mode,
-        seed: ctrl.board.seed,
-        elapsedText: formatElapsed(shownSec),
-        backtracks: shownTrims,
-        resets: ctrl.lockedCompletion?.resets ?? ctrl.resets,
-        score: score.total,
-      });
-      try {
-        await navigator.clipboard.writeText(card);
-        trackGameEvent('share_game', {
-          game_id: 'yapp',
-          mode: ctrl.mode,
-          tier: ctrl.tier,
-          score: score.total,
-        });
-        copyFeedback = true;
-        render();
-        window.setTimeout(() => {
-          copyFeedback = false;
-          render();
-        }, 1800);
-      } catch {
-        // ignore clipboard failure
-      }
+    root.querySelector('#btnSideNewFree')?.addEventListener('click', doNewFree);
+    root.querySelector('#btnSideNextDaily')?.addEventListener('click', () => {
+      const next = ctrl.getNextUnfinishedDailyTier();
+      if (!next) return;
+      victoryOverlayOpen = false;
+      submitStatus = null;
+      ctrl.openDailyTier(next);
+      render();
+      refreshLeaderboard();
     });
+
+    const handleOpenShare = () => {
+      if (!ctrl.solved) return;
+      shareScope = 'puzzle';
+      shareCopied = false;
+      shareSavedImg = false;
+      shareOpen = true;
+      render();
+    };
+    root.querySelector('#btnCopyShare')?.addEventListener('click', handleOpenShare);
+    root.querySelector('#btnSideShare')?.addEventListener('click', handleOpenShare);
+
+    if (shareOpen) {
+      const shareInput = buildCurrentShareInput();
+      const summary = collectStudioDailySummary(dateKey, puzzleNumber);
+      bindShareModal({
+        root,
+        open: shareOpen,
+        scope: shareScope,
+        input: shareInput,
+        summary,
+        onClose: () => {
+          shareOpen = false;
+          render();
+        },
+        onScopeChange: (next) => {
+          shareScope = next;
+          shareCopied = false;
+          shareSavedImg = false;
+          render();
+        },
+        onCopied: () => {
+          shareCopied = true;
+          render();
+          window.setTimeout(() => {
+            if (!shareOpen) return;
+            shareCopied = false;
+            render();
+          }, 1800);
+        },
+        onSavedImage: () => {
+          shareSavedImg = true;
+          render();
+          window.setTimeout(() => {
+            if (!shareOpen) return;
+            shareSavedImg = false;
+            render();
+          }, 1800);
+        },
+        onTrackShare: () => {
+          const score = ctrl.getScorePreview();
+          trackGameEvent('share_game', {
+            game_id: 'yapp',
+            mode: ctrl.mode,
+            tier: ctrl.tier,
+            score: score.total,
+          });
+        },
+      });
+    }
 
     root.querySelector('#btnConfirmKeepPlaying')?.addEventListener('click', cancelPendingSwitch);
     root.querySelector('#switchConfirmBackdrop')?.addEventListener('click', (e) => {
@@ -1692,6 +1815,13 @@ export function mountYapp(root: HTMLElement): void {
     if (cabinetOpen && e.key === 'Escape') {
       cabinetOpen = false;
       render();
+      return;
+    }
+    if (shareOpen) {
+      if (e.key === 'Escape') {
+        shareOpen = false;
+        render();
+      }
       return;
     }
     if (pendingSwitch) {

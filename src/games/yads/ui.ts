@@ -25,6 +25,7 @@ import {
   submitDailyPuzzleScore,
   subscribeAuthProfile,
   updateYassProfile,
+  type LeaderboardDailyStats,
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
 import { watchFocusPause } from '../platform/focusPause.ts';
@@ -52,9 +53,16 @@ import {
   type GravatarStyle,
 } from '../platform/profile.ts';
 import { renderTutorialModal } from '../platform/tutorial.ts';
+import {
+  bindShareModal,
+  collectStudioDailySummary,
+  renderShareModal,
+  SHARE_ICON_SVG,
+  type GameShareInput,
+  type ShareScope,
+} from '../platform/share.ts';
 import { YadsController } from './controller.ts';
 import {
-  buildYadsShareCard,
   canLockDragon,
   countExposedDragons,
   findDragonLockSlot,
@@ -131,11 +139,16 @@ export function mountYadsApp(root: HTMLElement): void {
   let authError: string | null = null;
   let activeProfile: ThreeTenProfile | null = null;
   let liveEntries: LeaderboardEntry[] = [];
+  let lbStats: LeaderboardDailyStats | null = null;
   let lbLoading = true;
   let lbLive = false;
   let lbReqSeq = 0;
   let submitStatus: string | null = null;
   let victoryOverlayOpen = false;
+  let shareOpen = false;
+  let shareScope: ShareScope = 'puzzle';
+  let shareCopied = false;
+  let shareSavedImg = false;
   let isAnimating = false;
   let flashingSealSlot: number | null = null;
 
@@ -558,9 +571,40 @@ export function mountYadsApp(root: HTMLElement): void {
     });
     if (reqId !== lbReqSeq) return;
     liveEntries = res.entries;
+    lbStats = res.stats ?? null;
     lbLive = res.live;
     lbLoading = false;
     render();
+  }
+
+  function buildCurrentShareInput(): GameShareInput | null {
+    if (!ctrl.solved) return null;
+    const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
+    const shownSec = ctrl.lockedCompletion ? ctrl.lockedCompletion.elapsedSec : ctrl.freeSolvedSec;
+    const shownScore = ctrl.lockedCompletion
+      ? ctrl.lockedCompletion.score
+      : (ctrl.freeSolvedScore ?? 0);
+    const dragonOrder =
+      ctrl.lockedCompletion?.dragonOrder && ctrl.lockedCompletion.dragonOrder.length > 0
+        ? ctrl.lockedCompletion.dragonOrder
+        : ctrl.moveLog.flatMap((a) => (a.t === 'lock' ? [a.dragon] : []));
+    const myRank = liveEntries.find((e) => e.isCurrentUser)?.rank ?? null;
+    return {
+      gameId: 'yads',
+      mode: ctrl.mode,
+      puzzleNumber,
+      dateKey,
+      tier: ctrl.tier,
+      seed: ctrl.deal.seed,
+      moves: shownMoves,
+      parMoves: ctrl.deal.parMoves,
+      elapsedSec: shownSec,
+      resets: ctrl.lockedCompletion ? ctrl.lockedCompletion.resets : ctrl.resets,
+      score: shownScore,
+      dragonOrder,
+      dayCompletions: ctrl.getDayCompletions(),
+      community: ctrl.mode === 'daily' ? { rank: myRank, stats: lbStats } : undefined,
+    };
   }
 
   subscribeAuthProfile(async (profile, ready) => {
@@ -1509,7 +1553,7 @@ export function mountYadsApp(root: HTMLElement): void {
                         ? `<button class="yd-btn yd-btn-gold" id="btnVictoryNextFree">New Deal →</button>`
                         : ''
                   }
-                  <button class="yd-dark-btn" id="btnVictoryCopy">Copy Result</button>
+                  <button class="yd-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} Share Result</button>
                   <button class="yd-dark-btn" id="btnDismissVictory">View Table</button>
                 </div>
               </div>
@@ -1574,7 +1618,7 @@ export function mountYadsApp(root: HTMLElement): void {
                   : ''
               }
               <div class="yads-result-actions">
-                <button class="yd-btn yd-btn-gold" id="btnCopyShare">Copy Result</button>
+                <button class="yd-btn yd-btn-gold ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} Share Result</button>
                 ${
                   nextDailyTier
                     ? `<button class="yd-dark-btn" id="btnNextDaily">Play ${YADS_TIER_CONFIG[nextDailyTier].label} →</button>`
@@ -1687,6 +1731,14 @@ export function mountYadsApp(root: HTMLElement): void {
       ${renderAchievementsModal()}
       ${renderProfileModal()}
       ${renderTutorialModal({ gameId: 'yads', open: tutorialOpen, step: tutorialStep })}
+      ${renderShareModal({
+        open: shareOpen,
+        scope: shareScope,
+        input: shareOpen ? buildCurrentShareInput() : null,
+        summary: shareOpen ? collectStudioDailySummary(dateKey, puzzleNumber) : null,
+        copied: shareCopied,
+        savedImage: shareSavedImg,
+      })}
       ${renderSwitchConfirmModal(pendingSwitch)}
       ${renderAchievementToast()}
     `;
@@ -2233,35 +2285,67 @@ export function mountYadsApp(root: HTMLElement): void {
       (e.currentTarget as HTMLElement).textContent = '✓ Link Copied';
     });
 
-    const handleCopyShare = (e: Event) => {
-      const dayComp = ctrl.getDayCompletions();
-      const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
-      const shownSec = ctrl.lockedCompletion ? ctrl.lockedCompletion.elapsedSec : ctrl.freeSolvedSec;
-      const shownScore = ctrl.lockedCompletion
-        ? ctrl.lockedCompletion.score
-        : (ctrl.freeSolvedScore ?? 0);
-      const text = buildYadsShareCard({
-        isDaily: ctrl.mode === 'daily',
-        puzzleNumber,
-        dateKey,
-        tier: ctrl.tier,
-        moves: shownMoves,
-        parMoves: ctrl.deal.parMoves,
-        elapsedSec: shownSec,
-        score: shownScore,
-        dayCompletions: dayComp,
-      });
-      navigator.clipboard?.writeText(text);
-      trackGameEvent('share_game', {
-        game_id: 'yads',
-        mode: ctrl.mode,
-        tier: ctrl.tier,
-        score: shownScore,
-      });
-      (e.currentTarget as HTMLElement).textContent = '✓ Copied!';
+    const handleOpenShare = () => {
+      if (!ctrl.solved) return;
+      shareScope = 'puzzle';
+      shareCopied = false;
+      shareSavedImg = false;
+      shareOpen = true;
+      render();
     };
-    root.querySelector('#btnCopyShare')?.addEventListener('click', handleCopyShare);
-    root.querySelector('#btnVictoryCopy')?.addEventListener('click', handleCopyShare);
+    root.querySelector('#btnCopyShare')?.addEventListener('click', handleOpenShare);
+    root.querySelector('#btnVictoryCopy')?.addEventListener('click', handleOpenShare);
+
+    if (shareOpen) {
+      const shareInput = buildCurrentShareInput();
+      const summary = collectStudioDailySummary(dateKey, puzzleNumber);
+      bindShareModal({
+        root,
+        open: shareOpen,
+        scope: shareScope,
+        input: shareInput,
+        summary,
+        onClose: () => {
+          shareOpen = false;
+          render();
+        },
+        onScopeChange: (next) => {
+          shareScope = next;
+          shareCopied = false;
+          shareSavedImg = false;
+          render();
+        },
+        onCopied: () => {
+          shareCopied = true;
+          render();
+          window.setTimeout(() => {
+            if (!shareOpen) return;
+            shareCopied = false;
+            render();
+          }, 1800);
+        },
+        onSavedImage: () => {
+          shareSavedImg = true;
+          render();
+          window.setTimeout(() => {
+            if (!shareOpen) return;
+            shareSavedImg = false;
+            render();
+          }, 1800);
+        },
+        onTrackShare: () => {
+          const shownScore = ctrl.lockedCompletion
+            ? ctrl.lockedCompletion.score
+            : (ctrl.freeSolvedScore ?? 0);
+          trackGameEvent('share_game', {
+            game_id: 'yads',
+            mode: ctrl.mode,
+            tier: ctrl.tier,
+            score: shownScore,
+          });
+        },
+      });
+    }
 
     // Trophy Cabinet modal
     const openCab = () => {
@@ -2639,6 +2723,13 @@ export function mountYadsApp(root: HTMLElement): void {
     if (cabinetOpen && e.key === 'Escape') {
       cabinetOpen = false;
       render();
+      return;
+    }
+    if (shareOpen) {
+      if (e.key === 'Escape') {
+        shareOpen = false;
+        render();
+      }
       return;
     }
     if (pendingSwitch) {

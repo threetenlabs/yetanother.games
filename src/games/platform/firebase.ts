@@ -37,9 +37,18 @@ export interface ThreeTenProfile {
   provider: 'apple' | 'google' | 'other';
 }
 
+export interface LeaderboardDailyStats {
+  totalSolves: number;
+  perfectSolves: number;
+  avgMoves: number;
+  avgElapsedSec: number;
+  avgScore: number;
+}
+
 export interface PuzzleLeaderboardResponse {
   entries: LeaderboardEntry[];
   live: boolean;
+  stats?: LeaderboardDailyStats | null;
   errorHint?: string;
 }
 
@@ -386,9 +395,18 @@ export async function fetchLiveDailyLeaderboard(params: {
       ? await getDocFromServer(ref).catch(() => getDoc(ref))
       : await getDoc(ref);
     if (!snap.exists()) {
-      return { entries: [], live: true };
+      return { entries: [], live: true, stats: null };
     }
-    const data = snap.data() as { top?: StoredBoardRow[] };
+    const data = snap.data() as {
+      top?: StoredBoardRow[];
+      stats?: {
+        totalSolves?: number;
+        perfectSolves?: number;
+        sumMoves?: number;
+        sumElapsedSec?: number;
+        sumScore?: number;
+      };
+    };
     const rows = Array.isArray(data.top) ? data.top : [];
     const entries: LeaderboardEntry[] = rows.map((row, idx) => {
       const over = row.moves - row.optimal;
@@ -407,10 +425,22 @@ export async function fetchLiveDailyLeaderboard(params: {
         perfect: isYapp ? row.moves === 0 : over === 0,
       };
     });
-    return { entries, live: true };
+    const rawStats = data.stats;
+    let stats: LeaderboardDailyStats | null = null;
+    if (rawStats && typeof rawStats.totalSolves === 'number' && rawStats.totalSolves > 0) {
+      const n = rawStats.totalSolves;
+      stats = {
+        totalSolves: n,
+        perfectSolves: typeof rawStats.perfectSolves === 'number' ? rawStats.perfectSolves : 0,
+        avgMoves: typeof rawStats.sumMoves === 'number' ? rawStats.sumMoves / n : 0,
+        avgElapsedSec: typeof rawStats.sumElapsedSec === 'number' ? rawStats.sumElapsedSec / n : 0,
+        avgScore: typeof rawStats.sumScore === 'number' ? rawStats.sumScore / n : 0,
+      };
+    }
+    return { entries, live: true, stats };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    return { entries: [], live: false, errorHint: msg };
+    return { entries: [], live: false, stats: null, errorHint: msg };
   }
 }
 

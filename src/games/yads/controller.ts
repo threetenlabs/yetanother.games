@@ -733,6 +733,9 @@ export class YadsController {
     let newlyEarned: AchievementDef[] = [];
     if (this.mode === 'daily') {
       const alreadyDone = Boolean(this.store.getCompletion(this.dateKey, this.tier));
+      const dragonOrder = this.moveLog
+        .filter((a): a is Extract<YadsAction, { t: 'lock' }> => a.t === 'lock')
+        .map((a) => a.dragon);
       const record: DailyTierCompletion = {
         dateKey: this.dateKey,
         tier: this.tier,
@@ -742,6 +745,7 @@ export class YadsController {
         resets: this.resets,
         score: sc.total,
         completedAt: new Date(this.now()).toISOString(),
+        dragonOrder,
       };
       this.store.saveCompletion(record);
       this.clearDailyWipProgress(this.tier);

@@ -64,6 +64,7 @@ interface SavedDailyWip {
   path: number[];
   backtracks: number;
   resets: number;
+  legTrims?: number[];
   accumulatedMs?: number;
   runningSinceMs?: number;
 }
@@ -74,6 +75,7 @@ interface SavedFreeSession {
   path: number[];
   backtracks: number;
   resets: number;
+  legTrims?: number[];
   elapsedSec: number;
   solved: boolean;
 }
@@ -97,6 +99,7 @@ export class YappController {
   path: number[] = [];
   backtracks = 0;
   resets = 0;
+  legTrims: number[] = [];
   startedAtMs = 0;
   accumulatedMs = 0;
   elapsedSec = 0;
@@ -280,6 +283,9 @@ export class YappController {
           path: entry.path.filter((x): x is number => Number.isInteger(x)),
           backtracks: typeof entry.backtracks === 'number' ? entry.backtracks : 0,
           resets: typeof entry.resets === 'number' ? entry.resets : 0,
+          legTrims: Array.isArray(entry.legTrims)
+            ? entry.legTrims.filter((x): x is number => Number.isInteger(x) && x >= 0)
+            : undefined,
           accumulatedMs: typeof entry.accumulatedMs === 'number' ? entry.accumulatedMs : undefined,
           runningSinceMs:
             typeof entry.runningSinceMs === 'number' ? entry.runningSinceMs : undefined,
@@ -302,6 +308,7 @@ export class YappController {
         path: this.path.slice(),
         backtracks: this.backtracks,
         resets: this.resets,
+        legTrims: this.legTrims.slice(),
         accumulatedMs: this.accumulatedMs,
         runningSinceMs: this.paused ? 0 : this.startedAtMs,
       };
@@ -349,6 +356,9 @@ export class YappController {
           path: parsed.path.filter((x): x is number => Number.isInteger(x)),
           backtracks: parsed.backtracks ?? 0,
           resets: parsed.resets ?? 0,
+          legTrims: Array.isArray(parsed.legTrims)
+            ? parsed.legTrims.filter((x): x is number => Number.isInteger(x) && x >= 0)
+            : undefined,
           elapsedSec: parsed.elapsedSec ?? 0,
           solved: Boolean(parsed.solved),
         };
@@ -368,6 +378,7 @@ export class YappController {
         path: this.path.slice(),
         backtracks: this.backtracks,
         resets: this.resets,
+        legTrims: this.legTrims.slice(),
         elapsedSec: this.elapsedSec,
         solved: this.solved,
       };
@@ -383,6 +394,11 @@ export class YappController {
     }
     this.backtracks = saved.backtracks;
     this.resets = saved.resets;
+    const legs = Math.max(1, this.board.waypoints.length - 1);
+    this.legTrims =
+      Array.isArray(saved.legTrims) && saved.legTrims.length === legs
+        ? saved.legTrims.slice()
+        : Array(legs).fill(0);
     this.elapsedSec = saved.elapsedSec;
     this.accumulatedMs = saved.elapsedSec * 1000;
     this.startedAtMs = saved.path.length > 1 ? this.now() : 0;
@@ -410,6 +426,11 @@ export class YappController {
       this.dailyPendingStart = false;
       this.backtracks = existing.moves; // stored cleanly in moves field for cloud sync parity
       this.resets = existing.resets;
+      const legs = Math.max(1, this.board.waypoints.length - 1);
+      this.legTrims =
+        Array.isArray(existing.legTrims) && existing.legTrims.length === legs
+          ? existing.legTrims.slice()
+          : Array(legs).fill(0);
       this.elapsedSec = existing.elapsedSec;
       this.path =
         Array.isArray(existing.finalPath) && existing.finalPath.length === this.board.totalCells
@@ -422,6 +443,7 @@ export class YappController {
     this.path = [this.board.waypoints[0].cell];
     this.backtracks = 0;
     this.resets = 0;
+    this.legTrims = Array(Math.max(1, this.board.waypoints.length - 1)).fill(0);
     this.solved = false;
     this.paused = false;
     this.accumulatedMs = 0;
@@ -450,6 +472,10 @@ export class YappController {
           this.path = wip.path.slice();
           this.backtracks = wip.backtracks;
           this.resets = wip.resets;
+          const legs = Math.max(1, this.board.waypoints.length - 1);
+          if (Array.isArray(wip.legTrims) && wip.legTrims.length === legs) {
+            this.legTrims = wip.legTrims.slice();
+          }
         }
       } else {
         this.dailyPendingStart = true;
@@ -613,11 +639,13 @@ export class YappController {
     if (this.mode === 'daily' && this.lockedCompletion) return false;
     if (this.path.length <= 1 && !this.solved) return false;
     if (!this.solved) {
+      this.recordLegTrim();
       this.resets += 1;
     } else {
       // Free play retry same board
       this.resets = 0;
       this.backtracks = 0;
+      this.legTrims = Array(Math.max(1, this.board.waypoints.length - 1)).fill(0);
       this.startedAtMs = 0;
       this.accumulatedMs = 0;
       this.elapsedSec = 0;
@@ -629,8 +657,18 @@ export class YappController {
     return true;
   }
 
+  private recordLegTrim(): void {
+    const legs = Math.max(1, this.board.waypoints.length - 1);
+    if (this.legTrims.length !== legs) {
+      this.legTrims = Array(legs).fill(0);
+    }
+    const legIdx = Math.max(0, Math.min(legs - 1, this.getNextExpectedWaypoint() - 2));
+    this.legTrims[legIdx] = (this.legTrims[legIdx] ?? 0) + 1;
+  }
+
   undoStep(): boolean {
     if (this.solved || this.isBoardBlocked() || this.path.length <= 1) return false;
+    this.recordLegTrim();
     this.path.pop();
     this.backtracks += 1;
     this.earlyFinishNotice = false;
@@ -674,6 +712,7 @@ export class YappController {
 
     // 1. Retract one step by moving back onto the previous cell
     if (this.path.length >= 2 && cellIdx === this.path[this.path.length - 2]) {
+      this.recordLegTrim();
       this.path.pop();
       this.backtracks += 1;
       this.earlyFinishNotice = false;
@@ -685,6 +724,7 @@ export class YappController {
     const existingIdx = this.path.indexOf(cellIdx);
     if (existingIdx !== -1) {
       if (options?.allowTrim) {
+        this.recordLegTrim();
         this.path = this.path.slice(0, existingIdx + 1);
         this.backtracks += 1;
         this.earlyFinishNotice = false;
@@ -819,6 +859,7 @@ export class YappController {
         score: breakdown.total,
         completedAt: new Date(this.now()).toISOString(),
         finalPath: this.path.slice(),
+        legTrims: this.legTrims.slice(),
       };
       this.dailyStore.saveCompletion(comp);
       this.clearDailyWip(this.tier);

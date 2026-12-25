@@ -17,6 +17,12 @@ export interface DailyTierCompletion {
   completedAt: string;
   finalPositions?: [number, number, number, number];
   finalPath?: number[];
+  /** Y.A.R.P.: spoiler-free sequence of puck indices (0..3) moved during the solve. */
+  movePucks?: number[];
+  /** Y.A.D.S.: spoiler-free order in which Dragons were locked ('red' | 'green' | 'white'). */
+  dragonOrder?: Array<'red' | 'green' | 'white'>;
+  /** Y.A.P.P.: spoiler-free trim count per waypoint leg (length = waypoints - 1). */
+  legTrims?: number[];
 }
 
 export interface DailyStats {

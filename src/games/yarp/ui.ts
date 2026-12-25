@@ -25,6 +25,7 @@ import {
   submitDailyPuzzleScore,
   subscribeAuthProfile,
   updateYassProfile,
+  type LeaderboardDailyStats,
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
 import { watchFocusPause } from '../platform/focusPause.ts';
@@ -52,10 +53,17 @@ import {
   type GravatarStyle,
 } from '../platform/profile.ts';
 import { renderTutorialModal } from '../platform/tutorial.ts';
+import {
+  bindShareModal,
+  collectStudioDailySummary,
+  renderShareModal,
+  SHARE_ICON_SVG,
+  type GameShareInput,
+  type ShareScope,
+} from '../platform/share.ts';
 import { YarpController } from './controller.ts';
 import {
   BOARD_SIZE,
-  buildYarpShareCard,
   generateBoard,
   getDailySeed,
   PUCK_META,
@@ -96,11 +104,16 @@ export function mountYarpApp(root: HTMLElement): void {
   let authError: string | null = null;
   let activeProfile: ThreeTenProfile | null = null;
   let liveEntries: LeaderboardEntry[] = [];
+  let lbStats: LeaderboardDailyStats | null = null;
   let lbLoading = true;
   let lbLive = false;
   let lbReqSeq = 0;
   let submitStatus: string | null = null;
   let victoryOverlayOpen = false;
+  let shareOpen = false;
+  let shareScope: ShareScope = 'puzzle';
+  let shareCopied = false;
+  let shareSavedImg = false;
 
   // Edit Profile Modal state
   let profileOpen = false;
@@ -139,9 +152,40 @@ export function mountYarpApp(root: HTMLElement): void {
     });
     if (reqId !== lbReqSeq) return;
     liveEntries = res.entries;
+    lbStats = res.stats ?? null;
     lbLive = res.live;
     lbLoading = false;
     render();
+  }
+
+  function buildCurrentShareInput(): GameShareInput | null {
+    if (!ctrl.solved) return null;
+    const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
+    const shownSec = ctrl.lockedCompletion ? ctrl.lockedCompletion.elapsedSec : ctrl.freeSolvedSec;
+    const shownScore = ctrl.lockedCompletion
+      ? ctrl.lockedCompletion.score
+      : (ctrl.freeSolvedScore ?? 0);
+    const movePucks =
+      ctrl.lockedCompletion?.movePucks && ctrl.lockedCompletion.movePucks.length > 0
+        ? ctrl.lockedCompletion.movePucks
+        : ctrl.moveLog.map((m) => m.puck);
+    const myRank = liveEntries.find((e) => e.isCurrentUser)?.rank ?? null;
+    return {
+      gameId: 'yarp',
+      mode: ctrl.mode,
+      puzzleNumber,
+      dateKey,
+      tier: ctrl.tier,
+      seed: ctrl.board.seed,
+      moves: shownMoves,
+      optimal: ctrl.board.optimalMoves.length,
+      elapsedSec: shownSec,
+      resets: ctrl.lockedCompletion ? ctrl.lockedCompletion.resets : ctrl.resets,
+      score: shownScore,
+      movePucks,
+      dayCompletions: ctrl.getDayCompletions(),
+      community: ctrl.mode === 'daily' ? { rank: myRank, stats: lbStats } : undefined,
+    };
   }
 
   // Subscribe to shared Y.A.S.S. Firebase Auth session
@@ -922,7 +966,7 @@ export function mountYarpApp(root: HTMLElement): void {
                         ? `<button class="y-btn y-btn-cyan" id="btnVictoryNextFree">New Board →</button>`
                         : ''
                   }
-                  <button class="y-dark-btn" id="btnVictoryCopy">Copy Result</button>
+                  <button class="y-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} Share Result</button>
                   ${
                     ctrl.mode === 'free' && !isPerfectWin
                       ? `<button class="y-dark-btn" id="btnVictoryRetry">↺ Retry Same Board</button>`
@@ -1004,7 +1048,7 @@ export function mountYarpApp(root: HTMLElement): void {
                   : ''
               }
               <div class="yarp-result-actions">
-                <button class="y-btn y-btn-cyan" id="btnCopyShare">Copy Result</button>
+                <button class="y-btn y-btn-cyan ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} Share Result</button>
                 ${
                   nextDailyTier
                     ? `<button class="y-dark-btn" id="btnNextDaily">Play ${TIER_CONFIG[nextDailyTier].label} →</button>`
@@ -1116,6 +1160,14 @@ export function mountYarpApp(root: HTMLElement): void {
       ${renderAchievementsModal()}
       ${renderProfileModal()}
       ${renderTutorialModal({ gameId: 'yarp', open: tutorialOpen, step: tutorialStep })}
+      ${renderShareModal({
+        open: shareOpen,
+        scope: shareScope,
+        input: shareOpen ? buildCurrentShareInput() : null,
+        summary: shareOpen ? collectStudioDailySummary(dateKey, puzzleNumber) : null,
+        copied: shareCopied,
+        savedImage: shareSavedImg,
+      })}
       ${renderSwitchConfirmModal(pendingSwitch)}
       ${renderAchievementToast()}
     `;
@@ -1470,34 +1522,67 @@ export function mountYarpApp(root: HTMLElement): void {
       (e.currentTarget as HTMLElement).textContent = '✓ Link Copied';
     });
 
-    const handleCopyShare = (e: Event) => {
-      const dayComp = ctrl.getDayCompletions();
-      const shownMoves = ctrl.lockedCompletion ? ctrl.lockedCompletion.moves : ctrl.moveLog.length;
-      const shownSec = ctrl.lockedCompletion ? ctrl.lockedCompletion.elapsedSec : ctrl.freeSolvedSec;
-      const shownScore = ctrl.lockedCompletion
-        ? ctrl.lockedCompletion.score
-        : (ctrl.freeSolvedScore ?? 0);
-      const text = buildYarpShareCard({
-        isDaily: ctrl.mode === 'daily',
-        puzzleNumber,
-        dateKey,
-        board: ctrl.board,
-        moves: shownMoves,
-        elapsedSec: shownSec,
-        score: shownScore,
-        dayCompletions: dayComp,
-      });
-      navigator.clipboard?.writeText(text);
-      trackGameEvent('share_game', {
-        game_id: 'yarp',
-        mode: ctrl.mode,
-        tier: ctrl.tier,
-        score: shownScore,
-      });
-      (e.currentTarget as HTMLElement).textContent = '✓ Copied!';
+    const handleOpenShare = () => {
+      if (!ctrl.solved) return;
+      shareScope = 'puzzle';
+      shareCopied = false;
+      shareSavedImg = false;
+      shareOpen = true;
+      render();
     };
-    root.querySelector('#btnCopyShare')?.addEventListener('click', handleCopyShare);
-    root.querySelector('#btnVictoryCopy')?.addEventListener('click', handleCopyShare);
+    root.querySelector('#btnCopyShare')?.addEventListener('click', handleOpenShare);
+    root.querySelector('#btnVictoryCopy')?.addEventListener('click', handleOpenShare);
+
+    if (shareOpen) {
+      const shareInput = buildCurrentShareInput();
+      const summary = collectStudioDailySummary(dateKey, puzzleNumber);
+      bindShareModal({
+        root,
+        open: shareOpen,
+        scope: shareScope,
+        input: shareInput,
+        summary,
+        onClose: () => {
+          shareOpen = false;
+          render();
+        },
+        onScopeChange: (next) => {
+          shareScope = next;
+          shareCopied = false;
+          shareSavedImg = false;
+          render();
+        },
+        onCopied: () => {
+          shareCopied = true;
+          render();
+          window.setTimeout(() => {
+            if (!shareOpen) return;
+            shareCopied = false;
+            render();
+          }, 1800);
+        },
+        onSavedImage: () => {
+          shareSavedImg = true;
+          render();
+          window.setTimeout(() => {
+            if (!shareOpen) return;
+            shareSavedImg = false;
+            render();
+          }, 1800);
+        },
+        onTrackShare: () => {
+          const shownScore = ctrl.lockedCompletion
+            ? ctrl.lockedCompletion.score
+            : (ctrl.freeSolvedScore ?? 0);
+          trackGameEvent('share_game', {
+            game_id: 'yarp',
+            mode: ctrl.mode,
+            tier: ctrl.tier,
+            score: shownScore,
+          });
+        },
+      });
+    }
 
     const handleNextDaily = () => {
       victoryOverlayOpen = false;
@@ -1645,6 +1730,13 @@ export function mountYarpApp(root: HTMLElement): void {
       if (e.key === 'Escape') {
         stopYesterdayPlayback();
         yesterdayOpen = false;
+        render();
+      }
+      return;
+    }
+    if (shareOpen) {
+      if (e.key === 'Escape') {
+        shareOpen = false;
         render();
       }
       return;
