@@ -304,10 +304,10 @@
 }
 
 .yads-slot {
-  min-height: 102px;
+  min-height: 111px;
   min-width: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1.5px dashed rgba(173, 212, 198, 0.3);
   background: rgba(6, 20, 16, 0.44);
   display: flex;
@@ -461,8 +461,8 @@
 }
 
 .yads-col {
-  min-height: 112px;
-  border-radius: 10px;
+  min-height: 111px;
+  border-radius: 11px;
   border: 1.5px dashed rgba(173, 212, 198, 0.18);
   background: rgba(6, 20, 16, 0.22);
   padding: 2px;
@@ -694,12 +694,13 @@
 }
 
 .yads-slot .yads-card {
-  height: 98px;
+  height: 104px;
   margin-top: 0;
 }
 
 @media (max-width: 680px) {
-  .yads-slot { min-height: 82px; }
+  .yads-slot,
+  .yads-col { min-height: 89px; }
   .yads-card,
   .yads-slot .yads-card {
     height: 82px;
@@ -916,8 +917,9 @@
     gap: 5px;
     padding: 0 8px;
   }
-  .yads-slot {
-    min-height: 78px;
+  .yads-slot,
+  .yads-col {
+    min-height: 89px;
   }
   .yads-slot-label {
     font-size: 0.56rem;
@@ -946,8 +948,8 @@
   .yads-top-row.suits-2 { gap: 6px 3px; }
   .yads-tableau { gap: 3px; }
   .yads-tableau.cols-8 { gap: 2.5px; }
-  .yads-col { padding: 1.5px; min-height: 92px; }
-  .yads-slot { min-height: 74px; padding: 1.5px; }
+  .yads-col,
+  .yads-slot { padding: 1.5px; min-height: 82px; border-radius: 9px; }
   .yads-card,
   .yads-slot .yads-card { height: 76px; padding: 3px 3.5px; border-radius: 7px; }
   .yads-col .yads-card + .yads-card { margin-top: -48px; }
