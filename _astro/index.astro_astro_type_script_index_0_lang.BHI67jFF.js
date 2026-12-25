@@ -2,8 +2,8 @@ import{D as De,A as Ee,S as Ie,r as _e,a as ce,b as se}from"./dailyStore.Ce0GGC_
       <header class="hub-top">
         <div class="hub-title-row">
           <div>
-            <h1>Daily #${l}</h1>
-            <span class="hub-date-sub">${s} · ${y} of 12 puzzles done</span>
+            <h1>Stats</h1>
+            <span class="hub-date-sub">Daily #${l} · ${s} · ${y} of 12 puzzles done</span>
           </div>
           <div class="hub-stats-inline">
             <span title="Shared streak across all 4 games"><strong>🔥 ${R.currentStreak}</strong> streak</span>
