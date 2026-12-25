@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 import { StudioProfileStore } from '../src/games/platform/achievements.ts';
 import { DailyStore, type StorageLike } from '../src/games/platform/dailyStore.ts';
 import {
-  buildCommunityLine,
   buildShareText,
   buildStudioDailyCardText,
   buildYadsGlyphStrip,
@@ -12,7 +11,6 @@ import {
   collectStudioDailySummary,
   renderShareModal,
   type YadsShareInput,
-  type YappShareInput,
   type YarpShareInput,
 } from '../src/games/platform/share.ts';
 import { YappController } from '../src/games/yapp/controller.ts';
@@ -32,12 +30,12 @@ function createMemStorage(): StorageLike {
 }
 
 describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
-  it('formats Y.A.R.P. bank-shot puck sequence without spoiling coordinates or directions', () => {
+  it('formats crisp 4-line Y.A.R.P. share text without spoiling coordinates or directions', () => {
     assert.equal(buildYarpGlyphStrip([1, 2, 0, 1, 0]), '🔵🟢🔴🔵🔴⭐');
-    const longRun = Array(22).fill(0);
+    const longRun = Array(20).fill(0);
     const glyph = buildYarpGlyphStrip(longRun);
     assert.ok(glyph.endsWith('…⭐'));
-    assert.equal([...glyph].filter((c) => c === '🔴').length, 18);
+    assert.equal([...glyph].filter((c) => c === '🔴').length, 16);
 
     const dailyInput: YarpShareInput = {
       gameId: 'yarp',
@@ -52,23 +50,17 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
       resets: 0,
       score: 18420,
       movePucks: [1, 2, 0, 1, 0, 0],
-      community: {
-        rank: 1,
-        stats: {
-          totalSolves: 14,
-          perfectSolves: 4,
-          avgMoves: 7.4,
-          avgElapsedSec: 42,
-          avgScore: 15100,
-        },
-      },
     };
     const text = buildShareText(dailyInput);
-    assert.match(text, /Y\.A\.R\.P\. Daily #25 · Hard/);
-    assert.match(text, /★ Optimal · 6\/6 moves · 0:18 · 18,420 pts/);
-    assert.match(text, /🔵🟢🔴🔵🔴🔴⭐/);
-    assert.match(text, /🏆 #1 of 14 today · Beat avg \(0:42\)/);
-    assert.match(text, /yetanother\.games\/yarp/);
+    assert.equal(
+      text,
+      [
+        'Y.A.R.P. #25 · Hard',
+        '🔵🟢🔴🔵🔴🔴⭐',
+        '6/6 ★ · 0:18 · 18,420 pts',
+        'yetanother.games/yarp',
+      ].join('\n')
+    );
   });
 
   it('builds Free Play challenge links for all three games', () => {
@@ -102,7 +94,7 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
       score: 16500,
       dragonOrder: ['white', 'green', 'red'],
     });
-    assert.match(yadsFree, /🪷 🐉⚪🟢🔴/);
+    assert.match(yadsFree, /🐉 ⚪🟢🔴/);
     assert.match(yadsFree, /https:\/\/yetanother\.games\/yads\/\?seed=DEAL-7&tier=hard/);
 
     const yappFree = buildShareText({
@@ -125,41 +117,19 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
   });
 
   it('formats Y.A.D.S. dragon lock order and falls back gracefully for legacy completions', () => {
-    assert.equal(buildYadsGlyphStrip('hard', ['green', 'white', 'red']), '🪷 🐉🟢⚪🔴');
-    assert.equal(buildYadsGlyphStrip('medium', undefined), '🪷 🐉🔴🟢');
-    assert.equal(buildYadsGlyphStrip('easy', []), '🪷 🐉🔴');
+    assert.equal(buildYadsGlyphStrip('hard', ['green', 'white', 'red']), '🐉 🟢⚪🔴');
+    assert.equal(buildYadsGlyphStrip('medium', undefined), '🐉 🔴🟢');
+    assert.equal(buildYadsGlyphStrip('easy', []), '🐉 🔴');
   });
 
   it('formats Y.A.P.P. waypoint leg trace strip for flawless and trimmed runs', () => {
     assert.equal(buildYappGlyphStrip(6, [0, 0, 0, 0, 0], 0), '🟨🟨🟨🟨🟨⚡');
     assert.equal(buildYappGlyphStrip(6, [0, 1, 0, 3, 0], 4), '🟨🟧🟨🟥🟨⚡');
-    // Legacy fallback when legTrims was not stored
     assert.equal(buildYappGlyphStrip(6, undefined, 0), '🟨🟨🟨🟨🟨⚡');
     assert.equal(buildYappGlyphStrip(6, undefined, 2), '🟨🟨🟨🟧🟧⚡');
   });
 
-  it('omits community stats line on low-volume days (< 2 solvers)', () => {
-    assert.equal(
-      buildCommunityLine({
-        isPerfect: true,
-        perfectWord: 'matched Optimal',
-        elapsedSec: 15,
-        community: {
-          rank: 1,
-          stats: {
-            totalSolves: 1,
-            perfectSolves: 1,
-            avgMoves: 6,
-            avgElapsedSec: 15,
-            avgScore: 18000,
-          },
-        },
-      }),
-      null
-    );
-  });
-
-  it('aggregates cross-game Today’s Card summary across Y.A.R.P., Y.A.D.S., and Y.A.P.P.', () => {
+  it('aggregates compact cross-game Today’s Card summary across Y.A.R.P., Y.A.D.S., and Y.A.P.P.', () => {
     const storage = createMemStorage();
     const dateKey = '2026-12-25';
 
@@ -197,7 +167,6 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
       completedAt: '2026-12-25T10:10:00Z',
     });
 
-    // Simulate a 3-day studio streak
     const studio = new StudioProfileStore({ storage });
     studio.recordDailyCompletion({
       gameId: 'yarp',
@@ -232,23 +201,25 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
 
     const summary = collectStudioDailySummary(dateKey, 25, storage);
     assert.equal(summary.totalTiersCompleted, 3);
-    assert.equal(summary.gamesPlayedCount, 2);
     assert.equal(summary.totalScore, 40500);
     assert.equal(summary.streak, 3);
 
-    const card = buildStudioDailyCardText(summary);
-    assert.match(card, /Yet Another Games · Daily #25 · 🔥 3d/);
-    assert.match(card, /Y\.A\.R\.P\.  🟦🟩⬜  26,000 pts/);
-    assert.match(card, /Y\.A\.D\.S\.  ⬜⬜⬜  —/);
-    assert.match(card, /Y\.A\.P\.P\.  🟨⬜⬜  14,500 pts/);
-    assert.match(card, /Total: 40,500 pts \(3\/9\)/);
+    assert.equal(
+      buildStudioDailyCardText(summary),
+      [
+        'Yet Another Games #25 🔥3',
+        'Y.A.R.P.  🟦🟩⬜',
+        'Y.A.D.S.  ⬜⬜⬜',
+        'Y.A.P.P.  🟨⬜⬜',
+        '40,500 pts · yetanother.games',
+      ].join('\n')
+    );
   });
 
   it('persists Y.A.R.P. movePucks and Y.A.P.P. legTrims into DailyTierCompletion on solve', () => {
     const storage = createMemStorage();
     const dateKey = '2026-12-25';
 
-    // 1. Y.A.R.P. solve persists exact puck sequence
     const yarpStore = new DailyStore('yarp', { storage });
     const yarp = new YarpController({
       dateKey,
@@ -269,7 +240,6 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
       yarp.board.optimalMoves.map((m) => m.puck)
     );
 
-    // 2. Y.A.P.P. tracks per-leg trims and persists legTrims on win
     const yapp = new YappController({
       dateKey,
       initialMode: 'daily',
@@ -288,9 +258,8 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
     });
     yapp.startDailyAttempt();
     const sol = yapp.board.solution;
-    // Advance 1 step on leg 0, retract once, then trace full solution cleanly
     yapp.stepTo(sol[1]);
-    yapp.stepTo(sol[0]); // backtrack on leg 0
+    yapp.stepTo(sol[0]);
     for (let i = 1; i < sol.length; i++) {
       yapp.stepTo(sol[i]);
     }
@@ -300,7 +269,7 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
     assert.equal(savedYapp?.legTrims?.length, yapp.board.waypoints.length - 1);
   });
 
-  it('renders Share Modal with Today’s Card tab only when 2+ Daily tiers are completed', () => {
+  it('renders compact Share Modal with Today’s Card tab only when 2+ Daily tiers are completed', () => {
     const storage = createMemStorage();
     const yadsInput: YadsShareInput = {
       gameId: 'yads',
@@ -337,7 +306,8 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
       copied: false,
       savedImage: false,
     });
-    assert.ok(htmlOne.includes('ttlShareCanvas'));
+    assert.ok(htmlOne.includes('ttlShareTextPreview'));
+    assert.ok(!htmlOne.includes('ttlShareCanvas'));
     assert.ok(!htmlOne.includes('data-share-scope="today"'));
 
     oneStore.saveCompletion({
@@ -360,6 +330,6 @@ describe('Spoiler-Free Share Mechanism (Y.A.R.P., Y.A.D.S., Y.A.P.P.)', () => {
       savedImage: false,
     });
     assert.ok(htmlTwo.includes('data-share-scope="today"'));
-    assert.ok(htmlTwo.includes('Today’s Card (2/9)'));
+    assert.ok(htmlTwo.includes('Today’s Card'));
   });
 });
