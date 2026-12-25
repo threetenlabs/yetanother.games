@@ -1108,7 +1108,7 @@ export function mountYadsApp(root: HTMLElement): void {
             <button class="yd-btn" id="btnCloseCabinet" style="padding:5px 10px;">Close</button>
           </div>
           <div style="margin:-4px 0 10px;text-align:right;">
-            <a href="/daily/#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">Open Full Daily Hub →</a>
+            <a href="/stats/#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
           </div>
           <div class="yads-mode-tabs" style="margin-bottom:12px;">
             <button class="yads-mode-tab ${cabinetTab === 'yads' ? 'active' : ''}" id="cabTabYads">Y.A.D.S. + Studio</button>

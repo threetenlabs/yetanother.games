@@ -305,8 +305,8 @@ export function mountDailyHub(root: HTMLElement): void {
       <header class="hub-top">
         <div class="hub-title-row">
           <div>
-            <h1>Daily #${puzzleNumber}</h1>
-            <span class="hub-date-sub">${todayReadable} · ${todayWins} of 12 puzzles done</span>
+            <h1>Stats</h1>
+            <span class="hub-date-sub">Daily #${puzzleNumber} · ${todayReadable} · ${todayWins} of 12 puzzles done</span>
           </div>
           <div class="hub-stats-inline">
             <span title="Shared streak across all 4 games"><strong>🔥 ${stats.currentStreak}</strong> streak</span>
