@@ -34,6 +34,17 @@ import type { YadsAction, YadsDeal, YadsDragon, YadsGameState } from './types.ts
 
 const FREE_SESSION_KEY = 'ttl_yads_free_session_v1';
 const SESSION_HINT_KEY = 'ttl_signed_in_hint_v1';
+const DAILY_WIP_PREFIX = 'ttl_yads_daily_wip_v1_';
+const ACTIVE_DAILY_TIER_KEY = 'ttl_yads_active_daily_tier_v1';
+
+interface SavedYadsProgress {
+  seed: string;
+  tier?: DifficultyTier;
+  moveLog: YadsAction[];
+  undos: number;
+  resets: number;
+  startedAtMs?: number;
+}
 
 export interface SignedInYadsUser {
   uid?: string;
@@ -174,11 +185,18 @@ export class YadsController {
     if (!options?.deferOpeningAutoCollect) {
       runSafeAutoCollect(this.state);
     }
+    this.saveActiveDailyTier(this.tier);
+    this.persistCurrentProgress();
     return true;
   }
 
   pickInitialDailyTier(): DifficultyTier {
     const day = this.store.getDayCompletions(this.dateKey);
+    const savedTier = this.readActiveDailyTier();
+    if (savedTier && !day[savedTier]) return savedTier;
+    for (const t of ['easy', 'medium', 'hard'] as DifficultyTier[]) {
+      if (!day[t] && this.store.getWip(this.dateKey, t)) return t;
+    }
     if (!day.easy) return 'easy';
     if (!day.medium) return 'medium';
     return 'hard';
@@ -215,13 +233,125 @@ export class YadsController {
     }
   }
 
-  private loadSavedFreeSession(): { seed: string; tier: DifficultyTier } | null {
+  private readActiveDailyTier(): DifficultyTier | null {
+    if (!this.session) return null;
+    try {
+      const raw = this.session.getItem(ACTIVE_DAILY_TIER_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { dateKey?: string; tier?: string };
+      if (parsed.dateKey === this.dateKey && parsed.tier) {
+        return parseTier(parsed.tier);
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveActiveDailyTier(tier: DifficultyTier): void {
+    if (!this.session) return;
+    try {
+      this.session.setItem(
+        ACTIVE_DAILY_TIER_KEY,
+        JSON.stringify({ dateKey: this.dateKey, tier })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  private dailyWipKey(tier: DifficultyTier = this.tier): string {
+    return `${DAILY_WIP_PREFIX}${this.dateKey}_${tier}`;
+  }
+
+  private loadDailyWipProgress(tier: DifficultyTier = this.tier): SavedYadsProgress | null {
+    if (!this.local) return null;
+    try {
+      const raw = this.local.getItem(this.dailyWipKey(tier));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<SavedYadsProgress>;
+      if (parsed.seed && Array.isArray(parsed.moveLog)) {
+        return {
+          seed: parsed.seed,
+          tier,
+          moveLog: parsed.moveLog,
+          undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
+          resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+        };
+      }
+    } catch {
+      // ignore malformed storage
+    }
+    return null;
+  }
+
+  private clearDailyWipProgress(tier: DifficultyTier = this.tier): void {
+    if (!this.local) return;
+    try {
+      this.local.removeItem(this.dailyWipKey(tier));
+    } catch {
+      // ignore
+    }
+  }
+
+  private persistCurrentProgress(): void {
+    if (this.mode === 'daily') {
+      if (!this.local || this.solved || this.dailyPendingStart || this.isDailyGated()) return;
+      try {
+        const payload: SavedYadsProgress = {
+          seed: this.deal.seed,
+          tier: this.tier,
+          moveLog: this.moveLog.slice(),
+          undos: this.undos,
+          resets: this.resets,
+        };
+        this.local.setItem(this.dailyWipKey(this.tier), JSON.stringify(payload));
+      } catch {
+        // ignore quota errors
+      }
+    } else {
+      this.saveFreeSession(this.deal.seed, this.tier);
+    }
+  }
+
+  private replaySavedMoves(saved: SavedYadsProgress, autoCollectInitial: boolean): void {
+    const fresh = createInitialState(this.deal, { autoCollect: autoCollectInitial });
+    const rebuiltUndo: UndoFrame[] = [];
+    const appliedLog: YadsAction[] = [];
+
+    for (const act of saved.moveLog) {
+      const snap: UndoFrame = {
+        state: cloneState(fresh),
+        moveLog: appliedLog.slice(),
+      };
+      const res = applyYadsAction(fresh, act, { autoCollect: true });
+      if (!res.ok) break;
+      rebuiltUndo.push(snap);
+      appliedLog.push(act);
+    }
+
+    this.state = fresh;
+    this.moveLog = appliedLog;
+    this.undoStack = rebuiltUndo;
+    this.undos = saved.undos;
+  }
+
+  private loadSavedFreeSession(): SavedYadsProgress | null {
     if (!this.session) return null;
     try {
       const raw = this.session.getItem(FREE_SESSION_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw) as { seed?: string; tier?: string };
-      if (parsed.seed) return { seed: parsed.seed, tier: parseTier(parsed.tier) };
+      const parsed = JSON.parse(raw) as Partial<SavedYadsProgress>;
+      if (parsed.seed) {
+        return {
+          seed: parsed.seed,
+          tier: parseTier(parsed.tier),
+          moveLog: Array.isArray(parsed.moveLog) ? parsed.moveLog : [],
+          undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
+          resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+          startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : 0,
+        };
+      }
     } catch {
       // ignore malformed storage
     }
@@ -231,7 +361,15 @@ export class YadsController {
   private saveFreeSession(seed: string, t: DifficultyTier): void {
     if (!this.session) return;
     try {
-      this.session.setItem(FREE_SESSION_KEY, JSON.stringify({ seed, tier: t }));
+      const payload: SavedYadsProgress = {
+        seed,
+        tier: t,
+        moveLog: this.moveLog.slice(),
+        undos: this.undos,
+        resets: this.resets,
+        startedAtMs: this.startMs,
+      };
+      this.session.setItem(FREE_SESSION_KEY, JSON.stringify(payload));
     } catch {
       // ignore
     }
@@ -296,6 +434,10 @@ export class YadsController {
             this.startMs = existingWip.startedAtMs;
             this.resets = existingWip.resets;
             this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+            const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.deal.seed && saved.moveLog.length > 0) {
+              this.replaySavedMoves(saved, true);
+            }
           } else {
             this.dailyPendingStart = true;
             this.state = createInitialState(this.deal, { autoCollect: false });
@@ -306,12 +448,22 @@ export class YadsController {
         } else {
           this.lockedCompletion = null;
           this.solved = false;
-          this.dailyPendingStart = !this.store.getWip(this.dateKey, this.tier);
+          const existingWip = this.store.getWip(this.dateKey, this.tier);
+          this.dailyPendingStart = !existingWip;
           if (this.dailyPendingStart) {
             this.state = createInitialState(this.deal, { autoCollect: false });
+          } else if (existingWip) {
+            this.startMs = existingWip.startedAtMs;
+            this.resets = existingWip.resets;
+            this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+            const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.deal.seed && saved.moveLog.length > 0) {
+              this.replaySavedMoves(saved, true);
+            }
+          } else {
+            this.elapsedSec = 0;
+            this.resets = 0;
           }
-          this.elapsedSec = 0;
-          this.resets = 0;
         }
       }
     } else {
@@ -322,6 +474,20 @@ export class YadsController {
       // Hold Free Play clock at 0:00 until the player makes their first move (matches Y.A.S.S.)
       this.startMs = 0;
       this.elapsedSec = 0;
+      const savedFree = this.loadSavedFreeSession();
+      if (
+        savedFree &&
+        savedFree.seed === this.deal.seed &&
+        savedFree.tier === this.tier &&
+        savedFree.moveLog.length > 0
+      ) {
+        this.replaySavedMoves(savedFree, false);
+        this.resets = savedFree.resets;
+        if (savedFree.startedAtMs && savedFree.startedAtMs > 0) {
+          this.startMs = savedFree.startedAtMs;
+          this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+        }
+      }
       this.saveFreeSession(this.deal.seed, this.tier);
     }
   }
@@ -381,6 +547,9 @@ export class YadsController {
   setTier(nextTier: DifficultyTier): boolean {
     if (nextTier === this.tier) return false;
     this.tier = nextTier;
+    if (this.mode === 'daily') {
+      this.saveActiveDailyTier(nextTier);
+    }
     const seedStr = this.mode === 'daily' ? getYadsDailySeed(this.dateKey) : this.seedFactory();
     this.loadDeal(seedStr);
     return true;
@@ -394,6 +563,7 @@ export class YadsController {
   openDailyTier(targetTier?: DifficultyTier): void {
     this.mode = 'daily';
     this.tier = targetTier ?? this.pickInitialDailyTier();
+    this.saveActiveDailyTier(this.tier);
     this.loadDeal(getYadsDailySeed(this.dateKey));
   }
 
@@ -464,6 +634,7 @@ export class YadsController {
         completedAt: new Date(this.now()).toISOString(),
       };
       this.store.saveCompletion(record);
+      this.clearDailyWipProgress(this.tier);
       this.lockedCompletion = this.store.getCompletion(this.dateKey, this.tier) ?? record;
 
       if (!alreadyDone) {
@@ -517,6 +688,9 @@ export class YadsController {
     this.selection = null;
 
     const win = this.finalizeWinIfNeeded();
+    if (!win.wonNow) {
+      this.persistCurrentProgress();
+    }
     return {
       moved: true,
       autoCollected: res.autoCollected,
@@ -635,6 +809,7 @@ export class YadsController {
     this.moveLog = prev.moveLog;
     this.undos += 1;
     this.selection = null;
+    this.persistCurrentProgress();
     return true;
   }
 
@@ -665,6 +840,7 @@ export class YadsController {
     this.selection = null;
     this.moveLog = [];
     this.undoStack = [];
+    this.persistCurrentProgress();
     return true;
   }
 

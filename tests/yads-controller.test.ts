@@ -223,4 +223,37 @@ describe('Y.A.D.S. Controller Regression Suite', () => {
     advanceSec(12);
     assert.equal(ctrl.tickElapsed(), 12);
   });
+
+  it('preserves exact in-progress Daily deal, moves, undo stack, and tier across refresh', () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    const first = makeHarness({ local, session });
+    first.ctrl.openDailyTier('medium');
+    first.ctrl.signInPreview('apple', 'Helf');
+    first.ctrl.startDailyAttempt();
+
+    // Perform 2 valid moves (park two top cards into free cells 0 and 1)
+    const c0 = first.ctrl.state.columns.findIndex((c) => c.length > 0);
+    assert.equal(first.ctrl.performAction({ t: 'c2f', from: c0, slot: 0 }).moved, true);
+    const c1 = first.ctrl.state.columns.findIndex((c, i) => i !== c0 && c.length > 0);
+    assert.equal(first.ctrl.performAction({ t: 'c2f', from: c1, slot: 1 }).moved, true);
+
+    const savedStateJson = JSON.stringify(first.ctrl.state);
+    assert.equal(first.ctrl.moveLog.length, 2);
+
+    // Refresh mid-Daily: should restore Medium tier, exact board state, 2 moves, and working Undo!
+    const reloaded = makeHarness({ local, session });
+    assert.equal(reloaded.ctrl.mode, 'daily');
+    assert.equal(reloaded.ctrl.tier, 'medium');
+    assert.equal(reloaded.ctrl.dailyPendingStart, false);
+    assert.equal(reloaded.ctrl.moveLog.length, 2);
+    assert.equal(JSON.stringify(reloaded.ctrl.state), savedStateJson);
+
+    // Once Firebase Auth finishes resolving, state remains identical and Undo still works
+    reloaded.ctrl.signInPreview('apple', 'Helf');
+    assert.equal(reloaded.ctrl.moveLog.length, 2);
+    assert.equal(JSON.stringify(reloaded.ctrl.state), savedStateJson);
+    assert.equal(reloaded.ctrl.undo(), true);
+    assert.equal(reloaded.ctrl.moveLog.length, 1);
+  });
 });

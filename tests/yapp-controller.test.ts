@@ -203,4 +203,47 @@ describe('Y.A.P.P. Controller Regression Suite', () => {
     assert.equal(ctrl.path.length, 1);
     assert.equal(ctrl.backtracks, 2);
   });
+
+  it('preserves exact in-progress Daily path, trims, and active tier across refresh', () => {
+    const storage = new MemoryStorage();
+    const session = new MemoryStorage();
+    let clock = 1_780_200_000_000;
+
+    const first = new YappController({
+      dateKey: '2026-05-13',
+      initialMode: 'daily',
+      initialTier: 'medium',
+      storage,
+      session,
+      now: () => clock,
+    });
+    first.setSignedInUser(TEST_USER);
+    first.startDailyAttempt();
+
+    // Trace 5 cells and retract 1 so trims === 1
+    for (let i = 1; i <= 5; i++) {
+      first.stepTo(first.board.solution[i]);
+    }
+    first.undoStep();
+    const midPath = first.path.slice();
+    clock += 22_000;
+
+    // Reload mid-Daily without specifying initialTier -> resumes Medium with exact path & trims!
+    const reloaded = new YappController({
+      dateKey: '2026-05-13',
+      storage,
+      session,
+      now: () => clock,
+    });
+    assert.equal(reloaded.mode, 'daily');
+    assert.equal(reloaded.tier, 'medium');
+    assert.equal(reloaded.dailyPendingStart, false);
+    assert.deepEqual(reloaded.path, midPath);
+    assert.equal(reloaded.backtracks, 1);
+    assert.equal(reloaded.tickElapsed(), 22);
+
+    reloaded.setSignedInUser(TEST_USER);
+    assert.deepEqual(reloaded.path, midPath);
+    assert.equal(reloaded.backtracks, 1);
+  });
 });

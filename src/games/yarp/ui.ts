@@ -1476,7 +1476,7 @@ export function mountYarpApp(root: HTMLElement): void {
 
   watchDailyRollover({
     mountedDateKey: dateKey,
-    isMidAttempt: () => !ctrl.solved && !ctrl.isBoardBlocked() && ctrl.movesLog.length > 0,
+    isMidAttempt: () => !ctrl.solved && !ctrl.isBoardBlocked() && ctrl.moveLog.length > 0,
   });
 
   render();

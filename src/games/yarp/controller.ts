@@ -23,6 +23,17 @@ import type { DirIndex, YarpBoard, YarpMove } from './types.ts';
 
 const FREE_SESSION_KEY = 'ttl_yarp_free_session_v1';
 const SESSION_HINT_KEY = 'ttl_signed_in_hint_v1';
+const DAILY_WIP_PREFIX = 'ttl_yarp_daily_wip_v1_';
+const ACTIVE_DAILY_TIER_KEY = 'ttl_yarp_active_daily_tier_v1';
+
+interface SavedYarpProgress {
+  seed: string;
+  tier?: DifficultyTier;
+  moveLog: Array<{ puck: number; dir: DirIndex }>;
+  selectedPuck: number;
+  resets: number;
+  startedAtMs?: number;
+}
 
 export interface SignedInUser {
   uid?: string;
@@ -154,11 +165,18 @@ export class YarpController {
     this.startMs = wip.startedAtMs;
     this.resets = wip.resets;
     this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+    this.saveActiveDailyTier(this.tier);
+    this.persistCurrentProgress();
     return true;
   }
 
   pickInitialDailyTier(): DifficultyTier {
     const day = this.store.getDayCompletions(this.dateKey);
+    const savedTier = this.readActiveDailyTier();
+    if (savedTier && !day[savedTier]) return savedTier;
+    for (const t of ['easy', 'medium', 'hard'] as DifficultyTier[]) {
+      if (!day[t] && this.store.getWip(this.dateKey, t)) return t;
+    }
     if (!day.easy) return 'easy';
     if (!day.medium) return 'medium';
     return 'hard';
@@ -195,13 +213,130 @@ export class YarpController {
     }
   }
 
-  private loadSavedFreeSession(): { seed: string; tier: DifficultyTier } | null {
+  private readActiveDailyTier(): DifficultyTier | null {
+    if (!this.session) return null;
+    try {
+      const raw = this.session.getItem(ACTIVE_DAILY_TIER_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { dateKey?: string; tier?: string };
+      if (parsed.dateKey === this.dateKey && parsed.tier) {
+        return parseTier(parsed.tier);
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveActiveDailyTier(tier: DifficultyTier): void {
+    if (!this.session) return;
+    try {
+      this.session.setItem(
+        ACTIVE_DAILY_TIER_KEY,
+        JSON.stringify({ dateKey: this.dateKey, tier })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  private dailyWipKey(tier: DifficultyTier = this.tier): string {
+    return `${DAILY_WIP_PREFIX}${this.dateKey}_${tier}`;
+  }
+
+  private loadDailyWipProgress(tier: DifficultyTier = this.tier): SavedYarpProgress | null {
+    if (!this.local) return null;
+    try {
+      const raw = this.local.getItem(this.dailyWipKey(tier));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<SavedYarpProgress>;
+      if (parsed.seed && Array.isArray(parsed.moveLog)) {
+        return {
+          seed: parsed.seed,
+          tier,
+          moveLog: parsed.moveLog,
+          selectedPuck: typeof parsed.selectedPuck === 'number' ? parsed.selectedPuck : 0,
+          resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private clearDailyWipProgress(tier: DifficultyTier = this.tier): void {
+    if (!this.local) return;
+    try {
+      this.local.removeItem(this.dailyWipKey(tier));
+    } catch {
+      // ignore
+    }
+  }
+
+  private persistCurrentProgress(): void {
+    if (this.mode === 'daily') {
+      if (!this.local || this.solved || this.dailyPendingStart || this.isDailyGated()) return;
+      try {
+        const payload: SavedYarpProgress = {
+          seed: this.board.seed,
+          tier: this.tier,
+          moveLog: this.moveLog.map((m) => ({ puck: m.puck, dir: m.dir })),
+          selectedPuck: this.selectedPuck,
+          resets: this.resets,
+        };
+        this.local.setItem(this.dailyWipKey(this.tier), JSON.stringify(payload));
+      } catch {
+        // ignore
+      }
+    } else {
+      this.saveFreeSession(this.board.seed, this.tier);
+    }
+  }
+
+  private replaySavedMoves(saved: SavedYarpProgress): void {
+    const pos: [number, number, number, number] = [...this.board.startPositions];
+    const log: YarpMove[] = [];
+    const undo: UndoSnapshot[] = [];
+    let sel = 0;
+
+    for (const step of saved.moveLog) {
+      if (step.puck < 0 || step.puck > 3 || step.dir < 0 || step.dir > 3) break;
+      const from = pos[step.puck];
+      const to = slidePuck(this.board.walls, pos, step.puck, step.dir);
+      if (to === from) break;
+      undo.push({
+        positions: [...pos],
+        moveLog: log.slice(),
+        selectedPuck: sel,
+      });
+      pos[step.puck] = to;
+      sel = step.puck;
+      log.push({ puck: step.puck, dir: step.dir, from, to });
+    }
+
+    this.positions = pos;
+    this.moveLog = log;
+    this.undoStack = undo;
+    this.selectedPuck = saved.selectedPuck >= 0 && saved.selectedPuck <= 3 ? saved.selectedPuck : sel;
+  }
+
+  private loadSavedFreeSession(): SavedYarpProgress | null {
     if (!this.session) return null;
     try {
       const raw = this.session.getItem(FREE_SESSION_KEY);
       if (!raw) return null;
-      const parsed = JSON.parse(raw) as { seed?: string; tier?: string };
-      if (parsed.seed) return { seed: parsed.seed, tier: parseTier(parsed.tier) };
+      const parsed = JSON.parse(raw) as Partial<SavedYarpProgress>;
+      if (parsed.seed) {
+        return {
+          seed: parsed.seed,
+          tier: parseTier(parsed.tier),
+          moveLog: Array.isArray(parsed.moveLog) ? parsed.moveLog : [],
+          selectedPuck: typeof parsed.selectedPuck === 'number' ? parsed.selectedPuck : 0,
+          resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+          startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : 0,
+        };
+      }
     } catch {
       // ignore malformed storage
     }
@@ -211,7 +346,15 @@ export class YarpController {
   private saveFreeSession(seed: string, t: DifficultyTier): void {
     if (!this.session) return;
     try {
-      this.session.setItem(FREE_SESSION_KEY, JSON.stringify({ seed, tier: t }));
+      const payload: SavedYarpProgress = {
+        seed,
+        tier: t,
+        moveLog: this.moveLog.map((m) => ({ puck: m.puck, dir: m.dir })),
+        selectedPuck: this.selectedPuck,
+        resets: this.resets,
+        startedAtMs: this.startMs,
+      };
+      this.session.setItem(FREE_SESSION_KEY, JSON.stringify(payload));
     } catch {
       // ignore
     }
@@ -258,6 +401,10 @@ export class YarpController {
             this.startMs = existingWip.startedAtMs;
             this.resets = existingWip.resets;
             this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+            const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.board.seed && saved.moveLog.length > 0) {
+              this.replaySavedMoves(saved);
+            }
           } else {
             // Require explicit click-to-start so the timer never ticks before the player is ready
             this.dailyPendingStart = true;
@@ -269,9 +416,20 @@ export class YarpController {
           // Waiting for async Firebase Auth resolution on a returning signed-in player
           this.lockedCompletion = null;
           this.solved = false;
-          this.dailyPendingStart = !this.store.getWip(this.dateKey, this.tier);
-          this.elapsedSec = 0;
-          this.resets = 0;
+          const existingWip = this.store.getWip(this.dateKey, this.tier);
+          this.dailyPendingStart = !existingWip;
+          if (existingWip) {
+            this.startMs = existingWip.startedAtMs;
+            this.resets = existingWip.resets;
+            this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+            const saved = this.loadDailyWipProgress(this.tier);
+            if (saved && saved.seed === this.board.seed && saved.moveLog.length > 0) {
+              this.replaySavedMoves(saved);
+            }
+          } else {
+            this.elapsedSec = 0;
+            this.resets = 0;
+          }
         }
       }
     } else {
@@ -281,6 +439,20 @@ export class YarpController {
       this.resets = 0;
       this.startMs = this.now();
       this.elapsedSec = 0;
+      const savedFree = this.loadSavedFreeSession();
+      if (
+        savedFree &&
+        savedFree.seed === this.board.seed &&
+        savedFree.tier === this.tier &&
+        savedFree.moveLog.length > 0
+      ) {
+        this.replaySavedMoves(savedFree);
+        this.resets = savedFree.resets;
+        if (savedFree.startedAtMs && savedFree.startedAtMs > 0) {
+          this.startMs = savedFree.startedAtMs;
+          this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+        }
+      }
       this.saveFreeSession(this.board.seed, this.tier);
     }
   }
@@ -340,6 +512,9 @@ export class YarpController {
   setTier(nextTier: DifficultyTier): boolean {
     if (nextTier === this.tier) return false;
     this.tier = nextTier;
+    if (this.mode === 'daily') {
+      this.saveActiveDailyTier(nextTier);
+    }
     const seedStr = this.mode === 'daily' ? getDailySeed(this.dateKey) : this.seedFactory();
     this.loadBoard(seedStr);
     return true;
@@ -353,6 +528,7 @@ export class YarpController {
   openDailyTier(targetTier?: DifficultyTier): void {
     this.mode = 'daily';
     this.tier = targetTier ?? this.pickInitialDailyTier();
+    this.saveActiveDailyTier(this.tier);
     this.loadBoard(getDailySeed(this.dateKey));
   }
 
@@ -410,6 +586,7 @@ export class YarpController {
           finalPositions: [...this.positions] as [number, number, number, number],
         };
         this.store.saveCompletion(record);
+        this.clearDailyWipProgress(this.tier);
         this.lockedCompletion = this.store.getCompletion(this.dateKey, this.tier) ?? record;
 
         if (!alreadyDone) {
@@ -435,6 +612,7 @@ export class YarpController {
       return { moved: true, solvedNow: true, isPerfect: sc.isPerfect, puck: puckIdx, newlyEarned };
     }
 
+    this.persistCurrentProgress();
     return { moved: true, solvedNow: false, isPerfect: false, puck: puckIdx, newlyEarned: [] };
   }
 
@@ -444,6 +622,7 @@ export class YarpController {
     this.positions = prev.positions;
     this.moveLog = prev.moveLog;
     this.selectedPuck = prev.selectedPuck;
+    this.persistCurrentProgress();
     return true;
   }
 
@@ -475,6 +654,7 @@ export class YarpController {
     this.selectedPuck = 0;
     this.moveLog = [];
     this.undoStack = [];
+    this.persistCurrentProgress();
     return true;
   }
 

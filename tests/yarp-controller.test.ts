@@ -329,4 +329,33 @@ describe('Y.A.R.P. Controller Regression Suite', () => {
     assert.equal(reloaded.tickElapsed(), 18);
     assert.equal(reloaded.slide(mv.puck, mv.dir).moved, true);
   });
+
+  it('preserves exact in-progress Daily puck positions, moves, undo stack, and tier across refresh', () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    const first = makeHarness({ local, session });
+    first.ctrl.openDailyTier('hard');
+    first.ctrl.signInPreview('apple', 'Helf');
+    first.ctrl.startDailyAttempt();
+
+    // Slide first 2 optimal moves mid-Daily
+    const m0 = first.ctrl.board.optimalMoves[0];
+    const m1 = first.ctrl.board.optimalMoves[1];
+    assert.equal(first.ctrl.slide(m0.puck, m0.dir).moved, true);
+    assert.equal(first.ctrl.slide(m1.puck, m1.dir).moved, true);
+    const midPositions = [...first.ctrl.positions];
+
+    // Refresh mid-Daily: restores Hard tier, exact puck positions, 2 moves, and Undo!
+    const reloaded = makeHarness({ local, session });
+    assert.equal(reloaded.ctrl.mode, 'daily');
+    assert.equal(reloaded.ctrl.tier, 'hard');
+    assert.equal(reloaded.ctrl.dailyPendingStart, false);
+    assert.equal(reloaded.ctrl.moveLog.length, 2);
+    assert.deepEqual(reloaded.ctrl.positions, midPositions);
+
+    reloaded.ctrl.signInPreview('apple', 'Helf');
+    assert.deepEqual(reloaded.ctrl.positions, midPositions);
+    assert.equal(reloaded.ctrl.undo(), true);
+    assert.equal(reloaded.ctrl.moveLog.length, 1);
+  });
 });

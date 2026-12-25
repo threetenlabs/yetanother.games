@@ -57,6 +57,14 @@ export interface YappControllerOptions {
 const FREE_SESSION_KEY = 'yapp_free_session_v1';
 const SIGNIN_HINT_KEY = 'ttl_signed_in_hint_v1';
 const DAILY_STARTED_KEY = 'yapp_daily_started_v1';
+const DAILY_WIP_KEY = 'yapp_daily_wip_v1';
+const ACTIVE_DAILY_TIER_KEY = 'yapp_active_daily_tier_v1';
+
+interface SavedDailyWip {
+  path: number[];
+  backtracks: number;
+  resets: number;
+}
 
 interface SavedFreeSession {
   tier: DifficultyTier;
@@ -125,7 +133,7 @@ export class YappController {
       hard: baseFree + 47,
     };
 
-    this.tier = options.initialTier ?? 'easy';
+    this.tier = options.initialTier ?? this.pickInitialDailyTier();
     const hasSignInHint = this.readSignInHint();
     const savedFree = this.loadFreeSession();
 
@@ -211,6 +219,107 @@ export class YappController {
       this.storage.setItem(DAILY_STARTED_KEY, JSON.stringify(map));
     } catch {
       // ignore
+    }
+  }
+
+  private readActiveDailyTier(): DifficultyTier | null {
+    if (!this.session) return null;
+    try {
+      const raw = this.session.getItem(ACTIVE_DAILY_TIER_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { dateKey?: string; tier?: string };
+      if (
+        parsed.dateKey === this.dateKey &&
+        (parsed.tier === 'easy' || parsed.tier === 'medium' || parsed.tier === 'hard')
+      ) {
+        return parsed.tier;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveActiveDailyTier(tier: DifficultyTier): void {
+    if (!this.session) return;
+    try {
+      this.session.setItem(
+        ACTIVE_DAILY_TIER_KEY,
+        JSON.stringify({ dateKey: this.dateKey, tier })
+      );
+    } catch {
+      // ignore
+    }
+  }
+
+  private pickInitialDailyTier(): DifficultyTier {
+    const day = this.dailyStore.getDayCompletions(this.dateKey);
+    const savedTier = this.readActiveDailyTier();
+    if (savedTier && !day[savedTier]) return savedTier;
+    for (const t of ['easy', 'medium', 'hard'] as DifficultyTier[]) {
+      if (!day[t] && this.readDailyStartMs(t) !== null) return t;
+    }
+    if (!day.easy) return 'easy';
+    if (!day.medium) return 'medium';
+    return 'hard';
+  }
+
+  private readDailyWip(tier: DifficultyTier = this.tier): SavedDailyWip | null {
+    if (!this.storage) return null;
+    try {
+      const raw = this.storage.getItem(DAILY_WIP_KEY);
+      if (!raw) return null;
+      const map = JSON.parse(raw) as Record<string, Partial<SavedDailyWip>>;
+      const entry = map[this.dailyStartKey(tier)];
+      if (entry && Array.isArray(entry.path)) {
+        return {
+          path: entry.path.filter((x): x is number => Number.isInteger(x)),
+          backtracks: typeof entry.backtracks === 'number' ? entry.backtracks : 0,
+          resets: typeof entry.resets === 'number' ? entry.resets : 0,
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private saveDailyWip(tier: DifficultyTier = this.tier): void {
+    if (!this.storage || this.mode !== 'daily' || this.solved || this.dailyPendingStart) return;
+    try {
+      const raw = this.storage.getItem(DAILY_WIP_KEY);
+      const map: Record<string, SavedDailyWip> = raw
+        ? (JSON.parse(raw) as Record<string, SavedDailyWip>)
+        : {};
+      map[this.dailyStartKey(tier)] = {
+        path: this.path.slice(),
+        backtracks: this.backtracks,
+        resets: this.resets,
+      };
+      this.storage.setItem(DAILY_WIP_KEY, JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  }
+
+  private clearDailyWip(tier: DifficultyTier = this.tier): void {
+    if (!this.storage) return;
+    try {
+      const raw = this.storage.getItem(DAILY_WIP_KEY);
+      if (!raw) return;
+      const map = JSON.parse(raw) as Record<string, SavedDailyWip>;
+      delete map[this.dailyStartKey(tier)];
+      this.storage.setItem(DAILY_WIP_KEY, JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  }
+
+  private persistActiveProgress(): void {
+    if (this.mode === 'daily') {
+      this.saveDailyWip(this.tier);
+    } else {
+      this.saveFreeSession();
     }
   }
 
@@ -307,10 +416,17 @@ export class YappController {
 
     if (this.mode === 'daily') {
       const startedMs = this.readDailyStartMs(this.tier);
-      if (startedMs !== null && this.signedInUser) {
+      const hasSession = Boolean(this.signedInUser || (!this.authResolved && this.readSignInHint()));
+      if (startedMs !== null && hasSession) {
         this.dailyPendingStart = false;
         this.startedAtMs = startedMs;
         this.elapsedSec = Math.max(0, Math.floor((this.now() - startedMs) / 1000));
+        const wip = this.readDailyWip(this.tier);
+        if (wip && wip.path.length > 0 && wip.path[0] === this.board.waypoints[0].cell) {
+          this.path = wip.path.slice();
+          this.backtracks = wip.backtracks;
+          this.resets = wip.resets;
+        }
       } else {
         this.dailyPendingStart = true;
         this.startedAtMs = 0;
@@ -349,6 +465,8 @@ export class YappController {
     this.dailyPendingStart = false;
     this.startedAtMs = startMs;
     this.elapsedSec = Math.max(0, Math.floor((this.now() - startMs) / 1000));
+    this.saveActiveDailyTier(this.tier);
+    this.saveDailyWip(this.tier);
     return true;
   }
 
@@ -388,12 +506,16 @@ export class YappController {
   openDailyTier(tier?: DifficultyTier): void {
     this.mode = 'daily';
     if (tier) this.tier = tier;
+    this.saveActiveDailyTier(this.tier);
     this.loadBoardState(false);
   }
 
   setTier(nextTier: DifficultyTier): boolean {
     if (nextTier === this.tier) return false;
     this.tier = nextTier;
+    if (this.mode === 'daily') {
+      this.saveActiveDailyTier(nextTier);
+    }
     this.loadBoardState(this.mode === 'free');
     return true;
   }
@@ -421,7 +543,7 @@ export class YappController {
     }
     this.path = [this.board.waypoints[0].cell];
     this.earlyFinishNotice = false;
-    this.saveFreeSession();
+    this.persistActiveProgress();
     return true;
   }
 
@@ -430,7 +552,7 @@ export class YappController {
     this.path.pop();
     this.backtracks += 1;
     this.earlyFinishNotice = false;
-    this.saveFreeSession();
+    this.persistActiveProgress();
     return true;
   }
 
@@ -473,7 +595,7 @@ export class YappController {
       this.path.pop();
       this.backtracks += 1;
       this.earlyFinishNotice = false;
-      this.saveFreeSession();
+      this.persistActiveProgress();
       return { changed: true, action: 'retract', wonNow: false, newlyEarned: [] };
     }
 
@@ -484,7 +606,7 @@ export class YappController {
         this.path = this.path.slice(0, existingIdx + 1);
         this.backtracks += 1;
         this.earlyFinishNotice = false;
-        this.saveFreeSession();
+        this.persistActiveProgress();
         return { changed: true, action: 'trim', wonNow: false, newlyEarned: [] };
       }
       return noop;
@@ -567,7 +689,7 @@ export class YappController {
     // Player reached final waypoint K early with unvisited squares left — show helpful nudge!
     if (isEndWp && this.path.length < this.board.totalCells) {
       this.earlyFinishNotice = true;
-      this.saveFreeSession();
+      this.persistActiveProgress();
       return {
         changed: true,
         action: 'early_finish',
@@ -578,7 +700,7 @@ export class YappController {
     }
 
     this.earlyFinishNotice = false;
-    this.saveFreeSession();
+    this.persistActiveProgress();
     return {
       changed: true,
       action: 'advance',
@@ -614,6 +736,7 @@ export class YappController {
         finalPath: this.path.slice(),
       };
       this.dailyStore.saveCompletion(comp);
+      this.clearDailyWip(this.tier);
       this.lockedCompletion = comp;
 
       const isTripleSweep = this.getSweepCount() === 3;
