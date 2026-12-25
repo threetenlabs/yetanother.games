@@ -1,0 +1,39 @@
+# Yet Another Games (yetanother.games)
+
+> Yet Another Games is a free daily browser puzzle and solitaire arcade created by Three Ten Labs (Ryan Sites and Michael Helfer). Every game resets at midnight Eastern Time with the same guaranteed-solvable daily boards for all players, server-verified global leaderboards, and unlimited Free Play with no download required.
+
+## Core Facts
+- **Website:** https://yetanother.games/
+- **Publisher:** Three Ten Labs (https://www.threetenlabs.com/)
+- **Cost:** Free to play in desktop and mobile web browsers (no downloads; Free Play requires no account; Official Daily leaderboards use free Sign in with Apple or Google).
+- **Daily Rollover:** Midnight Eastern Time (America/New_York).
+- **Shared Account:** One free account carries the player's handle, avatar, streaks, and achievements across all four games on yetanother.games and the Y.A.S.S. iOS/Android mobile apps.
+
+## Games
+
+### 1. Y.A.P.P. — Yet Another Path Puzzle
+- **URL:** https://yetanother.games/yapp/
+- **Genre:** Continuous path / Hamiltonian grid puzzle (similar to LinkedIn Zip and Numberlink).
+- **Goal:** Draw one unbroken horizontal/vertical line through numbered waypoints in order (1 → 2 → 3 → …) around barrier walls while visiting every single square on the grid.
+- **Daily Tiers:** Easy (5×5, 6 waypoints), Medium (6×6, 8 waypoints), Hard (7×7, 10 waypoints).
+- **Features:** Guaranteed solvable via Hamiltonian path generation, smooth drag-back erasing, non-spoiler hints, Yesterday's Solution replay, and unlimited Free Play.
+
+### 2. Y.A.D.S. — Yet Another Dragon Solitaire
+- **URL:** https://yetanother.games/yads/
+- **Genre:** Open-face tactical dragon solitaire card game (inspired by Shenzhen Solitaire and FreeCell).
+- **Goal:** Clear every tile from the table by building descending alternating-color runs (1–9 across three suits), using Free Cells for temporary storage, and sealing sets of 4 matching Dragons into a Free Cell.
+- **Daily Tiers:** Easy (1 Dragon, 2 suits), Medium (2 Dragons, 3 suits), Hard (3 Dragons, 3 suits).
+- **Features:** Every deal is solver-verified winnable before publishing, accessible 4-color suit differentiation, par move target, productive-move hints, and unlimited Free Play.
+
+### 3. Y.A.R.P. — Yet Another Ricochet Puzzle
+- **URL:** https://yetanother.games/yarp/
+- **Genre:** Sliding puck / ricochet logic puzzle (inspired by Ricochet Robots).
+- **Goal:** Slide the red star puck onto the red star target in the fewest moves. Pucks keep gliding until they hit a wall or another puck, so players park the blue, green, and amber pucks as bumpers.
+- **Daily Tiers:** Easy (3–5 optimal moves), Medium (6–7 optimal moves), Hard (8–11 optimal moves).
+- **Features:** Exact BFS-computed Optimal move target on every board, server-verified move replay, Yesterday's Optimal solution replay, and unlimited Free Play.
+
+### 4. Y.A.S.S. — Yet Another Spider Solitaire
+- **URL:** https://yetanother.games/play/
+- **Mobile Info & Guides:** https://www.threetenlabs.com/yass/
+- **Genre:** Classic Spider Solitaire (1, 2, and 4 suits).
+- **Features:** Guaranteed-winnable Deal of the Day at 1, 2, and 4 suits, slide-back unlimited undo, non-strategic left-to-right hints, 4-color accessible deck option, and cross-platform leaderboards shared with iOS and Android apps.

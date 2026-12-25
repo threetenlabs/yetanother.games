@@ -2873,3 +2873,159 @@ a.card:hover {
     border-radius: 10px;
   }
 }
+
+/* =====================================================================
+   BELOW-THE-FOLD SSR SEO CONTENT (Rules, Tips, FAQ & Cross-Game Links)
+   ===================================================================== */
+.ya-seo-section {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  padding: 48px 0 56px;
+}
+
+.ya-seo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 32px 44px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .ya-seo-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+.ya-seo-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.ya-seo-section h2 {
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+
+.ya-seo-section h3 {
+  font-size: 1.02rem;
+  margin: 20px 0 8px;
+}
+
+.ya-seo-section p,
+.ya-seo-section li {
+  color: var(--body);
+  font-size: 0.94rem;
+  line-height: 1.62;
+}
+
+.ya-seo-section ul {
+  padding-left: 18px;
+  margin: 8px 0 0;
+}
+
+.ya-seo-section li {
+  margin-bottom: 6px;
+}
+
+.ya-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ya-faq-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 12px 15px;
+}
+
+.ya-faq-item summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--ink);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ya-faq-item summary::after {
+  content: '+';
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ya-faq-item[open] summary::after {
+  content: '−';
+}
+
+.ya-faq-item p {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+}
+
+.ya-more-games {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.ya-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (max-width: 720px) {
+  .ya-more-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ya-more-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 0.14s var(--ease), transform 0.14s var(--ease);
+}
+
+.ya-more-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.ya-more-card img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex: none;
+}
+
+.ya-more-card strong {
+  display: block;
+  font-size: 0.94rem;
+}
+
+.ya-more-card span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

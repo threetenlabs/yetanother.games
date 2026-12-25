@@ -8,6 +8,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       filter: (page) => !page.endsWith('/404/'),
+      customPages: ['https://yetanother.games/play/'],
     }),
   ],
 });

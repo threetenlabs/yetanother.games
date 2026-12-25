@@ -1,0 +1,100 @@
+---
+interface FaqItem {
+  q: string;
+  a: string;
+}
+
+interface Props {
+  currentId: 'yarp' | 'yads' | 'yapp';
+  kicker: string;
+  heading: string;
+  summary: string;
+  rules: string[];
+  tips: string[];
+  faqs: FaqItem[];
+}
+
+const { currentId, kicker, heading, summary, rules, tips, faqs } = Astro.props;
+
+const ALL_GAMES = [
+  {
+    id: 'yapp',
+    name: 'Y.A.P.P.',
+    desc: 'Daily continuous path & grid puzzle',
+    href: '/yapp/',
+    icon: '/img/yapp/icon.svg',
+  },
+  {
+    id: 'yads',
+    name: 'Y.A.D.S.',
+    desc: 'Guaranteed-winnable dragon solitaire',
+    href: '/yads/',
+    icon: '/img/yads/icon.svg',
+  },
+  {
+    id: 'yarp',
+    name: 'Y.A.R.P.',
+    desc: 'Ricochet sliding puzzle with exact Optimal',
+    href: '/yarp/',
+    icon: '/img/yarp/icon.svg',
+  },
+  {
+    id: 'yass',
+    name: 'Y.A.S.S.',
+    desc: '1, 2 & 4-suit Spider Solitaire',
+    href: '/play/',
+    icon: '/img/yass/icon-256.webp',
+  },
+] as const;
+
+const others = ALL_GAMES.filter((g) => g.id !== currentId);
+---
+<section class="ya-seo-section" aria-labelledby="about-game-heading">
+  <div class="wrap">
+    <div class="ya-seo-grid">
+      <div>
+        <div class="ya-seo-kicker">{kicker}</div>
+        <h2 id="about-game-heading">{heading}</h2>
+        <p>{summary}</p>
+
+        <h3>Rules at a glance</h3>
+        <ul>
+          {rules.map((r) => <li>{r}</li>)}
+        </ul>
+
+        <h3>Tips for higher Daily scores</h3>
+        <ul>
+          {tips.map((t) => <li>{t}</li>)}
+        </ul>
+      </div>
+
+      <div>
+        <div class="ya-seo-kicker">Frequently Asked Questions</div>
+        <h2>Quick Answers</h2>
+        <div class="ya-faq-list">
+          {faqs.map((item, idx) => (
+            <details class="ya-faq-item" open={idx === 0}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="ya-more-games">
+      <div class="ya-seo-kicker">More on Yet Another Games</div>
+      <div class="ya-more-grid">
+        {others.map((g) => (
+          <a class="ya-more-card" href={g.href}>
+            <img src={g.icon} alt={`${g.name} icon`} width="40" height="40" loading="lazy" />
+            <div>
+              <strong>{g.name}</strong>
+              <span>{g.desc}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

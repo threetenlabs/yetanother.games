@@ -1,11 +1,112 @@
 ---
 import Base from '../layouts/Base.astro';
 import CatalogCard from '../components/CatalogCard.astro';
+
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Yet Another Games — Free Daily Puzzle & Solitaire Games Online',
+    url: 'https://yetanother.games/',
+    description:
+      'Play four free daily browser puzzles from Three Ten Labs: Y.A.P.P. (continuous path puzzle), Y.A.D.S. (dragon solitaire), Y.A.R.P. (ricochet sliding puzzle), and Y.A.S.S. (spider solitaire).',
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.P.P. — Yet Another Path Puzzle',
+            url: 'https://yetanother.games/yapp/',
+            genre: ['Puzzle', 'Logic', 'Hamiltonian Path'],
+            isAccessibleForFree: true,
+          },
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.D.S. — Yet Another Dragon Solitaire',
+            url: 'https://yetanother.games/yads/',
+            genre: ['Card Game', 'Solitaire', 'Puzzle'],
+            isAccessibleForFree: true,
+          },
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.R.P. — Yet Another Ricochet Puzzle',
+            url: 'https://yetanother.games/yarp/',
+            genre: ['Puzzle', 'Strategy', 'Sliding Puzzle'],
+            isAccessibleForFree: true,
+          },
+        },
+        {
+          '@type': 'ListItem',
+          position: 4,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.S.S. — Yet Another Spider Solitaire',
+            url: 'https://yetanother.games/play/',
+            genre: ['Card Game', 'Spider Solitaire'],
+            isAccessibleForFree: true,
+          },
+        },
+      ],
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'Are the games on yetanother.games free to play?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. All four games—Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S.—are free to play directly in any desktop or mobile web browser with no download required.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Do I need an account to play?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'No account is needed for unlimited Free Play. Free Sign in with Apple or Google unlocks the ranked Official Daily boards, shared global leaderboards, streaks, and cross-game achievements.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'When do new daily puzzles unlock?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'New daily puzzles unlock simultaneously for all players at midnight Eastern Time (America/New_York). Every daily board is deterministically seeded and solver-verified winnable.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Does my account carry across all four games?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Signing in once on yetanother.games automatically keeps you signed in across Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S. (and syncs your handle and avatar with the Y.A.S.S. iOS and Android apps).',
+        },
+      },
+    ],
+  },
+];
 ---
 <Base
-  title="Yet Another Games — Daily Logic & Card Puzzles"
-  description="Four handcrafted daily puzzle and card games by Three Ten Labs. Play Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S. free in your browser with shared daily leaderboards and streaks."
+  title="Yet Another Games — Free Daily Puzzle & Solitaire Games Online"
+  description="Play four free daily logic and solitaire games in your browser: Path Puzzle (Y.A.P.P.), Dragon Solitaire (Y.A.D.S.), Ricochet Puzzle (Y.A.R.P.), and Spider Solitaire (Y.A.S.S.). New winnable boards at midnight ET."
   canonical="/"
+  ogImage="/img/brand/og-home.png"
+  ogImageAlt="Yet Another Games — Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S. free daily browser puzzles"
+  jsonLd={homeJsonLd}
 >
   <section class="studio-hero lab-grid">
     <div class="wrap">
@@ -93,6 +194,76 @@ import CatalogCard from '../components/CatalogCard.astro';
           footLabel="Guides & FAQ →"
           footHref="https://www.threetenlabs.com/yass/"
         />
+      </div>
+    </div>
+  </section>
+
+  <section class="ya-seo-section" aria-labelledby="arcade-overview-heading">
+    <div class="wrap">
+      <div class="ya-seo-grid">
+        <div>
+          <div class="ya-seo-kicker">About Yet Another Games</div>
+          <h2 id="arcade-overview-heading">Four daily logic &amp; solitaire puzzles, one shared arcade</h2>
+          <p>
+            Yet Another Games (<a href="https://yetanother.games/">yetanother.games</a>) is a free browser-first daily puzzle collection by <a href="https://www.threetenlabs.com/">Three Ten Labs</a>. Every day at midnight Eastern Time, all players receive the exact same guaranteed-solvable daily boards across four games—no downloads, no paywalls, and one shared leaderboard handle across every title.
+          </p>
+          <div class="prose" style="margin-top:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Game</th>
+                  <th>Style</th>
+                  <th>Daily Format</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="/yapp/"><strong>Y.A.P.P.</strong></a></td>
+                  <td>Continuous Hamiltonian path puzzle (like Zip)</td>
+                  <td>5×5, 6×6 &amp; 7×7 grids</td>
+                </tr>
+                <tr>
+                  <td><a href="/yads/"><strong>Y.A.D.S.</strong></a></td>
+                  <td>Open-face dragon solitaire (like Shenzhen Solitaire)</td>
+                  <td>Easy, Medium &amp; Hard winnable deals</td>
+                </tr>
+                <tr>
+                  <td><a href="/yarp/"><strong>Y.A.R.P.</strong></a></td>
+                  <td>Sliding puck logic puzzle (like Ricochet Robots)</td>
+                  <td>Exact BFS Optimal par (3–11 moves)</td>
+                </tr>
+                <tr>
+                  <td><a href="/play/"><strong>Y.A.S.S.</strong></a></td>
+                  <td>Classic Spider Solitaire</td>
+                  <td>1, 2 &amp; 4-suit Deal of the Day</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="ya-seo-kicker">Quick Answers</div>
+          <h2>Frequently Asked Questions</h2>
+          <div class="ya-faq-list">
+            <details class="ya-faq-item" open>
+              <summary>Are the games on yetanother.games free to play?</summary>
+              <p>Yes. All four games—Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S.—are free to play directly in any desktop or mobile web browser with no download required.</p>
+            </details>
+            <details class="ya-faq-item">
+              <summary>Do I need an account to play?</summary>
+              <p>No account is needed for unlimited Free Play. Free Sign in with Apple or Google unlocks the ranked Official Daily boards, shared global leaderboards, streaks, and cross-game achievements.</p>
+            </details>
+            <details class="ya-faq-item">
+              <summary>When do new daily puzzles unlock?</summary>
+              <p>New daily puzzles unlock simultaneously for all players at midnight Eastern Time (America/New_York). Every daily board is deterministically seeded and solver-verified winnable.</p>
+            </details>
+            <details class="ya-faq-item">
+              <summary>Does my account carry across all four games?</summary>
+              <p>Yes. Signing in once on yetanother.games automatically keeps you signed in across Y.A.P.P., Y.A.D.S., Y.A.R.P., and Y.A.S.S. (and syncs your handle and avatar with the Y.A.S.S. iOS and Android apps).</p>
+            </details>
+          </div>
+        </div>
       </div>
     </div>
   </section>
