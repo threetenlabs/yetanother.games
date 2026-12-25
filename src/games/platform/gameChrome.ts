@@ -21,7 +21,7 @@ const CATALOG_GAMES: readonly SwitcherGame[] = [
     num: '01',
     name: 'Y.A.S.S.',
     tagline: 'Spider Solitaire',
-    href: 'https://www.threetenlabs.com/play/',
+    href: '/play/',
     icon: '/img/yass/icon-256.webp',
   },
   {
