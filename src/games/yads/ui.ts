@@ -36,6 +36,7 @@ import {
   PLAY_ICON_SVG,
   renderGameSwitcherMenu,
   renderHowToPlayLabel,
+  renderSignedInAccountStrip,
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
@@ -1033,9 +1034,11 @@ export function mountYadsApp(root: HTMLElement): void {
             }
             <div>
               <div class="yads-profile-preview-name">${escapeHtml(profileDraftName || activeProfile.name)}</div>
-              <div class="yads-profile-hint">Shared across Y.A.S.S., Y.A.R.P., and Y.A.D.S. leaderboards.</div>
+              <div class="yads-profile-hint">Shared across Yet Another Games leaderboards.</div>
             </div>
           </div>
+
+          ${renderSignedInAccountStrip(activeProfile.provider, activeProfile.email)}
 
           <label class="yads-field-label" for="inputProfileName">Leaderboard Handle</label>
           <div class="yads-name-row">

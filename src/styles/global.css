@@ -3359,3 +3359,42 @@ a.card:hover {
 .yp-result-actions .yp-btn {
   flex: 1 1 120px;
 }
+
+/* Edit Profile Modal: Signed-in Provider & Account Strip */
+.ttl-account-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  margin: -4px 0 14px;
+  border-radius: 11px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.ttl-account-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-weight: 700;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  flex: none;
+}
+
+.ttl-account-email {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

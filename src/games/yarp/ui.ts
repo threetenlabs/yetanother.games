@@ -36,6 +36,7 @@ import {
   PLAY_ICON_SVG,
   renderGameSwitcherMenu,
   renderHowToPlayLabel,
+  renderSignedInAccountStrip,
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
@@ -350,9 +351,11 @@ export function mountYarpApp(root: HTMLElement): void {
             }
             <div>
               <div class="yarp-profile-preview-name">${escapeHtml(profileDraftName || activeProfile.name)}</div>
-              <div class="yarp-profile-hint">Shared across Y.A.S.S. and all Three Ten Labs leaderboards.</div>
+              <div class="yarp-profile-hint">Shared across Yet Another Games leaderboards.</div>
             </div>
           </div>
+
+          ${renderSignedInAccountStrip(activeProfile.provider, activeProfile.email)}
 
           <label class="yarp-field-label" for="inputProfileName">Leaderboard Handle</label>
           <div class="yarp-name-row">

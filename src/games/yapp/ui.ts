@@ -36,6 +36,7 @@ import {
   PLAY_ICON_SVG,
   renderGameSwitcherMenu,
   renderHowToPlayLabel,
+  renderSignedInAccountStrip,
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
@@ -773,6 +774,7 @@ export function mountYapp(root: HTMLElement): void {
             </div>
             <button type="button" class="yp-pill" id="btnCloseProfile" aria-label="Close profile">✕</button>
           </div>
+          ${renderSignedInAccountStrip(activeProfile.provider, activeProfile.email)}
           <label style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:6px;" for="yappHandleInput">Leaderboard Name</label>
           <input id="yappHandleInput" type="text" maxlength="25" value="${escapeHtml(profileDraftName)}" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);font-size:0.95rem;margin-bottom:4px;" />
           <div style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;">Shared across Y.A.S.S., Y.A.R.P., Y.A.D.S., and Y.A.P.P. leaderboards.</div>

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { renderSignedInAccountStrip } from '../src/games/platform/gameChrome.ts';
 import {
   avatarUrlForUid,
   buildNewYassProfileDoc,
@@ -99,4 +100,17 @@ test('buildProfileUpdatePatch only flips generated flag for the field actually c
 
 test('escapeHtml neutralizes special characters in handles', () => {
   assert.equal(escapeHtml('<img src="x" onerror=\'1\'>&'), '&lt;img src=&quot;x&quot; onerror=&#39;1&#39;&gt;&amp;');
+});
+
+test('renderSignedInAccountStrip displays provider badge and escaped email cleanly', () => {
+  const googleHtml = renderSignedInAccountStrip('google', 'player@example.com');
+  assert.ok(googleHtml.includes('Google'));
+  assert.ok(googleHtml.includes('player@example.com'));
+
+  const appleHidden = renderSignedInAccountStrip('apple', '');
+  assert.ok(appleHidden.includes('Apple'));
+  assert.ok(appleHidden.includes('Signed in with Apple'));
+
+  const escaped = renderSignedInAccountStrip('other', 'a<b@example.com');
+  assert.ok(escaped.includes('a&lt;b@example.com'));
 });
