@@ -106,7 +106,7 @@ const PROD_CONFIG: FirebaseOptions = {
   appId: '1:209262180728:web:50f05d0b854a31e072708d',
   messagingSenderId: '209262180728',
   projectId: 'yass-solitaire-prod',
-  authDomain: 'yass-solitaire-prod.firebaseapp.com',
+  authDomain: 'auth.yetanother.games',
   storageBucket: 'yass-solitaire-prod.firebasestorage.app',
   measurementId: 'G-DSVKHVZMT8',
 };
