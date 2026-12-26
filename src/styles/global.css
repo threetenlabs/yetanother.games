@@ -3500,25 +3500,34 @@ html[data-theme='dark'] .ttl-hdr-signout:hover {
 }
 
 /* Inverted high-contrast primary buttons & active tabs in dark mode */
+html[data-theme='dark'] .skip,
+html[data-theme='dark'] .nav-cta,
 html[data-theme='dark'] .btn-dark,
 html[data-theme='dark'] .ttl-hdr-signin,
 html[data-theme='dark'] .ttl-confirm-btn.primary,
 html[data-theme='dark'] .ttl-share-btn.primary,
 html[data-theme='dark'] .ttl-pause-resume-btn,
 html[data-theme='dark'] .ttl-share-tab.active,
-html[data-theme='dark'] .tut-btn.primary {
+html[data-theme='dark'] .ttl-tut-btn.primary {
   background: #f1f5f9;
   border-color: #f1f5f9;
   color: #0c1018;
 }
 
+html[data-theme='dark'] .nav-cta:hover,
 html[data-theme='dark'] .btn-dark:hover,
 html[data-theme='dark'] .ttl-hdr-signin:hover,
 html[data-theme='dark'] .ttl-confirm-btn.primary:hover,
 html[data-theme='dark'] .ttl-share-btn.primary:hover,
-html[data-theme='dark'] .ttl-pause-resume-btn:hover {
+html[data-theme='dark'] .ttl-pause-resume-btn:hover,
+html[data-theme='dark'] .ttl-tut-btn.primary:hover {
   background: #ffffff;
   color: #0c1018;
+}
+
+html[data-theme='dark'] .site-footer {
+  background: #070a10;
+  border-top: 1px solid var(--line);
 }
 
 html[data-theme='dark'] .ttl-sw-item.current {

@@ -853,8 +853,8 @@
 
 /* Victory / Result Banner */
 .yarp-result-card {
-  background: var(--ink);
-  border: 1.5px solid var(--ink);
+  background: #0d1829;
+  border: 1.5px solid #1e3352;
   color: #f4f4f0;
 }
 
