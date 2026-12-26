@@ -1613,3 +1613,10 @@ html[data-theme='dark'] .yarp-avatar-choice.active {
    is the same width all game and never wraps mid-game, which made the board jump. */
 .yarp-metric-val.is-count { min-width: 2ch; }
 .yarp-metric-val.is-clock { min-width: 5ch; }
+
+/* Narrow layouts (small phone or larger Safari text): two rows of stats, and the
+   badge tokens wrap, instead of forcing the page wider than the screen. */
+@media (max-width: 360px) {
+  .yarp-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .yarp-token-strip { flex-wrap: wrap; justify-content: flex-start; }
+}

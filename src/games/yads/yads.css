@@ -1339,3 +1339,10 @@ html[data-theme='dark'] .yads-auth-apple {
 .yads-toast-kicker { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #8c651c; }
 .yads-toast-title { font-weight: 700; font-size: 0.9rem; }
 .yads-toast-sub { font-size: 0.78rem; color: #4b5563; font-style: italic; }
+
+/* Narrow layouts (small phone or larger Safari text): two rows of stats, and the
+   badge tokens wrap, instead of forcing the page wider than the screen. */
+@media (max-width: 360px) {
+  .yads-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .yads-token-strip { flex-wrap: wrap; justify-content: flex-start; }
+}

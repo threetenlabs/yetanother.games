@@ -79,14 +79,14 @@ export function renderHeaderAuth(params: {
     bindAccountMenuDismiss();
     const avatar = params.user.photoUrl
       ? `<img class="ttl-hdr-avatar" src="${params.user.photoUrl}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`
-      : '';
+      : `<span class="ttl-hdr-initial" aria-hidden="true">${escapeHtml(Array.from(params.user.name.trim())[0]?.toUpperCase() ?? '?')}</span>`;
     const badge = params.user.nameIsGenerated
       ? `<span class="ttl-hdr-edit-pill">${escapeHtml(t('edit'))}</span>`
       : '';
     const statsHref = localizedPath(getCurrentLocale(), '/stats/');
     slot.innerHTML = `
       <span class="ttl-hdr-pill">
-        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" aria-haspopup="menu" aria-expanded="${accountMenuOpen ? 'true' : 'false'}">
+        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" aria-label="${escapeHtml(params.user.name)}" aria-haspopup="menu" aria-expanded="${accountMenuOpen ? 'true' : 'false'}">
           ${avatar}
           <span class="ttl-hdr-name">${escapeHtml(params.user.name)}</span>
           ${badge}

@@ -1106,7 +1106,9 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
 }
 
 .ttl-ms-tier {
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 4px;
@@ -1305,7 +1307,7 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
     display: none;
   }
   .site-nav a {
-    padding: 5px 8px;
+    padding: 5px;
     font-size: 0.84rem;
     white-space: nowrap;
     flex: none;
@@ -3539,4 +3541,57 @@ html[data-theme='dark'] .ya-compare-table th {
 html[data-theme='dark'] .ttl-lang-select option {
   background: #161d2b;
   color: #f1f5f9;
+}
+
+/* Very narrow layouts: a small phone, or any phone with Safari's text made larger
+   (which shrinks the page's width). Keep every header control on screen. */
+@media (max-width: 360px) {
+  .ttl-hdr-name {
+    display: none;
+  }
+
+  .ttl-game-tools .ttl-guide-short {
+    display: none;
+  }
+
+  .ttl-ms-tier {
+    font-size: 0.72rem;
+    padding: 6px 4px;
+  }
+
+  .ttl-ms-top {
+    flex-wrap: wrap;
+  }
+
+  /* Wrap rather than scroll here: a sideways-scrolling row hid whichever games
+     didn't fit (all but two at Safari's larger text sizes). */
+  .site-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Safari at its largest text sizes: keep the site logo, drop the wordmark text. */
+@media (max-width: 300px) {
+  .ya-wordmark-text {
+    display: none;
+  }
+}
+
+.ttl-hdr-initial {
+  display: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  place-items: center;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (max-width: 360px) {
+  .ttl-hdr-initial {
+    display: grid;
+  }
 }

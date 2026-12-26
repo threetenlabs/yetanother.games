@@ -1259,7 +1259,7 @@ export function mountYadsApp(root: HTMLElement): void {
           <p class="yads-subtitle">Yet Another Dragon Solitaire · Clear every tile: stack descending different colors, seal sets of 4 matching Dragons, and clear 1–9.</p>
         </div>
         <div class="yads-head-tools ttl-game-tools">
-          <button class="yd-btn" id="btnOpenTutorial">${renderHowToPlayLabel()}</button>
+          <button class="yd-btn" id="btnOpenTutorial" aria-label="${escapeHtml(t('how_to_play'))}">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
               ? `<button class="yd-btn" id="btnNewFree">${renderNewBoardLabel('New', 'Deal')}</button>`

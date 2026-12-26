@@ -1085,7 +1085,7 @@ export function mountYapp(root: HTMLElement): void {
         </div>
 
         <div class="yapp-header-actions ttl-game-tools">
-          <button type="button" class="yp-pill" id="btnOpenTutorial" title="Animated How to Play guide">${renderHowToPlayLabel()}</button>
+          <button type="button" class="yp-pill" id="btnOpenTutorial" aria-label="${escapeHtml(t('how_to_play'))}" title="Animated How to Play guide">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
               ? `<button type="button" class="yp-pill" id="btnNewFreeHead">${renderNewBoardLabel('New', 'Board')}</button>`

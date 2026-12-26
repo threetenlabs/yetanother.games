@@ -789,7 +789,7 @@ export function mountYarpApp(root: HTMLElement): void {
           <p class="yarp-subtitle">Goal: land the red ★ puck on the red ★ target. Pucks slide until they hit a wall or another puck—park the other pucks as bumpers.</p>
         </div>
         <div class="yarp-head-tools ttl-game-tools">
-          <button class="y-btn" id="btnOpenTutorial">${renderHowToPlayLabel()}</button>
+          <button class="y-btn" id="btnOpenTutorial" aria-label="${escapeHtml(t('how_to_play'))}">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
               ? `<button class="y-btn" id="btnNewFree">${renderNewBoardLabel('New', 'Board')}</button>`
