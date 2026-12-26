@@ -2761,6 +2761,12 @@ a.card:hover {
   transition: opacity 0.14s var(--ease), background 0.14s var(--ease), transform 0.14s var(--ease);
 }
 
+.ttl-pause-slot {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+}
+
 .ttl-pause-mini-btn:hover {
   opacity: 1;
   background: rgba(148, 163, 184, 0.28);

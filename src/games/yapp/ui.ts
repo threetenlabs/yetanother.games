@@ -1132,7 +1132,7 @@ export function mountYapp(root: HTMLElement): void {
                   ${
                     ctrl.canPause()
                       ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
-                      : ''
+                      : `<span class="ttl-pause-slot" aria-hidden="true"></span>`
                   }
                 </span>
               </div>

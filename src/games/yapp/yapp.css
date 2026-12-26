@@ -1084,3 +1084,11 @@ html[data-theme='dark'] .yapp-avatar-choice.active {
 .yapp-page[data-stage-locked] .yapp-stage {
   touch-action: none;
 }
+
+/* The numbers reserve their widest likely value ("49/49", "10:00") and the clock keeps
+   the pause button's slot before it appears, so the row of metrics and buttons is the
+   same width all game. Without this, 9/25 -> 10/25 pushed the buttons onto a second
+   line and the board jumped down (and back up on a trim). */
+#yappCellsVal { min-width: 5ch; }
+#yappTrimsVal { min-width: 2ch; }
+#yappClock { min-width: 5ch; }

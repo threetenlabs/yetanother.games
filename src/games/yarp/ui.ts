@@ -843,20 +843,20 @@ export function mountYarpApp(root: HTMLElement): void {
             <div class="yarp-metrics">
               <div class="yarp-metric">
                 <span class="yarp-metric-label">${escapeHtml(t('moves'))}</span>
-                <span class="yarp-metric-val">${shownMoves}</span>
+                <span class="yarp-metric-val is-count">${shownMoves}</span>
               </div>
               <div class="yarp-metric">
                 <span class="yarp-metric-label">${escapeHtml(t('optimal'))}</span>
-                <span class="yarp-metric-val accent">${optLen}</span>
+                <span class="yarp-metric-val accent is-count">${optLen}</span>
               </div>
               <div class="yarp-metric">
                 <span class="yarp-metric-label">${escapeHtml(t('time'))}</span>
                 <span class="ttl-time-row">
-                  <span class="yarp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
+                  <span class="yarp-metric-val is-clock ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
                   ${
                     ctrl.canPause()
                       ? `<button type="button" class="ttl-pause-mini-btn light" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
-                      : ''
+                      : `<span class="ttl-pause-slot" aria-hidden="true"></span>`
                   }
                 </span>
               </div>

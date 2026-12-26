@@ -35,3 +35,25 @@ describe('game card scroll lock', () => {
     });
   }
 });
+
+describe('game card metrics keep a fixed width', () => {
+  // 9/25 -> 10/25 used to wrap the Hint/Step/Clear row onto a second line mid-game,
+  // which made the board jump down and back up (seen on Mike's iPhone, 2026-12-26).
+  it('yapp reserves room for its widest numbers and the pause button', () => {
+    const css = readFileSync(new URL('../src/games/yapp/yapp.css', import.meta.url), 'utf8');
+    assert.match(css, /#yappCellsVal \{ min-width: 5ch; \}/);
+    assert.match(css, /#yappTrimsVal \{ min-width: 2ch; \}/);
+    assert.match(css, /#yappClock \{ min-width: 5ch; \}/);
+    const ui = readFileSync(new URL('../src/games/yapp/ui.ts', import.meta.url), 'utf8');
+    assert.match(ui, /ttl-pause-slot/);
+  });
+
+  it('yarp reserves room for its widest numbers and the pause button', () => {
+    const css = readFileSync(new URL('../src/games/yarp/yarp.css', import.meta.url), 'utf8');
+    assert.match(css, /\.yarp-metric-val\.is-count \{ min-width: 2ch; \}/);
+    assert.match(css, /\.yarp-metric-val\.is-clock \{ min-width: 5ch; \}/);
+    const ui = readFileSync(new URL('../src/games/yarp/ui.ts', import.meta.url), 'utf8');
+    assert.match(ui, /yarp-metric-val is-count">\$\{shownMoves\}/);
+    assert.match(ui, /ttl-pause-slot/);
+  });
+});
