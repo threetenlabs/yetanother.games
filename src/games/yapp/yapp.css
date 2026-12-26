@@ -8,17 +8,20 @@
 
 .yapp-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 18px;
 }
 
+/* Same shape as Y.A.R.P. and Y.A.D.S.: name over the one-line pitch, tools on the right. */
 .yapp-brand {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
 }
 
 .yapp-brand-icon {
@@ -37,6 +40,7 @@
 }
 
 .yapp-brand p {
+  max-width: 60ch;
   margin: 4px 0 0;
   font-size: 0.9rem;
   color: var(--muted);
@@ -582,10 +586,20 @@
 
 .yp-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 12px;
+}
+
+.yp-card-head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .yp-card-head h2 {

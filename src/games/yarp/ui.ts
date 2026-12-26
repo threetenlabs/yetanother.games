@@ -31,17 +31,16 @@ import {
 } from '../platform/firebase.ts';
 import { watchFocusPause } from '../platform/focusPause.ts';
 import {
-  CHEVRON_DOWN_SVG,
   formatLeaderboardBadge,
   PAUSE_ICON_SVG,
   PLAY_ICON_SVG,
-  renderGameSwitcherMenu,
   renderHowToPlayLabel,
   renderSignedInAccountStrip,
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
   renderDailyTabLabel,
+  renderNewBoardLabel,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
@@ -293,7 +292,6 @@ export function mountYarpApp(root: HTMLElement): void {
   let cabinetOpen = false;
   let tutorialOpen = false;
   let tutorialStep = 0;
-  let switcherOpen = false;
   let pendingSwitch: SwitchConfirmState | null = null;
 
   function requestSwitchIfInProgress(destLabel: string, actionLabel: string, onConfirm: () => void) {
@@ -779,25 +777,22 @@ export function mountYarpApp(root: HTMLElement): void {
     const sweepCount = showPersonalDaily ? Object.values(dayComp).filter(Boolean).length : 0;
 
     root.innerHTML = `
-      <div class="yarp-head">
+      <div class="yarp-head ttl-game-head">
         <div class="yarp-head-title">
-          <div class="ttl-switcher-wrap">
-            <button type="button" class="ttl-switcher-trigger" id="btnGameSwitcher" aria-haspopup="menu" aria-expanded="${switcherOpen ? 'true' : 'false'}" title="Switch Three Ten Labs game">
+          <div class="ttl-game-title">
               <img class="yarp-head-icon" src="/img/yarp/icon.svg" alt="Y.A.R.P. icon" width="46" height="46" />
               <div>
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>02 / Daily Puzzle</span>
-                <div class="ttl-switcher-title-row"><h1>Y.A.R.P.</h1>${CHEVRON_DOWN_SVG}</div>
+                <h1>Y.A.R.P.</h1>
               </div>
-            </button>
-            ${renderGameSwitcherMenu('yarp', switcherOpen)}
-          </div>
+            </div>
           <p class="yarp-subtitle">Goal: land the red ★ puck on the red ★ target. Pucks slide until they hit a wall or another puck—park the other pucks as bumpers.</p>
         </div>
-        <div class="yarp-head-tools">
-          <button class="y-btn" id="btnOpenTutorial">${renderHowToPlayLabel()}</button>
+        <div class="yarp-head-tools ttl-game-tools">
+          <button class="y-btn" id="btnOpenTutorial" aria-label="${escapeHtml(t('how_to_play'))}">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
-              ? `<button class="y-btn" id="btnNewFree">New Board</button>`
+              ? `<button class="y-btn" id="btnNewFree">${renderNewBoardLabel('New', 'Board')}</button>`
               : ''
           }
           <button class="y-btn" id="btnMute" aria-label="${puzzleAudio.isMuted() ? 'Unmute sound' : 'Mute sound'}" title="${puzzleAudio.isMuted() ? 'Sound off' : 'Sound on'}">${renderSoundIconSvg(puzzleAudio.isMuted())}</button>
@@ -1277,22 +1272,6 @@ export function mountYarpApp(root: HTMLElement): void {
       }
     });
 
-    root.querySelector('#btnGameSwitcher')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      switcherOpen = !switcherOpen;
-      render();
-    });
-
-    root.querySelectorAll<HTMLAnchorElement>('.ttl-switcher-menu a').forEach((link) => {
-      link.addEventListener('click', () => {
-        trackGameEvent('game_switched', {
-          from_game: 'yarp',
-          to_game: link.getAttribute('href') || 'unknown',
-          source: 'switcher',
-        });
-      });
-    });
-
     root.querySelector('#btnMute')?.addEventListener('click', () => {
       puzzleAudio.toggleMute();
       render();
@@ -1726,12 +1705,6 @@ export function mountYarpApp(root: HTMLElement): void {
     });
   }
 
-  window.addEventListener('click', (e) => {
-    if (switcherOpen && !(e.target as HTMLElement)?.closest('.ttl-switcher-wrap')) {
-      switcherOpen = false;
-      render();
-    }
-  });
 
   window.addEventListener('pointerup', (e) => {
     if (swipePuck === null) return;
@@ -1749,13 +1722,6 @@ export function mountYarpApp(root: HTMLElement): void {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') {
       if (e.key === 'Escape' && profileOpen) {
         profileOpen = false;
-        render();
-      }
-      return;
-    }
-    if (switcherOpen) {
-      if (e.key === 'Escape') {
-        switcherOpen = false;
         render();
       }
       return;

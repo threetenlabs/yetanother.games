@@ -262,6 +262,21 @@ function buildCandidateBoard(seed: number, tier: DifficultyTier, salt: number): 
  * Deterministically generates a guaranteed-solvable Y.A.P.P. puzzle for any seed and tier.
  * Evaluates 4 twisty Hamiltonian candidates and picks the highest-craft board.
  */
+/**
+ * How a Free Play board is named on screen and in shares: "YAPP-830972", matching
+ * Y.A.R.P.'s "YARP-…" and Y.A.D.S.'s "YADS-…". The seed itself stays a number.
+ */
+export function formatYappSeed(seed: number): string {
+  return `YAPP-${seed}`;
+}
+
+/** Reads a ?seed= value, with or without the "YAPP-" prefix. */
+export function parseYappSeed(raw: string | null): number | null {
+  if (!raw) return null;
+  const n = Number(raw.trim().replace(/^yapp-/i, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
 export function generateYappBoard(seed: number, tier: DifficultyTier): YappBoard {
   let best = buildCandidateBoard(seed, tier, 0);
   for (let salt = 1; salt < 4; salt++) {
@@ -444,7 +459,7 @@ export function buildYappShareCard(params: {
   const header =
     params.mode === 'daily'
       ? `Y.A.P.P. Daily #${params.puzzleNumber} (${spec.label} ${spec.shortLabel})`
-      : `Y.A.P.P. Free Play (${spec.label} ${spec.shortLabel} · #${params.seed})`;
+      : `Y.A.P.P. Free Play (${spec.label} ${spec.shortLabel} · ${formatYappSeed(params.seed)})`;
 
   const lines = [
     header,

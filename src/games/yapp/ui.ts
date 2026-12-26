@@ -31,17 +31,16 @@ import {
 } from '../platform/firebase.ts';
 import { watchFocusPause } from '../platform/focusPause.ts';
 import {
-  CHEVRON_DOWN_SVG,
   formatLeaderboardBadge,
   PAUSE_ICON_SVG,
   PLAY_ICON_SVG,
-  renderGameSwitcherMenu,
   renderHowToPlayLabel,
   renderSignedInAccountStrip,
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
   renderDailyTabLabel,
+  renderNewBoardLabel,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
@@ -63,6 +62,7 @@ import {
   type ShareScope,
 } from '../platform/share.ts';
 import { YappController } from './controller.ts';
+import { formatYappSeed, parseYappSeed } from './engine.ts';
 import { YAPP_TIER_CONFIG, type YappBoard } from './types.ts';
 
 const HINT_BULB_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>`;
@@ -236,7 +236,7 @@ export function mountYapp(root: HTMLElement): void {
   const tierParam = urlParams.get('tier');
   const initialTier: DifficultyTier =
     tierParam === 'easy' || tierParam === 'medium' || tierParam === 'hard' ? tierParam : 'easy';
-  const parsedSeed = seedParam ? Number(seedParam) : null;
+  const parsedSeed = parseYappSeed(seedParam);
 
   const dateKey = getEasternDateKey();
   const puzzleNumber = getPuzzleNumber(dateKey);
@@ -277,7 +277,6 @@ export function mountYapp(root: HTMLElement): void {
   let cabinetTab: 'yapp' | 'all' = 'yapp';
   let tutorialOpen = false;
   let tutorialStep = 0;
-  let switcherOpen = false;
   let pendingSwitch: SwitchConfirmState | null = null;
 
   function requestSwitchIfInProgress(destLabel: string, actionLabel: string, onConfirm: () => void) {
@@ -969,6 +968,13 @@ export function mountYapp(root: HTMLElement): void {
     `;
   }
 
+  // Same place as Y.A.R.P. and Y.A.D.S.: a Badges count on the stats card, not in the header.
+  function renderBadgesButton(): string {
+    const earnedIds = ctrl.getStudioState().earnedIds;
+    const earned = ACHIEVEMENTS.filter((a) => Boolean(earnedIds[a.id])).length;
+    return `<button type="button" class="yp-pill" id="btnOpenCabinet" style="padding:4px 9px;font-size:0.74rem;">🏆 ${escapeHtml(t('badges'))} ${earned}/${ACHIEVEMENTS.length}</button>`;
+  }
+
   function renderLeaderboardCard(): string {
     if (ctrl.mode === 'free') {
       return `
@@ -977,6 +983,7 @@ export function mountYapp(root: HTMLElement): void {
           <h2 style="margin:4px 0 0;font-size:1.05rem;color:#fff;">${escapeHtml(t('daily_num', { n: puzzleNumber }))}</h2>
           <p>${escapeHtml(t('free_practice_sub', { n: puzzleNumber, done: ctrl.getSweepCount() }))}</p>
           <button type="button" class="yp-btn yp-btn-amber" id="btnHookToDaily" style="width:100%;">${escapeHtml(t('play_daily_num', { n: puzzleNumber }))}</button>
+          <div style="margin-top:10px;">${renderBadgesButton()}</div>
         </div>
       `;
     }
@@ -989,7 +996,10 @@ export function mountYapp(root: HTMLElement): void {
             <h2>${escapeHtml(t('stats_standings'))}</h2>
             <div style="font-size:0.76rem;color:var(--muted);">${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))} ${spec.shortLabel}</div>
           </div>
-          <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
+          <div class="yp-card-head-tools">
+            <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
+            ${renderBadgesButton()}
+          </div>
         </div>
         ${
           lbLoading
@@ -1062,24 +1072,25 @@ export function mountYapp(root: HTMLElement): void {
       : hintNotice ?? '';
 
     root.innerHTML = `
-      <header class="yapp-header">
+      <header class="yapp-header ttl-game-head">
         <div class="yapp-brand">
-          <div class="ttl-switcher-wrap">
-            <button type="button" class="ttl-switcher-trigger" id="btnGameSwitcher" aria-haspopup="menu" aria-expanded="${switcherOpen ? 'true' : 'false'}" title="Switch Three Ten Labs game">
+          <div class="ttl-game-title">
               <img class="yapp-brand-icon" src="/img/yapp/icon.svg" alt="Y.A.P.P." width="52" height="52" />
               <div>
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>04 / Daily Path Puzzle</span>
-                <h1 class="ttl-switcher-title">Y.A.P.P. ${CHEVRON_DOWN_SVG}</h1>
+                <h1>Y.A.P.P.</h1>
               </div>
-            </button>
-            ${renderGameSwitcherMenu('yapp', switcherOpen)}
-          </div>
+            </div>
           <p>Yet Another Path Puzzle · Draw one unbroken line from 1 to ${spec.waypoints} without crossing walls, visiting every square.</p>
         </div>
 
-        <div class="yapp-header-actions">
-          <button type="button" class="yp-pill" id="btnOpenTutorial" title="Animated How to Play guide">${renderHowToPlayLabel()}</button>
-          <button type="button" class="yp-pill" id="btnOpenCabinet" title="Three Ten Achievements">🏆 <span>${Object.keys(studio.earnedIds).length}</span></button>
+        <div class="yapp-header-actions ttl-game-tools">
+          <button type="button" class="yp-pill" id="btnOpenTutorial" aria-label="${escapeHtml(t('how_to_play'))}" title="Animated How to Play guide">${renderHowToPlayLabel()}</button>
+          ${
+            ctrl.mode === 'free'
+              ? `<button type="button" class="yp-pill" id="btnNewFreeHead">${renderNewBoardLabel('New', 'Board')}</button>`
+              : ''
+          }
           <button type="button" class="yp-pill" id="btnMute" aria-label="${puzzleAudio.isMuted() ? 'Unmute sound' : 'Mute sound'}" title="${puzzleAudio.isMuted() ? 'Unmute sound' : 'Mute sound'}">
             ${renderSoundIconSvg(puzzleAudio.isMuted())}
           </button>
@@ -1093,7 +1104,7 @@ export function mountYapp(root: HTMLElement): void {
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${renderDailyTabLabel(t('daily_num', { n: puzzleNumber }), !ctrl.signedInUser)}</button>
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
-          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.board.seed}`}</span>
+          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : formatYappSeed(ctrl.board.seed)}</span>
         </div>
         <div class="ttl-ms-tiers">
           ${(['easy', 'medium', 'hard'] as DifficultyTier[])
@@ -1171,7 +1182,7 @@ export function mountYapp(root: HTMLElement): void {
               ctrl.solved && !victoryOverlayOpen
                 ? `<button type="button" class="yp-stage-btn" id="btnShowResult">Show Score Summary</button>`
                 : ctrl.mode === 'free'
-                  ? `<button type="button" class="yp-stage-btn" id="btnNewFreeFoot">New Free Board →</button>`
+                  ? ''
                   : `<span>Next Daily in <strong id="yappCountdown" style="color:#fde68a;font-family:var(--font-mono);">${formatCountdown(getMsUntilNextEasternMidnight())}</strong></span>`
             }
           </div>
@@ -1203,7 +1214,7 @@ export function mountYapp(root: HTMLElement): void {
               ${
                 ctrl.mode === 'daily'
                   ? `<span>Daily Sweep <strong>${sweepCount}/3</strong></span><span>Streak <strong>${studio.currentStreak}d</strong></span>`
-                  : `<span>Seed <strong>#${ctrl.board.seed}</strong></span><button type="button" class="yp-pill" id="btnNewFreeSide" style="padding:4px 10px;font-size:0.76rem;">New Board</button>`
+                  : `<span>Seed <strong>${formatYappSeed(ctrl.board.seed)}</strong></span>`
               }
             </div>
           </div>
@@ -1378,8 +1389,7 @@ export function mountYapp(root: HTMLElement): void {
       requestSwitchIfInProgress('a new board', 'New Free Board', runDeal);
     };
     root.querySelector('#btnNewFreeWin')?.addEventListener('click', doNewFree);
-    root.querySelector('#btnNewFreeFoot')?.addEventListener('click', doNewFree);
-    root.querySelector('#btnNewFreeSide')?.addEventListener('click', doNewFree);
+    root.querySelector('#btnNewFreeHead')?.addEventListener('click', doNewFree);
     root.querySelector('#btnSideNewFree')?.addEventListener('click', doNewFree);
     root.querySelector('#btnSideNextDaily')?.addEventListener('click', () => {
       const next = ctrl.getNextUnfinishedDailyTier();
@@ -1590,26 +1600,9 @@ export function mountYapp(root: HTMLElement): void {
       render();
     });
 
-    // Header chrome
-    root.querySelector('#btnGameSwitcher')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      switcherOpen = !switcherOpen;
-      render();
-    });
-
     root.querySelector('#btnMute')?.addEventListener('click', () => {
       puzzleAudio.toggleMute();
       render();
-    });
-
-    root.querySelectorAll<HTMLAnchorElement>('.ttl-switcher-menu a').forEach((link) => {
-      link.addEventListener('click', () => {
-        trackGameEvent('game_switched', {
-          from_game: 'yapp',
-          to_game: link.getAttribute('href') || 'unknown',
-          source: 'switcher',
-        });
-      });
     });
 
     root.querySelector('#btnOpenTutorial')?.addEventListener('click', () => {
@@ -1799,12 +1792,6 @@ export function mountYapp(root: HTMLElement): void {
     if (document.hidden) endTrace();
   });
 
-  window.addEventListener('click', (e) => {
-    if (switcherOpen && !(e.target as HTMLElement)?.closest('.ttl-switcher-wrap')) {
-      switcherOpen = false;
-      render();
-    }
-  });
 
   window.addEventListener('keydown', (e) => {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') {
@@ -1812,11 +1799,6 @@ export function mountYapp(root: HTMLElement): void {
         profileOpen = false;
         render();
       }
-      return;
-    }
-    if (switcherOpen && e.key === 'Escape') {
-      switcherOpen = false;
-      render();
       return;
     }
     if (tutorialOpen && e.key === 'Escape') {

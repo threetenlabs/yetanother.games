@@ -30,17 +30,16 @@ import {
 } from '../platform/firebase.ts';
 import { watchFocusPause } from '../platform/focusPause.ts';
 import {
-  CHEVRON_DOWN_SVG,
   formatLeaderboardBadge,
   PAUSE_ICON_SVG,
   PLAY_ICON_SVG,
-  renderGameSwitcherMenu,
   renderHowToPlayLabel,
   renderSignedInAccountStrip,
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
   renderDailyTabLabel,
+  renderNewBoardLabel,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
@@ -168,7 +167,6 @@ export function mountYadsApp(root: HTMLElement): void {
   let cabinetTab: 'yads' | 'all' = 'yads';
   let tutorialOpen = false;
   let tutorialStep = 0;
-  let switcherOpen = false;
   let pendingSwitch: SwitchConfirmState | null = null;
 
   function requestSwitchIfInProgress(destLabel: string, actionLabel: string, onConfirm: () => void) {
@@ -1249,25 +1247,22 @@ export function mountYadsApp(root: HTMLElement): void {
     const sweepCount = showPersonalDaily ? Object.values(dayComp).filter(Boolean).length : 0;
 
     root.innerHTML = `
-      <div class="yads-head">
+      <div class="yads-head ttl-game-head">
         <div class="yads-head-title">
-          <div class="ttl-switcher-wrap">
-            <button type="button" class="ttl-switcher-trigger" id="btnGameSwitcher" aria-haspopup="menu" aria-expanded="${switcherOpen ? 'true' : 'false'}" title="Switch Three Ten Labs game">
+          <div class="ttl-game-title">
               <img class="yads-head-icon" src="/img/yads/icon.svg" alt="Y.A.D.S. icon" width="46" height="46" />
               <div>
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>03 / Daily Solitaire</span>
-                <div class="ttl-switcher-title-row"><h1>Y.A.D.S.</h1>${CHEVRON_DOWN_SVG}</div>
+                <h1>Y.A.D.S.</h1>
               </div>
-            </button>
-            ${renderGameSwitcherMenu('yads', switcherOpen)}
-          </div>
+            </div>
           <p class="yads-subtitle">Yet Another Dragon Solitaire · Clear every tile: stack descending different colors, seal sets of 4 matching Dragons, and clear 1–9.</p>
         </div>
-        <div class="yads-head-tools">
-          <button class="yd-btn" id="btnOpenTutorial">${renderHowToPlayLabel()}</button>
+        <div class="yads-head-tools ttl-game-tools">
+          <button class="yd-btn" id="btnOpenTutorial" aria-label="${escapeHtml(t('how_to_play'))}">${renderHowToPlayLabel()}</button>
           ${
             ctrl.mode === 'free'
-              ? `<button class="yd-btn" id="btnNewFree">New Deal</button>`
+              ? `<button class="yd-btn" id="btnNewFree">${renderNewBoardLabel('New', 'Deal')}</button>`
               : ''
           }
           <button class="yd-btn" id="btnMute" aria-label="${puzzleAudio.isMuted() ? 'Unmute sound' : 'Mute sound'}" title="${puzzleAudio.isMuted() ? 'Sound off' : 'Sound on'}">${renderSoundIconSvg(puzzleAudio.isMuted())}</button>
@@ -2031,22 +2026,6 @@ export function mountYadsApp(root: HTMLElement): void {
     root.querySelector('#btnRestartFree')?.addEventListener('click', doRestart);
     root.querySelector('#btnStartDaily')?.addEventListener('click', triggerStartDaily);
 
-    root.querySelector('#btnGameSwitcher')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      switcherOpen = !switcherOpen;
-      render();
-    });
-
-    root.querySelectorAll<HTMLAnchorElement>('.ttl-switcher-menu a').forEach((link) => {
-      link.addEventListener('click', () => {
-        trackGameEvent('game_switched', {
-          from_game: 'yads',
-          to_game: link.getAttribute('href') || 'unknown',
-          source: 'switcher',
-        });
-      });
-    });
-
     root.querySelector('#btnMute')?.addEventListener('click', () => {
       puzzleAudio.toggleMute();
       render();
@@ -2421,12 +2400,6 @@ export function mountYadsApp(root: HTMLElement): void {
     });
   }
 
-  window.addEventListener('click', (e) => {
-    if (switcherOpen && !(e.target as HTMLElement)?.closest('.ttl-switcher-wrap')) {
-      switcherOpen = false;
-      render();
-    }
-  });
 
   function rectOverlapArea(
     a: { left: number; top: number; right: number; bottom: number },
@@ -2750,11 +2723,6 @@ export function mountYadsApp(root: HTMLElement): void {
         profileOpen = false;
         render();
       }
-      return;
-    }
-    if (switcherOpen && e.key === 'Escape') {
-      switcherOpen = false;
-      render();
       return;
     }
     if (tutorialOpen && e.key === 'Escape') {

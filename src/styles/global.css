@@ -324,6 +324,7 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
 }
 
 .ttl-hdr-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -367,6 +368,64 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ttl-acct-chev {
+  color: var(--muted);
+  flex: none;
+  transition: transform 0.16s var(--ease);
+}
+
+.ttl-hdr-profile-btn[aria-expanded='true'] .ttl-acct-chev {
+  transform: rotate(180deg);
+}
+
+.ttl-acct-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-md, 0 12px 28px rgba(17, 22, 34, 0.16));
+}
+
+.ttl-acct-menu[hidden] {
+  display: none;
+}
+
+.ttl-acct-item {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ttl-acct-item:hover,
+.ttl-acct-item:focus-visible {
+  background: var(--paper-2);
+}
+
+/* On a phone the tab row scrolls and Stats ended up off its right edge; there it
+   lives in the account menu instead. */
+@media (max-width: 640px) {
+  html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
+    display: none;
+  }
 }
 
 .ttl-hdr-signout {
@@ -1047,7 +1106,9 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
 }
 
 .ttl-ms-tier {
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 4px;
@@ -1099,162 +1160,49 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
   gap: 8px;
 }
 
-/* Shared Minimal SVG Sound Button + Game Switcher Dropdown */
+/* Shared Minimal SVG Sound Button + game title */
 .ttl-sound-svg {
   display: block;
 }
 
-.ttl-switcher-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.ttl-switcher-trigger {
+.ttl-game-title {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 10px 4px 4px;
-  margin: -4px 0 -4px -4px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  background: transparent;
   color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
-}
-
-.ttl-switcher-trigger:hover,
-.ttl-switcher-trigger[aria-expanded='true'] {
-  background: var(--surface);
-  border-color: var(--line-strong);
-}
-
-.ttl-switcher-title-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.ttl-sw-chev {
-  color: var(--muted);
-  transition: transform 0.16s var(--ease);
-  flex: none;
-}
-
-.ttl-switcher-trigger[aria-expanded='true'] .ttl-sw-chev {
-  transform: rotate(180deg);
-  color: var(--ink);
-}
-
-.ttl-switcher-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 65;
-  width: 268px;
-  padding: 8px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1.5px solid var(--line-strong);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.ttl-switcher-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  padding: 4px 8px 6px;
-}
-
-.ttl-sw-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 8px;
-  border-radius: 11px;
-  text-decoration: none;
-  color: var(--ink);
-  transition: background 0.12s var(--ease);
-}
-
-.ttl-sw-item:hover:not(.disabled) {
-  background: var(--paper-2);
-}
-
-.ttl-sw-item.current {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.ttl-sw-item.disabled {
-  opacity: 0.56;
-  cursor: default;
-}
-
-.ttl-sw-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  flex: none;
-  object-fit: cover;
-  box-shadow: 0 2px 5px rgba(17, 22, 34, 0.16);
-}
-
-.ttl-sw-icon.placeholder {
-  display: grid;
-  place-items: center;
-  background: var(--paper-2);
-  border: 1px dashed var(--line-strong);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--muted);
-  box-shadow: none;
-}
-
-.ttl-sw-copy {
-  flex: 1;
   min-width: 0;
 }
 
-.ttl-sw-name {
-  font-weight: 800;
-  font-size: 0.88rem;
-  line-height: 1.15;
+/* Every game page's header has the same shape: icon + name on the left, then
+   Guide · New Board (Free Play only) · sound. On a phone it all sits on one row,
+   so the game card starts as high as possible. Doubled classes outrank each
+   game's own header rules. */
+@media (max-width: 640px) {
+  .ttl-game-head.ttl-game-head {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .ttl-game-head > :first-child {
+    min-width: 0;
+  }
+
+  .ttl-game-tools.ttl-game-tools {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 5px;
+  }
+
+  .ttl-game-tools.ttl-game-tools > button {
+    padding: 6px 9px;
+    font-size: 0.76rem;
+  }
 }
 
-.ttl-sw-sub {
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-
-.ttl-sw-badge {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--paper-2);
-  color: var(--muted);
-}
-
-.ttl-sw-badge.active {
-  background: rgba(16, 185, 129, 0.14);
-  color: #047857;
-}
-
-.ttl-sw-arrow {
-  font-size: 0.85rem;
-  color: var(--muted);
+@media (max-width: 400px) {
+  .ttl-wide-only {
+    display: none;
+  }
 }
 
 .site-header .logo img {
@@ -1359,7 +1307,7 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
     display: none;
   }
   .site-nav a {
-    padding: 5px 8px;
+    padding: 5px;
     font-size: 0.84rem;
     white-space: nowrap;
     flex: none;
@@ -3578,15 +3526,6 @@ html[data-theme='dark'] .ttl-tut-btn:not(.primary):hover {
   border-color: var(--ink);
 }
 
-html[data-theme='dark'] .ttl-sw-item.current {
-  background: rgba(56, 189, 248, 0.12);
-}
-
-html[data-theme='dark'] .ttl-sw-badge.active {
-  background: #f1f5f9;
-  color: #0c1018;
-}
-
 html[data-theme='dark'] .ya-seo-card,
 html[data-theme='dark'] .ya-faq-item,
 html[data-theme='dark'] .ya-more-card,
@@ -3602,4 +3541,73 @@ html[data-theme='dark'] .ya-compare-table th {
 html[data-theme='dark'] .ttl-lang-select option {
   background: #161d2b;
   color: #f1f5f9;
+}
+
+/* Very narrow layouts: a small phone, or any phone with Safari's text made larger
+   (which shrinks the page's width). Keep every header control on screen. */
+@media (max-width: 360px) {
+  .ttl-hdr-name {
+    display: none;
+  }
+
+  .ttl-game-tools .ttl-guide-short {
+    display: none;
+  }
+
+  .ttl-ms-tier {
+    font-size: 0.72rem;
+    padding: 6px 4px;
+  }
+
+  .ttl-ms-top {
+    flex-wrap: wrap;
+  }
+
+  /* Wrap rather than scroll here: a sideways-scrolling row hid whichever games
+     didn't fit (all but two at Safari's larger text sizes). */
+  .site-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Safari at its largest text sizes: keep the site logo, drop the wordmark text. */
+@media (max-width: 300px) {
+  .ya-wordmark-text {
+    display: none;
+  }
+
+  /* Let the game tabs and the theme/language buttons share one wrapping line, so
+     the tabs flow across the full width instead of stacking one per line. */
+  .nav-group {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 2px;
+  }
+
+  .site-nav {
+    display: contents;
+  }
+
+  .ttl-pref-controls {
+    margin-left: auto;
+  }
+}
+
+.ttl-hdr-initial {
+  display: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  place-items: center;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+@media (max-width: 360px) {
+  .ttl-hdr-initial {
+    display: grid;
+  }
 }
