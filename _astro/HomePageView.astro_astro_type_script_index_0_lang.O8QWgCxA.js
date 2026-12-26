@@ -1,0 +1,1 @@
+import{t as a}from"./i18n.CHEQ8nd1.js";import{m as o}from"./headerAuth.D0jelexa.js";o();a("game_viewed",{game_id:"hub"});document.querySelectorAll("[data-game]").forEach(e=>{const t=e.dataset.game||"unknown";e.querySelectorAll("a").forEach(m=>{m.addEventListener("click",()=>{a("game_switched",{from_game:"hub",to_game:t,source:"hub"})})})});
