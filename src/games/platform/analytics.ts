@@ -9,7 +9,7 @@ import {
 } from 'firebase/analytics';
 import { ensureFirebaseApp, resolveFirebaseEnv } from './firebase.ts';
 
-export type AnalyticsGameId = 'hub' | 'stats' | 'yass' | 'yarp' | 'yads' | 'yapp';
+export type AnalyticsGameId = 'hub' | 'stats' | 'yass' | 'yarp' | 'yads' | 'yapp' | 'yadc';
 
 export type AnalyticsEventName =
   | 'game_viewed'

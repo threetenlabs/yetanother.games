@@ -7,7 +7,8 @@ export default defineConfig({
   build: { format: 'directory' },
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/404/') && !page.endsWith('/daily/'),
+      // /yadc/ is an unlisted preview (noindex) until it ships.
+      filter: (page) => !page.endsWith('/404/') && !page.endsWith('/daily/') && !page.endsWith('/yadc/'),
       customPages: ['https://yetanother.games/play/'],
       i18n: {
         defaultLocale: 'en',
