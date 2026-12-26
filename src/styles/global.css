@@ -3576,6 +3576,22 @@ html[data-theme='dark'] .ttl-lang-select option {
   .ya-wordmark-text {
     display: none;
   }
+
+  /* Let the game tabs and the theme/language buttons share one wrapping line, so
+     the tabs flow across the full width instead of stacking one per line. */
+  .nav-group {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 2px;
+  }
+
+  .site-nav {
+    display: contents;
+  }
+
+  .ttl-pref-controls {
+    margin-left: auto;
+  }
 }
 
 .ttl-hdr-initial {
