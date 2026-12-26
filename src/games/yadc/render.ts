@@ -200,12 +200,28 @@ function pill(cx: number, cy: number, text: string, bg: string, fg: string): str
     + `<text x="${cx}" y="${cy + 0.5}" fill="${fg}">${esc(text)}</text></g>`;
 }
 
-function costPill(cx: number, cy: number, o: ForecastOption): string {
-  if (o.loss > 0) return pill(cx, cy, `-${o.loss} HP`, '#dc2626', '#fff');
-  if (o.saved > 0) return pill(cx, cy, 'blocked', '#0284c7', '#fff');
-  return pill(cx, cy, 'safe', 'rgba(22,163,74,0.92)', '#fff');
+/** Danger corner badge: only drawn when ending the turn here costs HP. Safe is the quiet default. */
+function lossBadge(x0: number, y0: number, o: ForecastOption): string {
+  if (o.loss <= 0) return '';
+  const cx = x0 + T - 13;
+  const cy = y0 + 13;
+  return `<g class="yadc-pill"><circle cx="${cx}" cy="${cy}" r="10" fill="#dc2626" stroke="#1c1917" stroke-width="1.5"/>`
+    + `<text x="${cx}" y="${cy + 0.5}" fill="#fff">-${o.loss}</text></g>`;
 }
 
+function dangerTint(x0: number, y0: number): string {
+  return `<rect x="${x0 + 2}" y="${y0 + 2}" width="${T - 4}" height="${T - 4}" rx="6" fill="rgba(239,68,68,0.16)" stroke="rgba(239,68,68,0.55)" stroke-width="1.5"/>`;
+}
+
+function dot(cx: number, cy: number, color: string): string {
+  return `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${color}"/>`;
+}
+
+/**
+ * The turn forecast, kept quiet: a safe tile shows only a small dot, a tile that costs HP is
+ * tinted red with a "-N" badge, an enemy shows one pill, and a throw shows a pill only where it
+ * does something. Throws never cost HP, so they carry no badge.
+ */
 export function forecastSvg(s: YadcState, r: Room, options: ForecastOption[]): string {
   const clear = isRoomClear(r);
   if (s.won || s.pending || (clear && !s.carrying)) return '';
@@ -213,34 +229,41 @@ export function forecastSvg(s: YadcState, r: Room, options: ForecastOption[]): s
   for (const o of options) {
     if (clear && o.kind !== 'throw') continue;
     const cx = (o.x + 0.5) * T;
+    const cy = (o.y + 0.5) * T;
     const x0 = o.x * T;
     const y0 = o.y * T;
-    if (o.kind !== 'guard' && o.kind !== 'throw') {
-      out.push(`<rect x="${x0 + 3}" y="${y0 + 3}" width="${T - 6}" height="${T - 6}" rx="5" fill="none" stroke="${o.loss > 0 ? 'rgba(239,68,68,0.8)' : 'rgba(74,222,128,0.65)'}" stroke-width="2" stroke-dasharray="5 4"/>`);
-    }
     if (o.kind === 'attack') {
-      out.push(pill(cx, y0 + 9, o.blocked ? 'shield: 0' : o.kills ? 'KILL' : `hit ${o.dmg}`, o.blocked ? '#52525b' : '#facc15', o.blocked ? '#fff' : '#1c1917'));
-      if (o.tag) out.push(pill(cx, y0 + 27, o.tag, '#7c2d12', '#fed7aa'));
+      let label = o.blocked ? 'shield' : o.kills ? 'KILL' : `hit ${o.dmg}`;
+      if (o.tag && !o.blocked) label += ` · ${o.tag}`;
+      out.push(pill(cx, y0 + T - 8, label, o.blocked ? '#52525b' : '#facc15', o.blocked ? '#fff' : '#1c1917'));
       for (const [sx, sy] of o.splash ?? []) {
         if (tileAt(r, sx, sy) === '#') continue;
-        out.push(`<rect x="${sx * T + 8}" y="${sy * T + 8}" width="${T - 16}" height="${T - 16}" rx="4" fill="none" stroke="rgba(251,146,60,0.9)" stroke-width="2" stroke-dasharray="3 3"/>`);
+        out.push(`<rect x="${sx * T + 8}" y="${sy * T + 8}" width="${T - 16}" height="${T - 16}" rx="4" fill="none" stroke="rgba(251,146,60,0.75)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
       }
-      out.push(costPill(cx, y0 + T - 9, o));
+      out.push(lossBadge(x0, y0, o));
     } else if (o.kind === 'throw') {
-      out.push(`<rect x="${x0 + 3}" y="${y0 + 3}" width="${T - 6}" height="${T - 6}" rx="5" fill="rgba(249,115,22,0.16)"/>`);
       const k = Number(o.kills ?? 0);
-      if (k) out.push(pill(cx, y0 + T / 2, `${k} kill${k > 1 ? 's' : ''}`, '#ea580c', '#fff'));
-      else if (o.hits) out.push(pill(cx, y0 + T / 2, `hits ${o.hits}`, '#9a3412', '#fed7aa'));
-      else if (o.walls) out.push(pill(cx, y0 + T / 2, 'breaks wall', '#7c3aed', '#fff'));
-      if (o.hits) out.push(costPill(cx, y0 + T - 9, o));
+      const label = k ? `${k} kill${k > 1 ? 's' : ''}` : o.hits ? `hits ${o.hits}` : o.walls ? 'wall' : '';
+      if (!label) {
+        out.push(dot(cx, cy, 'rgba(251,146,60,0.55)'));
+        continue;
+      }
+      // A corner count, not a label: with a barrel in hand most of the room is a target.
+      const n = k || Number(o.hits ?? 0);
+      const bg = k ? '#ea580c' : n ? '#9a3412' : '#7c3aed';
+      out.push(`<rect x="${x0 + 2}" y="${y0 + 2}" width="${T - 4}" height="${T - 4}" rx="6" fill="rgba(249,115,22,0.14)" stroke="rgba(251,146,60,0.6)" stroke-width="1.5"/>`);
+      out.push(`<g class="yadc-pill"><title>${esc(label)}</title><circle cx="${x0 + T - 13}" cy="${y0 + 13}" r="10" fill="${bg}" stroke="#1c1917" stroke-width="1.5"/>`
+        + `<text x="${x0 + T - 13}" y="${y0 + 13.5}" fill="#fff">${n ? (k ? '✕' : '') + n : '⌁'}</text></g>`);
     } else if (o.kind === 'grab') {
-      out.push(pill(cx, y0 + 9, 'GRAB', '#f97316', '#fff'), costPill(cx, y0 + T - 9, o));
+      if (o.loss > 0) out.push(dangerTint(x0, y0));
+      out.push(pill(cx, y0 + T - 8, 'grab', '#f97316', '#fff'), lossBadge(x0, y0, o));
     } else if (o.kind === 'loot') {
-      out.push(pill(cx, y0 + T - 9, 'loot', '#a16207', '#fff'));
+      out.push(lossBadge(x0, y0, o));
     } else if (o.kind === 'move') {
-      out.push(costPill(cx, y0 + T - 9, o));
-    } else if (o.kind === 'guard' && o.n > 0) {
-      out.push(pill(cx, y0 + T - 7, o.loss > 0 ? `guard -${o.loss}` : 'guard safe', '#334155', '#e2e8f0'));
+      if (o.loss > 0) out.push(dangerTint(x0, y0), lossBadge(x0, y0, o));
+      else out.push(dot(cx, cy, 'rgba(74,222,128,0.6)'));
+    } else if (o.kind === 'guard' && o.n > 0 && o.loss > 0) {
+      out.push(pill(cx, y0 + T - 7, `guard -${o.loss}`, '#334155', '#e2e8f0'));
     }
   }
   return out.join('');

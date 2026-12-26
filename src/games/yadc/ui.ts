@@ -80,7 +80,7 @@ const HOWTO = `
     <li><b>Walk into an enemy</b> to hit it. Every hit pushes it back 1 tile. If it lands in a wall, pit, barrel or another enemy, that's a <b>slam</b>: +2 damage and a stun.</li>
     <li><b>Barrels:</b> walk into one to pick it up, then tap a highlighted tile 2 to 4 steps away to throw it there (Shift+arrow on a keyboard). It explodes for 4 around where it lands. A barrel set off on the floor next to you hurts you too.</li>
     <li><b>Enemies hit you</b> when they end their turn next to you. The red number on each enemy is how hard it hits. Chargers show their lane in red first.</li>
-    <li><b>The badges around you are the forecast:</b> the HP you'd lose by ending your turn on that tile, and "hit 2" or "KILL" on enemies.</li>
+    <li><b>The board forecasts your turn.</b> A green dot is a safe step. A red tile with "-2" costs you 2 HP if you end your turn there. Enemies show "hit 2" or "KILL".</li>
     <li><b>Relics:</b> STABBY is your weapon, SPLASHY fires by itself off your hits, MEATY protects you. Chests let you swap in a new relic or level up yours (★ at level 3).</li>
     <li><b>Shield Knights</b> block hits from the front, but a bash knocks the shield aside (OPEN) for your next hit. Or flank them.</li>
     <li><b>Tap yourself to Guard</b>: blocks 1 damage from each hit this turn.</li>
