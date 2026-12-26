@@ -7,8 +7,19 @@ export default defineConfig({
   build: { format: 'directory' },
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/404/'),
+      filter: (page) => !page.endsWith('/404/') && !page.endsWith('/daily/'),
       customPages: ['https://yetanother.games/play/'],
+      i18n: {
+        defaultLocale: 'en',
+        locales: {
+          en: 'en',
+          de: 'de',
+          es: 'es',
+          fr: 'fr',
+          ja: 'ja',
+          pt: 'pt',
+        },
+      },
     }),
   ],
 });

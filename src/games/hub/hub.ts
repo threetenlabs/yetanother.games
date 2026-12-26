@@ -26,6 +26,7 @@ import {
   getCurrentLocale,
   getLocalizedWeekdayShorts,
   LOCALE_META,
+  localizedPath,
   subscribeLocale,
   t,
 } from '../platform/i18n.ts';
@@ -337,7 +338,7 @@ export function mountDailyHub(root: HTMLElement): void {
             const done = countDayGameWins(todayRec?.[gid]);
             const allDone = done === 3;
             return `
-              <a class="hub-today-chip ${allDone ? 'is-complete' : ''}" href="${meta.href}">
+              <a class="hub-today-chip ${allDone ? 'is-complete' : ''}" href="${localizedPath(getCurrentLocale(), meta.href)}">
                 <img src="${meta.icon}" alt="" width="22" height="22" />
                 <strong>${meta.name}</strong>
                 <div class="hub-chip-pips" aria-label="${done} of 3 complete">
@@ -571,7 +572,7 @@ export function mountDailyHub(root: HTMLElement): void {
               </div>
               ${
                 isSelToday && done < 3
-                  ? `<a class="hub-play-link" href="${meta.href}">${escapeHtml(t('play'))} →</a>`
+                  ? `<a class="hub-play-link" href="${localizedPath(getCurrentLocale(), meta.href)}">${escapeHtml(t('play'))} →</a>`
                   : done === 3
                     ? `<span class="hub-all3-pill">3/3 ★</span>`
                     : ''
@@ -803,7 +804,7 @@ export function mountDailyHub(root: HTMLElement): void {
         render();
       },
       onOpenProfile: () => {
-        window.location.href = '/yarp/';
+        window.location.href = localizedPath(getCurrentLocale(), '/yarp/');
       },
       onSignOut: async () => {
         await signOutWeb();

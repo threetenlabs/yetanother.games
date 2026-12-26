@@ -2,12 +2,16 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { SUPPORTED_LOCALES, type SupportedLocale } from '../games/platform/i18n.ts';
+import { getHreflangEntries, localizedPath, OG_LOCALE_MAP, SITE_ORIGIN } from '../i18n/seo.ts';
 
-const SITE = 'https://yetanother.games';
+const SITE = SITE_ORIGIN;
 
 interface Props {
   title: string;
   description: string;
+  lang?: SupportedLocale;
+  basePath?: string;
   canonical?: string;
   ogImage?: string;
   ogImageAlt?: string;
@@ -23,6 +27,8 @@ interface Props {
 const {
   title,
   description,
+  lang = 'en',
+  basePath,
   canonical,
   ogImage = '/img/brand/og-home.png',
   ogImageAlt = 'Yet Another Games — Daily Puzzle & Solitaire Arcade',
@@ -35,9 +41,13 @@ const {
   themeColor = '#101b33',
 } = Astro.props;
 
-const canonicalUrl = new URL(canonical ?? Astro.url.pathname, SITE).href;
+const canonicalPath = basePath ? localizedPath(lang, basePath) : (canonical ?? Astro.url.pathname);
+const canonicalUrl = new URL(canonicalPath, SITE).href;
 const ogImageUrl = new URL(ogImage, SITE).href;
 const fullTitle = title.includes('Yet Another') ? title : `${title} | Yet Another Games`;
+const ogLocale = OG_LOCALE_MAP[lang];
+const ogLocaleAlternates = SUPPORTED_LOCALES.filter((l) => l !== lang).map((l) => OG_LOCALE_MAP[l]);
+const hreflangs = !noindex && basePath ? getHreflangEntries(basePath) : [];
 
 const org = {
   '@context': 'https://schema.org',
@@ -54,6 +64,7 @@ const website = {
   name: 'Yet Another Games',
   alternateName: 'yetanother.games',
   url: `${SITE}/`,
+  inLanguage: [...SUPPORTED_LOCALES],
   publisher: {
     '@type': 'Organization',
     name: 'Three Ten Labs',
@@ -62,16 +73,22 @@ const website = {
 };
 ---
 <!doctype html>
-<html lang="en">
+<html lang={lang} data-page-locale={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+    {hreflangs.map((alt) => (
+      <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+    ))}
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={ogLocale} />
+    {ogLocaleAlternates.map((altLoc) => (
+      <meta property="og:locale:alternate" content={altLoc} />
+    ))}
     <meta property="og:site_name" content="Yet Another Games" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -113,8 +130,6 @@ const website = {
               : 'light';
         document.documentElement.dataset.theme = tRes;
         document.documentElement.style.colorScheme = tRes;
-        var lPref = localStorage.getItem('ttl_locale_v1');
-        if (lPref) document.documentElement.lang = lPref;
       } catch {}
     </script>
     <script type="application/ld+json" set:html={JSON.stringify([org, website, ...jsonLd])} />
@@ -122,11 +137,11 @@ const website = {
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <Header />
+    <Header lang={lang} />
     <main id="main">
       <slot />
     </main>
-    <Footer />
+    <Footer lang={lang} />
     <script>
       import { mountSitePrefs } from '../games/platform/sitePrefs.ts';
       mountSitePrefs();

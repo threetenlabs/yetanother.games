@@ -1,23 +1,30 @@
 ---
+import { localizedPath, t, type SupportedLocale } from '../games/platform/i18n.ts';
+
+interface Props {
+  lang?: SupportedLocale;
+}
+
+const { lang = 'en' } = Astro.props;
 ---
 <footer class="site-footer">
   <div class="wrap">
-    <a class="ya-wordmark light" href="/" aria-label="Yet Another Games home">
+    <a class="ya-wordmark light" href={localizedPath(lang, '/')} aria-label="Yet Another Games home">
       <img src="/img/brand/icon.svg" alt="" width="30" height="30" class="ya-wordmark-icon" loading="lazy" />
       <span class="ya-wordmark-text">yetanother<strong>.games</strong></span>
     </a>
     <nav aria-label="Footer">
-      <a href="/yapp/">Y.A.P.P.</a>
-      <a href="/yads/">Y.A.D.S.</a>
-      <a href="/yarp/">Y.A.R.P.</a>
+      <a href={localizedPath(lang, '/yapp/')}>Y.A.P.P.</a>
+      <a href={localizedPath(lang, '/yads/')}>Y.A.D.S.</a>
+      <a href={localizedPath(lang, '/yarp/')}>Y.A.R.P.</a>
       <a href="/play/">Y.A.S.S.</a>
       <a href="https://www.threetenlabs.com/">Three Ten Labs</a>
-      <a href="https://www.threetenlabs.com/yass/privacy/" data-i18n="footer_privacy">Privacy</a>
-      <a href="https://www.threetenlabs.com/support/" data-i18n="footer_support">Support</a>
+      <a href="https://www.threetenlabs.com/yass/privacy/" data-i18n="footer_privacy">{t('footer_privacy', undefined, lang)}</a>
+      <a href="https://www.threetenlabs.com/support/" data-i18n="footer_support">{t('footer_support', undefined, lang)}</a>
     </nav>
     <div class="footer-legal">
       <span>© {new Date().getFullYear()} <a href="https://www.threetenlabs.com/">Three Ten Labs LLC</a> · <a href="mailto:hello@threetenlabs.com">hello@threetenlabs.com</a></span>
-      <span data-i18n="footer_made_in">Built with care in Ohio &amp; Minnesota</span>
+      <span data-i18n="footer_made_in">{t('footer_made_in', undefined, lang)}</span>
     </div>
   </div>
 </footer>

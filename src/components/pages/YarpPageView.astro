@@ -1,0 +1,100 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameSeoSection from '../GameSeoSection.astro';
+import '../../games/yarp/yarp.css';
+import { localizedPath, type SupportedLocale } from '../../games/platform/i18n.ts';
+import { SEO_CONTENT, SITE_ORIGIN } from '../../i18n/seo.ts';
+
+interface Props {
+  lang: SupportedLocale;
+}
+
+const { lang } = Astro.props;
+const seo = SEO_CONTENT[lang].games.yarp;
+const pageUrl = new URL(localizedPath(lang, '/yarp/'), SITE_ORIGIN).href;
+const homeUrl = new URL(localizedPath(lang, '/'), SITE_ORIGIN).href;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: 'Y.A.R.P. — Yet Another Ricochet Puzzle',
+    alternateName: ['YARP', 'Yet Another Ricochet Puzzle'],
+    description: seo.jsonLdDesc,
+    inLanguage: lang,
+    genre: ['Puzzle', 'Logic', 'Strategy', 'Sliding Puzzle'],
+    playMode: 'SinglePlayer',
+    applicationCategory: 'Game',
+    operatingSystem: 'Web Browser',
+    gamePlatform: ['Web Browser', 'Mobile Web'],
+    isAccessibleForFree: true,
+    image: `${SITE_ORIGIN}/img/yarp/og.png`,
+    url: pageUrl,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Three Ten Labs',
+      url: 'https://www.threetenlabs.com/',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Yet Another Games', item: homeUrl },
+      { '@type': 'ListItem', position: 2, name: 'Y.A.R.P.', item: pageUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: lang,
+    mainEntity: seo.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+<Base
+  lang={lang}
+  basePath="/yarp/"
+  title={seo.title}
+  description={seo.description}
+  ogImage="/img/yarp/og.png"
+  ogImageAlt={seo.ogAlt}
+  favicon="/img/yarp/icon.svg"
+  appleTouchIcon="/img/yarp/apple-touch-icon.png"
+  manifest="/yarp/manifest.webmanifest"
+  appTitle="Y.A.R.P."
+  themeColor="#0d1829"
+  jsonLd={jsonLd}
+>
+  <section class="yarp-page lab-grid" data-game="yarp">
+    <div class="wrap">
+      <div id="yarp-root"></div>
+    </div>
+  </section>
+
+  <GameSeoSection
+    lang={lang}
+    currentId="yarp"
+    kicker={seo.kicker}
+    heading={seo.heading}
+    summary={seo.summary}
+    rules={seo.rules}
+    tips={seo.tips}
+    faqs={seo.faqs}
+  />
+
+  <script>
+    import { mountYarpApp } from '../../games/yarp/ui.ts';
+    const root = document.getElementById('yarp-root');
+    if (root) mountYarpApp(root);
+  </script>
+</Base>

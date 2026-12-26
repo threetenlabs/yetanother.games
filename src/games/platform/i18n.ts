@@ -67,8 +67,50 @@ export function getSavedLocale(): SupportedLocale | null {
   }
 }
 
+export function stripLocalePrefix(pathname: string): {
+  locale: SupportedLocale | null;
+  basePath: string;
+} {
+  const match = pathname.match(/^\/(de|es|fr|ja|pt)(\/.*|$)/i);
+  if (!match) {
+    return { locale: null, basePath: pathname || '/' };
+  }
+  const loc = match[1].toLowerCase() as SupportedLocale;
+  const rest = match[2] || '/';
+  return { locale: loc, basePath: rest.startsWith('/') ? rest : `/${rest}` };
+}
+
+/**
+ * Returns the canonical URL path for a given locale.
+ * English lives at root (`/`, `/yarp/`, `/yads/`, `/yapp/`, `/stats/`).
+ * Other locales live under `/{lang}/...`. Y.A.S.S. (`/play/`) stays single-URL.
+ */
+export function localizedPath(locale: SupportedLocale, basePath: string): string {
+  const clean = basePath.startsWith('/') ? basePath : `/${basePath}`;
+  if (clean.startsWith('/play')) return '/play/';
+  if (locale === 'en') return clean;
+  return clean === '/' ? `/${locale}/` : `/${locale}${clean}`;
+}
+
+export function getLocaleFromPathname(pathname?: string): SupportedLocale | null {
+  const p =
+    pathname ??
+    (typeof window !== 'undefined' && window.location ? window.location.pathname : null);
+  if (!p) return null;
+  return stripLocalePrefix(p).locale;
+}
+
+export function getPageLocale(): SupportedLocale | null {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement?.dataset?.pageLocale;
+    const matched = matchSupportedLocale(attr);
+    if (matched) return matched;
+  }
+  return getLocaleFromPathname();
+}
+
 export function getCurrentLocale(): SupportedLocale {
-  return getSavedLocale() ?? detectBrowserLocale();
+  return getPageLocale() ?? getSavedLocale() ?? detectBrowserLocale();
 }
 
 export function applyLocaleToDocument(locale: SupportedLocale = getCurrentLocale()): void {

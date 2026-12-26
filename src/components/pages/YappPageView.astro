@@ -1,0 +1,107 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameSeoSection from '../GameSeoSection.astro';
+import '../../games/yapp/yapp.css';
+import { localizedPath, type SupportedLocale } from '../../games/platform/i18n.ts';
+import { SEO_CONTENT, SITE_ORIGIN } from '../../i18n/seo.ts';
+
+interface Props {
+  lang: SupportedLocale;
+}
+
+const { lang } = Astro.props;
+const bundle = SEO_CONTENT[lang];
+const seo = bundle.games.yapp;
+const pageUrl = new URL(localizedPath(lang, '/yapp/'), SITE_ORIGIN).href;
+const homeUrl = new URL(localizedPath(lang, '/'), SITE_ORIGIN).href;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: 'Y.A.P.P. — Yet Another Path Puzzle',
+    alternateName: ['YAPP', 'Yet Another Path Puzzle', 'Daily Path Puzzle'],
+    description: seo.jsonLdDesc,
+    inLanguage: lang,
+    genre: ['Puzzle', 'Logic', 'Hamiltonian Path'],
+    playMode: 'SinglePlayer',
+    applicationCategory: 'Game',
+    operatingSystem: 'Web Browser',
+    gamePlatform: ['Web Browser', 'Mobile Web'],
+    isAccessibleForFree: true,
+    image: `${SITE_ORIGIN}/img/yapp/og.png`,
+    url: pageUrl,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Three Ten Labs',
+      url: 'https://www.threetenlabs.com/',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Yet Another Games', item: homeUrl },
+      { '@type': 'ListItem', position: 2, name: 'Y.A.P.P.', item: pageUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: lang,
+    mainEntity: seo.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+<Base
+  lang={lang}
+  basePath="/yapp/"
+  title={seo.title}
+  description={seo.description}
+  ogImage="/img/yapp/og.png"
+  ogImageAlt={seo.ogAlt}
+  favicon="/img/yapp/icon.svg"
+  appleTouchIcon="/img/yapp/apple-touch-icon.png"
+  manifest="/yapp/manifest.webmanifest"
+  appTitle="Y.A.P.P."
+  themeColor="#0b1324"
+  jsonLd={jsonLd}
+>
+  <section class="yapp-page lab-grid">
+    <div class="wrap">
+      <div id="yapp-app" aria-live="polite">
+        <div style="text-align:center;padding:56px 16px;color:var(--muted);">
+          {bundle.ui.loadingYapp}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <GameSeoSection
+    lang={lang}
+    currentId="yapp"
+    kicker={seo.kicker}
+    heading={seo.heading}
+    summary={seo.summary}
+    rules={seo.rules}
+    tips={seo.tips}
+    faqs={seo.faqs}
+  />
+
+  <script>
+    import { mountYapp } from '../../games/yapp/ui';
+    const root = document.getElementById('yapp-app');
+    if (root) {
+      mountYapp(root);
+    }
+  </script>
+</Base>

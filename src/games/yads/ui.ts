@@ -42,7 +42,7 @@ import {
   type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
-import { formatTierLabel, subscribeLocale, t } from '../platform/i18n.ts';
+import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
 import {
   avatarUrlForUid,
@@ -1109,7 +1109,7 @@ export function mountYadsApp(root: HTMLElement): void {
             <button class="yd-btn" id="btnCloseCabinet" style="padding:5px 10px;">Close</button>
           </div>
           <div style="margin:-4px 0 10px;text-align:right;">
-            <a href="/stats/#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
+            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
           </div>
           <div class="yads-mode-tabs" style="margin-bottom:12px;">
             <button class="yads-mode-tab ${cabinetTab === 'yads' ? 'active' : ''}" id="cabTabYads">Y.A.D.S. + Studio</button>
@@ -2210,7 +2210,7 @@ export function mountYadsApp(root: HTMLElement): void {
               }
               submitStatus = null;
               victoryOverlayOpen = false;
-              window.history.replaceState({}, '', '/yads/');
+              window.history.replaceState({}, '', localizedPath(getCurrentLocale(), '/yads/'));
               render();
               refreshLeaderboard(true);
             }

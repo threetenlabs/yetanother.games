@@ -42,7 +42,7 @@ import {
   type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
-import { formatTierLabel, subscribeLocale, t } from '../platform/i18n.ts';
+import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
 import {
   avatarUrlForUid,
@@ -741,7 +741,7 @@ export function mountYapp(root: HTMLElement): void {
             <button type="button" class="yp-pill" id="btnCloseCabinet" aria-label="Close achievements">✕</button>
           </div>
           <div style="margin:6px 0 -4px;text-align:right;">
-            <a href="/stats/#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
+            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
           </div>
           <div class="yp-mode-tabs" style="margin-top:14px;">
             <button type="button" class="yp-mode-tab ${cabinetTab === 'yapp' ? 'active' : ''}" id="cabTabYapp">Y.A.P.P. & Studio</button>
@@ -1362,7 +1362,7 @@ export function mountYapp(root: HTMLElement): void {
           prev_solved: prevSolved,
           prev_moves: prevMoves,
         });
-        window.history.replaceState({}, '', '/yapp/');
+        window.history.replaceState({}, '', localizedPath(getCurrentLocale(), '/yapp/'));
         render();
       };
       requestSwitchIfInProgress('a new board', 'New Free Board', runDeal);
@@ -1472,7 +1472,7 @@ export function mountYapp(root: HTMLElement): void {
               });
               submitStatus = null;
               victoryOverlayOpen = false;
-              window.history.replaceState({}, '', '/yapp/');
+              window.history.replaceState({}, '', localizedPath(getCurrentLocale(), '/yapp/'));
               render();
               refreshLeaderboard(true);
             }

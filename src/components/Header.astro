@@ -1,17 +1,38 @@
 ---
-const path = Astro.url.pathname;
-const links: Array<{ href: string; label: string; authOnly?: boolean; i18n?: string }> = [
-  { href: '/yarp/', label: 'Y.A.R.P.' },
-  { href: '/yads/', label: 'Y.A.D.S.' },
-  { href: '/yapp/', label: 'Y.A.P.P.' },
-  { href: '/play/', label: 'Y.A.S.S.' },
-  { href: '/stats/', label: 'Stats', authOnly: true, i18n: 'nav_stats' },
+import {
+  localizedPath,
+  stripLocalePrefix,
+  SUPPORTED_LOCALES,
+  t,
+  type SupportedLocale,
+} from '../games/platform/i18n.ts';
+
+interface Props {
+  lang?: SupportedLocale;
+}
+
+const { lang = 'en' } = Astro.props;
+const currentBase = stripLocalePrefix(Astro.url.pathname).basePath;
+const homeHref = localizedPath(lang, '/');
+
+const links: Array<{ base: string; href: string; label: string; authOnly?: boolean; i18n?: string }> = [
+  { base: '/yarp/', href: localizedPath(lang, '/yarp/'), label: 'Y.A.R.P.' },
+  { base: '/yads/', href: localizedPath(lang, '/yads/'), label: 'Y.A.D.S.' },
+  { base: '/yapp/', href: localizedPath(lang, '/yapp/'), label: 'Y.A.P.P.' },
+  { base: '/play/', href: '/play/', label: 'Y.A.S.S.' },
+  {
+    base: '/stats/',
+    href: localizedPath(lang, '/stats/'),
+    label: t('nav_stats', undefined, lang),
+    authOnly: true,
+    i18n: 'nav_stats',
+  },
 ];
 ---
 <header class="site-header">
   <div class="wrap">
     <div class="header-top-row">
-      <a class="ya-wordmark" href="/" aria-label="Yet Another Games home">
+      <a class="ya-wordmark" href={homeHref} aria-label="Yet Another Games home">
         <img src="/img/brand/icon.svg" alt="" width="34" height="34" class="ya-wordmark-icon" />
         <span class="ya-wordmark-text">yetanother<strong>.games</strong></span>
       </a>
@@ -24,21 +45,18 @@ const links: Array<{ href: string; label: string; authOnly?: boolean; i18n?: str
             href={l.href}
             class={l.authOnly ? 'nav-auth-only' : undefined}
             data-i18n={l.i18n}
-            aria-current={path.startsWith(l.href) ? 'page' : undefined}
+            aria-current={currentBase.startsWith(l.base) ? 'page' : undefined}
           >
             {l.label}
           </a>
         ))}
       </nav>
       <div class="ttl-pref-controls">
-        <button type="button" class="ttl-theme-btn" id="ttlThemeToggle" aria-label="Switch theme"></button>
-        <select class="ttl-lang-select" id="ttlLangSelect" aria-label="Language">
-          <option value="en">EN</option>
-          <option value="de">DE</option>
-          <option value="es">ES</option>
-          <option value="fr">FR</option>
-          <option value="ja">JA</option>
-          <option value="pt">PT</option>
+        <button type="button" class="ttl-theme-btn" id="ttlThemeToggle" aria-label={t('theme_toggle_dark', undefined, lang)}></button>
+        <select class="ttl-lang-select" id="ttlLangSelect" aria-label={t('lang_label', undefined, lang)}>
+          {SUPPORTED_LOCALES.map((code) => (
+            <option value={code} selected={code === lang}>{code.toUpperCase()}</option>
+          ))}
         </select>
       </div>
     </div>

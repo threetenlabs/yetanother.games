@@ -1,0 +1,270 @@
+---
+import Base from '../../layouts/Base.astro';
+import CatalogCard from '../CatalogCard.astro';
+import { localizedPath, type SupportedLocale } from '../../games/platform/i18n.ts';
+import { SEO_CONTENT, SITE_ORIGIN } from '../../i18n/seo.ts';
+
+interface Props {
+  lang: SupportedLocale;
+}
+
+const { lang } = Astro.props;
+const bundle = SEO_CONTENT[lang];
+const home = bundle.home;
+const ui = bundle.ui;
+
+const homeUrl = new URL(localizedPath(lang, '/'), SITE_ORIGIN).href;
+const yappHref = localizedPath(lang, '/yapp/');
+const yadsHref = localizedPath(lang, '/yads/');
+const yarpHref = localizedPath(lang, '/yarp/');
+const yassHref = '/play/';
+
+const gameNames = {
+  yapp: 'Y.A.P.P.',
+  yads: 'Y.A.D.S.',
+  yarp: 'Y.A.R.P.',
+  yass: 'Y.A.S.S.',
+} as const;
+
+const gameHrefs = {
+  yapp: yappHref,
+  yads: yadsHref,
+  yarp: yarpHref,
+  yass: yassHref,
+} as const;
+
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: home.title,
+    url: homeUrl,
+    inLanguage: lang,
+    description: home.description,
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.P.P. — Yet Another Path Puzzle',
+            url: new URL(yappHref, SITE_ORIGIN).href,
+            inLanguage: lang,
+            genre: ['Puzzle', 'Logic', 'Hamiltonian Path'],
+            isAccessibleForFree: true,
+          },
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.D.S. — Yet Another Dragon Solitaire',
+            url: new URL(yadsHref, SITE_ORIGIN).href,
+            inLanguage: lang,
+            genre: ['Card Game', 'Solitaire', 'Puzzle'],
+            isAccessibleForFree: true,
+          },
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.R.P. — Yet Another Ricochet Puzzle',
+            url: new URL(yarpHref, SITE_ORIGIN).href,
+            inLanguage: lang,
+            genre: ['Puzzle', 'Strategy', 'Sliding Puzzle'],
+            isAccessibleForFree: true,
+          },
+        },
+        {
+          '@type': 'ListItem',
+          position: 4,
+          item: {
+            '@type': 'VideoGame',
+            name: 'Y.A.S.S. — Yet Another Spider Solitaire',
+            url: new URL(yassHref, SITE_ORIGIN).href,
+            inLanguage: lang,
+            genre: ['Card Game', 'Spider Solitaire'],
+            isAccessibleForFree: true,
+          },
+        },
+      ],
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: lang,
+    mainEntity: home.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+<Base
+  lang={lang}
+  basePath="/"
+  title={home.title}
+  description={home.description}
+  ogImage="/img/brand/og-home.png"
+  ogImageAlt={home.ogAlt}
+  jsonLd={homeJsonLd}
+>
+  <section class="studio-hero lab-grid">
+    <div class="wrap">
+      <div class="studio-intro rise">
+        <div>
+          <span class="tag tag-pill"><span class="status-dot" aria-hidden="true"></span><span>{home.heroBadge}</span></span>
+          <h1>Yet Another Games.</h1>
+        </div>
+        <div class="studio-intro-copy">
+          <p>{home.heroIntro}</p>
+          <a href="https://www.threetenlabs.com/">{ui.madeBy}</a>
+        </div>
+      </div>
+
+      <div class="catalog-grid-2">
+        <CatalogCard
+          id="yapp"
+          code={home.cards.yapp.code}
+          metaNote={home.cards.yapp.metaNote}
+          title="Y.A.P.P."
+          subtitle={home.cards.yapp.subtitle}
+          description={home.cards.yapp.description}
+          icon="/img/yapp/icon.svg"
+          iconAlt="Y.A.P.P. icon"
+          screenshot="/img/yapp/board-desktop-800.webp"
+          screenshotAlt="Y.A.P.P. path puzzle board"
+          stageUrl="yetanother.games/yapp"
+          playHref={yappHref}
+          playLabel={home.cards.yapp.playLabel}
+          footLabel={home.cards.yapp.footLabel}
+        />
+
+        <CatalogCard
+          id="yads"
+          code={home.cards.yads.code}
+          metaNote={home.cards.yads.metaNote}
+          title="Y.A.D.S."
+          subtitle={home.cards.yads.subtitle}
+          description={home.cards.yads.description}
+          icon="/img/yads/icon.svg"
+          iconAlt="Y.A.D.S. icon"
+          screenshot="/img/yads/board-desktop-800.webp"
+          screenshotAlt="Y.A.D.S. dragon solitaire board"
+          stageUrl="yetanother.games/yads"
+          playHref={yadsHref}
+          playLabel={home.cards.yads.playLabel}
+          footLabel={home.cards.yads.footLabel}
+        />
+
+        <CatalogCard
+          id="yarp"
+          code={home.cards.yarp.code}
+          metaNote={home.cards.yarp.metaNote}
+          title="Y.A.R.P."
+          subtitle={home.cards.yarp.subtitle}
+          description={home.cards.yarp.description}
+          icon="/img/yarp/icon.svg"
+          iconAlt="Y.A.R.P. icon"
+          screenshot="/img/yarp/board-desktop-800.webp"
+          screenshotAlt="Y.A.R.P. ricochet puzzle board"
+          stageUrl="yetanother.games/yarp"
+          playHref={yarpHref}
+          playLabel={home.cards.yarp.playLabel}
+          footLabel={home.cards.yarp.footLabel}
+        />
+
+        <CatalogCard
+          id="yass"
+          code={home.cards.yass.code}
+          rating={home.cards.yass.rating}
+          title="Y.A.S.S."
+          subtitle={home.cards.yass.subtitle}
+          description={home.cards.yass.description}
+          icon="/img/yass/icon-256.webp"
+          iconAlt="Y.A.S.S. icon"
+          screenshot="/img/yass/board-desktop-800.webp"
+          screenshotAlt="Y.A.S.S. spider solitaire board"
+          stageUrl="yetanother.games/play"
+          playHref={yassHref}
+          playLabel={home.cards.yass.playLabel}
+          secondaryHref="https://www.threetenlabs.com/yass/"
+          secondaryLabel="iOS / Android"
+          footLabel={home.cards.yass.footLabel}
+          footHref="https://www.threetenlabs.com/yass/"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="ya-seo-section" aria-labelledby="arcade-overview-heading">
+    <div class="wrap">
+      <div class="ya-seo-grid">
+        <div>
+          <div class="ya-seo-kicker">{home.overviewKicker}</div>
+          <h2 id="arcade-overview-heading">{home.overviewHeading}</h2>
+          <p>{home.overviewBody}</p>
+          <div class="prose" style="margin-top:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>{home.tableHeaders[0]}</th>
+                  <th>{home.tableHeaders[1]}</th>
+                  <th>{home.tableHeaders[2]}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {home.tableRows.map((row) => (
+                  <tr>
+                    <td><a href={gameHrefs[row.id]}><strong>{gameNames[row.id]}</strong></a></td>
+                    <td>{row.style}</td>
+                    <td>{row.format}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="ya-seo-kicker">{ui.faqHeading}</div>
+          <h2>{ui.faqKicker}</h2>
+          <div class="ya-faq-list">
+            {home.faqs.map((item, idx) => (
+              <details class="ya-faq-item" open={idx === 0}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { trackGameEvent } from '../../games/platform/analytics.ts';
+    import { mountHomeHeaderAuth } from '../../games/platform/headerAuth.ts';
+    mountHomeHeaderAuth();
+    trackGameEvent('game_viewed', { game_id: 'hub' });
+    document.querySelectorAll<HTMLElement>('[data-game]').forEach((card) => {
+      const target = card.dataset.game || 'unknown';
+      card.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          trackGameEvent('game_switched', {
+            from_game: 'hub',
+            to_game: target,
+            source: 'hub',
+          });
+        });
+      });
+    });
+  </script>
+</Base>

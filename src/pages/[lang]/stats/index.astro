@@ -1,0 +1,11 @@
+---
+import StatsPageView from '../../../components/pages/StatsPageView.astro';
+import { NON_DEFAULT_LOCALES, type NonDefaultLocale } from '../../../i18n/seo.ts';
+
+export function getStaticPaths() {
+  return NON_DEFAULT_LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: NonDefaultLocale };
+---
+<StatsPageView lang={lang} />

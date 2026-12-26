@@ -1,7 +1,9 @@
 import {
   applyLocaleToDocument,
   getCurrentLocale,
+  localizedPath,
   setLocale,
+  stripLocalePrefix,
   subscribeLocale,
   t,
   type SupportedLocale,
@@ -53,6 +55,26 @@ export function mountSitePrefs(): void {
   langSelect?.addEventListener('change', () => {
     const val = langSelect.value as SupportedLocale;
     setLocale(val);
+    if (typeof window !== 'undefined' && window.location) {
+      const { basePath } = stripLocalePrefix(window.location.pathname);
+      const localizable =
+        basePath === '/' ||
+        basePath === '/yarp/' ||
+        basePath === '/yads/' ||
+        basePath === '/yapp/' ||
+        basePath === '/stats/' ||
+        basePath === '/yarp' ||
+        basePath === '/yads' ||
+        basePath === '/yapp' ||
+        basePath === '/stats';
+      if (localizable) {
+        const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
+        const targetPath = localizedPath(val, normalizedBase);
+        if (targetPath !== window.location.pathname) {
+          window.location.assign(`${targetPath}${window.location.search}${window.location.hash}`);
+        }
+      }
+    }
   });
 
   subscribeTheme(() => {

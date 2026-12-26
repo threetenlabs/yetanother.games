@@ -6,7 +6,7 @@ import {
   subscribeAuthProfile,
   type ThreeTenProfile,
 } from './firebase.ts';
-import { subscribeLocale, t } from './i18n.ts';
+import { getCurrentLocale, localizedPath, subscribeLocale, t } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
 
 export interface HeaderAuthUser {
@@ -169,7 +169,7 @@ export function mountHomeHeaderAuth(): void {
         renderModal();
       },
       onOpenProfile: () => {
-        window.location.href = '/stats/';
+        window.location.href = localizedPath(getCurrentLocale(), '/stats/');
       },
       onSignOut: async () => {
         await signOutWeb();
@@ -181,12 +181,7 @@ export function mountHomeHeaderAuth(): void {
     activeProfile = profile;
     authReady = ready;
     identifyAnalyticsUser(profile?.uid ?? null, { provider: profile?.provider });
-    subscribeLocale(() => {
     renderBar();
-    if (modalOpen) renderModal();
-  });
-
-  renderBar();
   });
 
   subscribeLocale(() => {

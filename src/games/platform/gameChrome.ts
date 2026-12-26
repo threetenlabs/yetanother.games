@@ -1,4 +1,4 @@
-import { t, type TranslationKey } from './i18n.ts';
+import { getCurrentLocale, localizedPath, t, type TranslationKey } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
 
 /**
@@ -82,8 +82,9 @@ export function renderGameSwitcherMenu(currentId: ActiveGameId, open: boolean): 
             </div>
           `;
         }
+        const targetHref = localizedPath(getCurrentLocale(), g.href);
         return `
-          <a class="ttl-sw-item ${isCurrent ? 'current' : ''}" href="${g.href}" role="menuitem" ${isCurrent ? 'aria-current="page"' : ''}>
+          <a class="ttl-sw-item ${isCurrent ? 'current' : ''}" href="${targetHref}" role="menuitem" ${isCurrent ? 'aria-current="page"' : ''}>
             ${iconHtml}
             <div class="ttl-sw-copy">
               <div class="ttl-sw-name">${g.name}</div>

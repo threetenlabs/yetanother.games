@@ -1,10 +1,14 @@
 ---
+import type { SupportedLocale } from '../games/platform/i18n.ts';
+import { localizedPath, SEO_CONTENT } from '../i18n/seo.ts';
+
 interface FaqItem {
   q: string;
   a: string;
 }
 
 interface Props {
+  lang?: SupportedLocale;
   currentId: 'yarp' | 'yads' | 'yapp';
   kicker: string;
   heading: string;
@@ -14,38 +18,39 @@ interface Props {
   faqs: FaqItem[];
 }
 
-const { currentId, kicker, heading, summary, rules, tips, faqs } = Astro.props;
+const { lang = 'en', currentId, kicker, heading, summary, rules, tips, faqs } = Astro.props;
+const ui = SEO_CONTENT[lang].ui;
 
 const ALL_GAMES = [
   {
-    id: 'yapp',
+    id: 'yapp' as const,
     name: 'Y.A.P.P.',
-    desc: 'Daily continuous path & grid puzzle',
-    href: '/yapp/',
+    desc: ui.moreDescs.yapp,
+    href: localizedPath(lang, '/yapp/'),
     icon: '/img/yapp/icon.svg',
   },
   {
-    id: 'yads',
+    id: 'yads' as const,
     name: 'Y.A.D.S.',
-    desc: 'Guaranteed-winnable dragon solitaire',
-    href: '/yads/',
+    desc: ui.moreDescs.yads,
+    href: localizedPath(lang, '/yads/'),
     icon: '/img/yads/icon.svg',
   },
   {
-    id: 'yarp',
+    id: 'yarp' as const,
     name: 'Y.A.R.P.',
-    desc: 'Ricochet sliding puzzle with exact Optimal',
-    href: '/yarp/',
+    desc: ui.moreDescs.yarp,
+    href: localizedPath(lang, '/yarp/'),
     icon: '/img/yarp/icon.svg',
   },
   {
-    id: 'yass',
+    id: 'yass' as const,
     name: 'Y.A.S.S.',
-    desc: '1, 2 & 4-suit Spider Solitaire',
+    desc: ui.moreDescs.yass,
     href: '/play/',
     icon: '/img/yass/icon-256.webp',
   },
-] as const;
+];
 
 const others = ALL_GAMES.filter((g) => g.id !== currentId);
 ---
@@ -57,20 +62,20 @@ const others = ALL_GAMES.filter((g) => g.id !== currentId);
         <h2 id="about-game-heading">{heading}</h2>
         <p>{summary}</p>
 
-        <h3>Rules at a glance</h3>
+        <h3>{ui.rulesHeading}</h3>
         <ul>
           {rules.map((r) => <li>{r}</li>)}
         </ul>
 
-        <h3>Tips for higher Daily scores</h3>
+        <h3>{ui.tipsHeading}</h3>
         <ul>
           {tips.map((t) => <li>{t}</li>)}
         </ul>
       </div>
 
       <div>
-        <div class="ya-seo-kicker">Frequently Asked Questions</div>
-        <h2>Quick Answers</h2>
+        <div class="ya-seo-kicker">{ui.faqKicker}</div>
+        <h2>{ui.faqHeading}</h2>
         <div class="ya-faq-list">
           {faqs.map((item, idx) => (
             <details class="ya-faq-item" open={idx === 0}>
@@ -83,7 +88,7 @@ const others = ALL_GAMES.filter((g) => g.id !== currentId);
     </div>
 
     <div class="ya-more-games">
-      <div class="ya-seo-kicker">More on Yet Another Games</div>
+      <div class="ya-seo-kicker">{ui.moreHeading}</div>
       <div class="ya-more-grid">
         {others.map((g) => (
           <a class="ya-more-card" href={g.href}>
