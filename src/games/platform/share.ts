@@ -8,6 +8,7 @@ import {
 } from './dailyStore.ts';
 import type { LeaderboardDailyStats } from './firebase.ts';
 import type { ActiveGameId } from './gameChrome.ts';
+import { t } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
 
 export type ShareScope = 'puzzle' | 'today';
@@ -713,8 +714,8 @@ export function renderShareModal(params: {
     <div class="ttl-share-backdrop" id="ttlShareBackdrop" role="dialog" aria-modal="true" aria-labelledby="ttlShareTitle">
       <div class="ttl-share-modal">
         <div class="ttl-share-head">
-          <h2 id="ttlShareTitle">Share</h2>
-          <button type="button" class="ttl-share-close" id="btnCloseShare" aria-label="Close">✕</button>
+          <h2 id="ttlShareTitle">${escapeHtml(t('share'))}</h2>
+          <button type="button" class="ttl-share-close" id="btnCloseShare" aria-label="${escapeHtml(t('close'))}">✕</button>
         </div>
 
         ${
@@ -722,10 +723,10 @@ export function renderShareModal(params: {
             ? `
           <div class="ttl-share-tabs" role="tablist">
             <button type="button" class="ttl-share-tab ${activeScope === 'puzzle' ? 'active' : ''}" data-share-scope="puzzle" role="tab">
-              This Puzzle
+              ${escapeHtml(t('this_puzzle'))}
             </button>
             <button type="button" class="ttl-share-tab ${activeScope === 'today' ? 'active' : ''}" data-share-scope="today" role="tab">
-              Today’s Card
+              ${escapeHtml(t('todays_card'))}
             </button>
           </div>
         `
@@ -738,12 +739,12 @@ export function renderShareModal(params: {
           ${
             nativeShare
               ? `
-                <button type="button" class="ttl-share-btn primary" id="btnShareNative">${SHARE_ICON_SVG} Share</button>
-                <button type="button" class="ttl-share-btn secondary" id="btnShareCopyText">${params.copied ? '✓ Copied' : 'Copy'}</button>
+                <button type="button" class="ttl-share-btn primary" id="btnShareNative">${SHARE_ICON_SVG} ${escapeHtml(t('share'))}</button>
+                <button type="button" class="ttl-share-btn secondary" id="btnShareCopyText">${escapeHtml(params.copied ? t('copied') : t('copy'))}</button>
               `
               : `
-                <button type="button" class="ttl-share-btn primary" id="btnShareCopyText">${params.copied ? '✓ Copied' : 'Copy Result'}</button>
-                <button type="button" class="ttl-share-btn secondary" id="btnShareImage">${params.savedImage ? '✓ Saved PNG' : 'Save Image'}</button>
+                <button type="button" class="ttl-share-btn primary" id="btnShareCopyText">${escapeHtml(params.copied ? t('copied') : t('copy_result'))}</button>
+                <button type="button" class="ttl-share-btn secondary" id="btnShareImage">${escapeHtml(params.savedImage ? t('saved_png') : t('save_image'))}</button>
               `
           }
         </div>

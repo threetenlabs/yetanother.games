@@ -1,0 +1,66 @@
+import {
+  applyLocaleToDocument,
+  getCurrentLocale,
+  setLocale,
+  subscribeLocale,
+  t,
+  type SupportedLocale,
+} from './i18n.ts';
+import {
+  initThemeWatcher,
+  MOON_ICON_SVG,
+  resolveTheme,
+  subscribeTheme,
+  SUN_ICON_SVG,
+  toggleTheme,
+} from './theme.ts';
+
+/**
+ * Wires the universal Light/Dark theme toggle (`#ttlThemeToggle`) and
+ * 6-language selector (`#ttlLangSelect`) present in the site header on every page.
+ */
+export function mountSitePrefs(): void {
+  if (typeof document === 'undefined') return;
+
+  initThemeWatcher();
+  applyLocaleToDocument(getCurrentLocale());
+
+  const themeBtn = document.getElementById('ttlThemeToggle');
+  const langSelect = document.getElementById('ttlLangSelect') as HTMLSelectElement | null;
+
+  const paintThemeBtn = () => {
+    if (!themeBtn) return;
+    const isDark = resolveTheme() === 'dark';
+    themeBtn.innerHTML = isDark ? SUN_ICON_SVG : MOON_ICON_SVG;
+    const label = isDark ? t('theme_toggle_light') : t('theme_toggle_dark');
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.setAttribute('title', label);
+  };
+
+  const paintLangSelect = (loc: SupportedLocale) => {
+    if (!langSelect) return;
+    langSelect.value = loc;
+    langSelect.setAttribute('aria-label', t('lang_label', undefined, loc));
+  };
+
+  paintThemeBtn();
+  paintLangSelect(getCurrentLocale());
+
+  themeBtn?.addEventListener('click', () => {
+    toggleTheme();
+  });
+
+  langSelect?.addEventListener('change', () => {
+    const val = langSelect.value as SupportedLocale;
+    setLocale(val);
+  });
+
+  subscribeTheme(() => {
+    paintThemeBtn();
+  });
+
+  subscribeLocale((loc) => {
+    paintLangSelect(loc);
+    paintThemeBtn();
+  });
+}

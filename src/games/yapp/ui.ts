@@ -42,6 +42,7 @@ import {
   type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
+import { formatTierLabel, subscribeLocale, t } from '../platform/i18n.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
 import {
   avatarUrlForUid,
@@ -874,9 +875,9 @@ export function mountYapp(root: HTMLElement): void {
         <div class="ttl-pause-overlay">
           <div class="ttl-pause-box">
             <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${spec.label}` : `Free Play · ${spec.label}`}</span>
-            <h2>Paused</h2>
+            <h2>${escapeHtml(t('paused'))}</h2>
             <p><strong>${formatElapsed(ctrl.elapsedSec)}</strong></p>
-            <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume</button>
+            <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} ${escapeHtml(t('resume'))}</button>
           </div>
         </div>
       `;
@@ -904,8 +905,8 @@ export function mountYapp(root: HTMLElement): void {
                     ? `<button type="button" class="yp-btn yp-btn-amber" id="btnNewFreeWin">Next Board →</button>`
                     : ''
               }
-              <button type="button" class="yp-btn ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} Share Result</button>
-              <button type="button" class="yp-btn" id="btnDismissVictory">View Board</button>
+              <button type="button" class="yp-btn ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
+              <button type="button" class="yp-btn" id="btnDismissVictory">${escapeHtml(t('view_board'))}</button>
             </div>
           </div>
         </div>
@@ -1079,19 +1080,19 @@ export function mountYapp(root: HTMLElement): void {
       <div class="ttl-mobile-switcher" aria-label="Puzzle mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes">
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}</button>
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">Free Play</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
-          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `Sweep ${sweepCount}/3` : `Seed ${ctrl.board.seed}`}</span>
+          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.board.seed}`}</span>
         </div>
         <div class="ttl-ms-tiers">
           ${(['easy', 'medium', 'hard'] as DifficultyTier[])
-            .map((t) => {
-              const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[t] : null;
+            .map((tierKey) => {
+              const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[tierKey] : null;
               return `
-                <button type="button" class="ttl-ms-tier ${ctrl.tier === t ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${t}">
-                  <span>${YAPP_TIER_CONFIG[t].label}</span>
-                  ${comp ? `<span>✓</span>` : `<span style="opacity:0.7;">${YAPP_TIER_CONFIG[t].shortLabel}</span>`}
+                <button type="button" class="ttl-ms-tier ${ctrl.tier === tierKey ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${tierKey}">
+                  <span>${escapeHtml(formatTierLabel(tierKey))}</span>
+                  ${comp ? `<span>✓</span>` : `<span style="opacity:0.7;">${YAPP_TIER_CONFIG[tierKey].shortLabel}</span>`}
                 </button>
               `;
             })
@@ -1108,29 +1109,29 @@ export function mountYapp(root: HTMLElement): void {
           <div class="yapp-stage-bar">
             <div class="yapp-metrics">
               <div class="yapp-metric">
-                <span class="yapp-metric-label">Cells</span>
+                <span class="yapp-metric-label">${escapeHtml(t('cells'))}</span>
                 <span class="yapp-metric-val amber" id="yappCellsVal">${ctrl.path.length}/${ctrl.board.totalCells}</span>
               </div>
               <div class="yapp-metric">
-                <span class="yapp-metric-label">Trims</span>
+                <span class="yapp-metric-label">${escapeHtml(t('trims'))}</span>
                 <span class="yapp-metric-val" id="yappTrimsVal">${shownTrims}</span>
               </div>
               <div class="yapp-metric">
-                <span class="yapp-metric-label">Time</span>
+                <span class="yapp-metric-label">${escapeHtml(t('time'))}</span>
                 <span class="ttl-time-row">
                   <span class="yapp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yappClock">${formatElapsed(shownSec)}</span>
                   ${
                     ctrl.canPause()
-                      ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="Pause timer" title="Pause game">${PAUSE_ICON_SVG}</button>`
+                      ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
                       : ''
                   }
                 </span>
               </div>
             </div>
             <div class="yapp-stage-actions">
-              <button type="button" class="yp-stage-btn ${hintPlaying ? 'is-hinting' : ''}" id="btnHint" ${ctrl.solved || boardBlocked ? 'disabled' : ''} title="${hintPlaying ? 'Stop hint (Key H)' : 'Highlight legal next squares (Key H)'}">${HINT_BULB_SVG} ${hintPlaying ? 'Stop' : 'Hint'}</button>
-              <button type="button" class="yp-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.path.length <= 1 ? 'disabled' : ''}>↶ Step</button>
-              <button type="button" class="yp-stage-btn" id="btnClear" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.path.length <= 1 && !ctrl.solved) ? 'disabled' : ''}>↺ Clear</button>
+              <button type="button" class="yp-stage-btn ${hintPlaying ? 'is-hinting' : ''}" id="btnHint" ${ctrl.solved || boardBlocked ? 'disabled' : ''}>${HINT_BULB_SVG} ${escapeHtml(hintPlaying ? t('stop') : t('hint'))}</button>
+              <button type="button" class="yp-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.path.length <= 1 ? 'disabled' : ''}>↶ ${escapeHtml(t('step'))}</button>
+              <button type="button" class="yp-stage-btn" id="btnClear" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.path.length <= 1 && !ctrl.solved) ? 'disabled' : ''}>↺ ${escapeHtml(t('clear'))}</button>
             </div>
           </div>
 
@@ -1169,18 +1170,18 @@ export function mountYapp(root: HTMLElement): void {
         <aside class="yapp-side">
           <div class="yp-card yp-card-mode-desktop">
             <div class="yp-mode-tabs">
-              <button type="button" class="yp-mode-tab ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}</button>
-              <button type="button" class="yp-mode-tab ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">Free Play</button>
+              <button type="button" class="yp-mode-tab ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+              <button type="button" class="yp-mode-tab ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
             </div>
 
             <div class="yp-tier-grid">
               ${(['easy', 'medium', 'hard'] as DifficultyTier[])
-                .map((t) => {
-                  const s = YAPP_TIER_CONFIG[t];
-                  const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[t] : null;
+                .map((tierKey) => {
+                  const s = YAPP_TIER_CONFIG[tierKey];
+                  const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[tierKey] : null;
                   return `
-                    <button type="button" class="yp-tier-btn ${ctrl.tier === t ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${t}">
-                      <span class="yp-tier-name">${s.label}</span>
+                    <button type="button" class="yp-tier-btn ${ctrl.tier === tierKey ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${tierKey}">
+                      <span class="yp-tier-name">${escapeHtml(formatTierLabel(tierKey))}</span>
                       <span class="yp-tier-sub">${comp ? `✓ ${formatElapsed(comp.elapsedSec)}` : s.shortLabel}</span>
                     </button>
                   `;
@@ -1216,7 +1217,7 @@ export function mountYapp(root: HTMLElement): void {
                       </div>
                       ${submitStatus && ctrl.mode === 'daily' ? `<div style="font-size:0.76rem;color:#93c5fd;margin:-4px 0 10px;">${escapeHtml(submitStatus)}</div>` : ''}
                       <div class="yp-result-actions">
-                        <button type="button" class="yp-btn yp-btn-amber ttl-inline-share-btn" id="btnSideShare">${SHARE_ICON_SVG} Share Result</button>
+                        <button type="button" class="yp-btn yp-btn-amber ttl-inline-share-btn" id="btnSideShare">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                         ${
                           ctrl.mode === 'daily' && nextTier
                             ? `<button type="button" class="yp-btn" id="btnSideNextDaily">Play ${YAPP_TIER_CONFIG[nextTier].label} →</button>`
@@ -1910,6 +1911,10 @@ export function mountYapp(root: HTMLElement): void {
   watchDailyRollover({
     mountedDateKey: dateKey,
     isMidAttempt: () => !ctrl.solved && !ctrl.isBoardBlocked() && ctrl.path.length > 1,
+  });
+
+  subscribeLocale(() => {
+    render();
   });
 
   render();

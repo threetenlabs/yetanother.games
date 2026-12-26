@@ -865,5 +865,39 @@ import Base from '../../layouts/Base.astro';
       .hub-cal-cell { border-radius: 8px; }
       .hub-trophy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    html[data-theme='dark'] .hub-tab.active,
+    html[data-theme='dark'] .hub-pill.active,
+    html[data-theme='dark'] .hub-tier-tab.active,
+    html[data-theme='dark'] .hub-cal-cell.is-selected,
+    html[data-theme='dark'] .hub-signin-btn,
+    html[data-theme='dark'] .hub-auth-btn.apple {
+      background: #f1f5f9;
+      border-color: #f1f5f9;
+      color: #0c1018;
+    }
+
+    html[data-theme='dark'] .hub-today-chip.is-complete,
+    html[data-theme='dark'] .hub-lb-row.is-me,
+    html[data-theme='dark'] .hub-cal-cell.is-full,
+    html[data-theme='dark'] .hub-tier-slot.perf {
+      background: rgba(234, 179, 8, 0.14);
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+
+    html[data-theme='dark'] .hub-all3-pill {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+    }
+
+    html[data-theme='dark'] .hub-inspect-earned {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+    }
+
+    html[data-theme='dark'] .hub-lab-badge {
+      background: #facc15;
+      color: #0c1018;
+    }
   </style>
 </Base>

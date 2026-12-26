@@ -1,3 +1,6 @@
+import { t, type TranslationKey } from './i18n.ts';
+import { escapeHtml } from './profile.ts';
+
 /**
  * Shared animated "How to Play" tutorial modals for Three Ten Labs puzzle games.
  * Each slide pairs 1–2 concise sentences with a live looping CSS/SVG micro-animation
@@ -224,41 +227,41 @@ export function renderTutorialModal(params: {
   const idx = Math.max(0, Math.min(slides.length - 1, params.step));
   const slide = slides[idx];
   const isLast = idx === slides.length - 1;
-  const label =
-    params.gameId === 'yarp'
-      ? 'How to Play Y.A.R.P.'
-      : params.gameId === 'yads'
-        ? 'How to Play Y.A.D.S.'
-        : 'How to Play Y.A.P.P.';
+  const titleKey = `tut_${params.gameId}_${idx + 1}_title` as TranslationKey;
+  const bodyKey = `tut_${params.gameId}_${idx + 1}_body` as TranslationKey;
+  const titleText = t(titleKey);
+  const bodyText = t(bodyKey);
+  const kickerText = `${idx + 1} / ${slides.length}`;
+  const label = `${t('how_to_play')} ${params.gameId.toUpperCase()}`;
 
   return `
-    <div class="ttl-tut-backdrop" id="tutorialBackdrop" role="dialog" aria-modal="true" aria-label="${label}">
+    <div class="ttl-tut-backdrop" id="tutorialBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(label)}">
       <div class="ttl-tut-card">
         <div class="ttl-tut-head">
           <div>
-            <span class="tag">${slide.kicker}</span>
-            <h2>${slide.title}</h2>
+            <span class="tag">${kickerText}</span>
+            <h2>${escapeHtml(titleText)}</h2>
           </div>
-          <button type="button" class="ttl-tut-close" id="btnCloseTutorial" aria-label="Close tutorial">✕</button>
+          <button type="button" class="ttl-tut-close" id="btnCloseTutorial" aria-label="${escapeHtml(t('close'))}">✕</button>
         </div>
 
         ${slide.stageHtml}
 
-        <p class="ttl-tut-body">${slide.body}</p>
+        <p class="ttl-tut-body">${escapeHtml(bodyText)}</p>
 
         <div class="ttl-tut-foot">
           <div class="ttl-tut-dots" aria-hidden="true">
             ${slides
               .map(
                 (_, i) =>
-                  `<button type="button" class="ttl-tut-dot ${i === idx ? 'active' : ''}" data-tut-step="${i}" aria-label="Slide ${i + 1}"></button>`
+                  `<button type="button" class="ttl-tut-dot ${i === idx ? 'active' : ''}" data-tut-step="${i}" aria-label="${i + 1}"></button>`
               )
               .join('')}
           </div>
           <div class="ttl-tut-nav">
-            ${idx > 0 ? `<button type="button" class="ttl-tut-btn" id="btnTutPrev">← Back</button>` : ''}
+            ${idx > 0 ? `<button type="button" class="ttl-tut-btn" id="btnTutPrev">← ${escapeHtml(t('back'))}</button>` : ''}
             <button type="button" class="ttl-tut-btn primary" id="${isLast ? 'btnTutDone' : 'btnTutNext'}">
-              ${isLast ? 'Got it — Let’s Play!' : 'Next →'}
+              ${escapeHtml(isLast ? t('play_now') : `${t('next')} →`)}
             </button>
           </div>
         </div>

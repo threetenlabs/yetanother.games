@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
 
 /**
@@ -12,7 +13,7 @@ interface SwitcherGame {
   id: 'yass' | 'yarp' | 'yads' | 'yapp';
   num: string;
   name: string;
-  tagline: string;
+  taglineKey: TranslationKey;
   href: string | null;
   icon: string | null;
 }
@@ -22,7 +23,7 @@ const CATALOG_GAMES: readonly SwitcherGame[] = [
     id: 'yass',
     num: '01',
     name: 'Y.A.S.S.',
-    tagline: 'Spider Solitaire',
+    taglineKey: 'game_yass_sub',
     href: '/play/',
     icon: '/img/yass/icon-256.webp',
   },
@@ -30,7 +31,7 @@ const CATALOG_GAMES: readonly SwitcherGame[] = [
     id: 'yarp',
     num: '02',
     name: 'Y.A.R.P.',
-    tagline: 'Ricochet Puzzle',
+    taglineKey: 'game_yarp_sub',
     href: '/yarp/',
     icon: '/img/yarp/icon.svg',
   },
@@ -38,7 +39,7 @@ const CATALOG_GAMES: readonly SwitcherGame[] = [
     id: 'yads',
     num: '03',
     name: 'Y.A.D.S.',
-    tagline: 'Dragon Solitaire',
+    taglineKey: 'game_yads_sub',
     href: '/yads/',
     icon: '/img/yads/icon.svg',
   },
@@ -46,7 +47,7 @@ const CATALOG_GAMES: readonly SwitcherGame[] = [
     id: 'yapp',
     num: '04',
     name: 'Y.A.P.P.',
-    tagline: 'Path Puzzle',
+    taglineKey: 'game_yapp_sub',
     href: '/yapp/',
     icon: '/img/yapp/icon.svg',
   },
@@ -75,9 +76,9 @@ export function renderGameSwitcherMenu(currentId: ActiveGameId, open: boolean): 
               ${iconHtml}
               <div class="ttl-sw-copy">
                 <div class="ttl-sw-name">${g.name}</div>
-                <div class="ttl-sw-sub">${g.tagline}</div>
+                <div class="ttl-sw-sub">${escapeHtml(t(g.taglineKey))}</div>
               </div>
-              <span class="ttl-sw-badge">Soon</span>
+              <span class="ttl-sw-badge">${escapeHtml(t('soon'))}</span>
             </div>
           `;
         }
@@ -86,9 +87,9 @@ export function renderGameSwitcherMenu(currentId: ActiveGameId, open: boolean): 
             ${iconHtml}
             <div class="ttl-sw-copy">
               <div class="ttl-sw-name">${g.name}</div>
-              <div class="ttl-sw-sub">${g.tagline}</div>
+              <div class="ttl-sw-sub">${escapeHtml(t(g.taglineKey))}</div>
             </div>
-            ${isCurrent ? `<span class="ttl-sw-badge active">Playing</span>` : `<span class="ttl-sw-arrow" aria-hidden="true">→</span>`}
+            ${isCurrent ? `<span class="ttl-sw-badge active">${escapeHtml(t('playing'))}</span>` : `<span class="ttl-sw-arrow" aria-hidden="true">→</span>`}
           </a>
         `;
       }).join('')}
@@ -130,7 +131,7 @@ export function renderSignedInAccountStrip(
     <div class="ttl-account-strip">
       <span class="ttl-account-badge">${icon}<span>${label}</span></span>
       <span class="ttl-account-email" title="${escapeHtml(cleanEmail || label)}">${
-        cleanEmail ? escapeHtml(cleanEmail) : `Signed in with ${label}`
+        cleanEmail ? escapeHtml(cleanEmail) : escapeHtml(t('signed_in_with', { provider: label }))
       }</span>
     </div>
   `;
@@ -141,12 +142,12 @@ export function renderSignedInAccountStrip(
  * hides "prod" in production, keeps "nonprod" clearly flagged in non-prod.
  */
 export function formatLeaderboardBadge(live: boolean, env: 'prod' | 'nonprod'): string {
-  if (!live) return 'Offline';
-  return env === 'prod' ? 'Global' : `Global · ${env}`;
+  if (!live) return t('offline');
+  return env === 'prod' ? t('global') : `${t('global')} · ${env}`;
 }
 
 export function renderHowToPlayLabel(): string {
-  return `${GUIDE_ICON_SVG}<span class="ttl-guide-full">How to Play</span><span class="ttl-guide-short">Guide</span>`;
+  return `${GUIDE_ICON_SVG}<span class="ttl-guide-full">${escapeHtml(t('how_to_play'))}</span><span class="ttl-guide-short">${escapeHtml(t('guide'))}</span>`;
 }
 
 export interface SwitchConfirmState {
@@ -160,19 +161,19 @@ export interface SwitchConfirmState {
 
 export function renderSwitchConfirmModal(pending: SwitchConfirmState | null): string {
   if (!pending) return '';
-  const heading = pending.isDaily ? 'Switch puzzles?' : 'Leave current game?';
+  const heading = pending.isDaily ? t('switch_daily_title') : t('switch_free_title');
   const body = pending.isDaily
-    ? `Your ${pending.currentTierLabel} Daily progress and timer will pause so you can finish it later.`
-    : `Your current Free Play progress will be replaced.`;
+    ? t('switch_daily_body', { tier: pending.currentTierLabel })
+    : t('switch_free_body');
 
   return `
     <div class="ttl-confirm-backdrop" id="switchConfirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="ttlConfirmTitle">
       <div class="ttl-confirm-card">
-        <h2 id="ttlConfirmTitle">${heading}</h2>
-        <p>${body}</p>
+        <h2 id="ttlConfirmTitle">${escapeHtml(heading)}</h2>
+        <p>${escapeHtml(body)}</p>
         <div class="ttl-confirm-actions">
-          <button type="button" class="ttl-confirm-btn primary" id="btnConfirmKeepPlaying">Keep Playing</button>
-          <button type="button" class="ttl-confirm-btn secondary" id="btnConfirmProceed">${pending.actionLabel}</button>
+          <button type="button" class="ttl-confirm-btn primary" id="btnConfirmKeepPlaying">${escapeHtml(t('keep_playing'))}</button>
+          <button type="button" class="ttl-confirm-btn secondary" id="btnConfirmProceed">${escapeHtml(pending.actionLabel)}</button>
         </div>
       </div>
     </div>

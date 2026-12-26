@@ -42,6 +42,7 @@ import {
   type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
+import { formatTierLabel, subscribeLocale, t } from '../platform/i18n.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
 import {
   avatarUrlForUid,
@@ -783,18 +784,18 @@ export function mountYarpApp(root: HTMLElement): void {
       <div class="ttl-mobile-switcher" aria-label="Mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes" role="tablist">
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}</button>
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">Free Play</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
-          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `Sweep ${sweepCount}/3` : `Seed ${ctrl.board.seed}`}</span>
+          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.board.seed}`}</span>
         </div>
         <div class="ttl-ms-tiers">
           ${(['easy', 'medium', 'hard'] as DifficultyTier[])
-            .map((t) => {
-              const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[t] : null;
+            .map((tierKey) => {
+              const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[tierKey] : null;
               return `
-                <button type="button" class="ttl-ms-tier ${ctrl.tier === t ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${t}">
-                  <span>${TIER_CONFIG[t].label}</span>
+                <button type="button" class="ttl-ms-tier ${ctrl.tier === tierKey ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${tierKey}">
+                  <span>${escapeHtml(formatTierLabel(tierKey))}</span>
                   ${comp ? `<span>✓</span>` : ''}
                 </button>
               `;
@@ -819,28 +820,28 @@ export function mountYarpApp(root: HTMLElement): void {
           <div class="yarp-stage-bar">
             <div class="yarp-metrics">
               <div class="yarp-metric">
-                <span class="yarp-metric-label">Moves</span>
+                <span class="yarp-metric-label">${escapeHtml(t('moves'))}</span>
                 <span class="yarp-metric-val">${shownMoves}</span>
               </div>
               <div class="yarp-metric">
-                <span class="yarp-metric-label">Optimal</span>
+                <span class="yarp-metric-label">${escapeHtml(t('optimal'))}</span>
                 <span class="yarp-metric-val accent">${optLen}</span>
               </div>
               <div class="yarp-metric">
-                <span class="yarp-metric-label">Time</span>
+                <span class="yarp-metric-label">${escapeHtml(t('time'))}</span>
                 <span class="ttl-time-row">
                   <span class="yarp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
                   ${
                     ctrl.canPause()
-                      ? `<button type="button" class="ttl-pause-mini-btn light" id="btnPauseGame" aria-label="Pause timer" title="Pause game">${PAUSE_ICON_SVG}</button>`
+                      ? `<button type="button" class="ttl-pause-mini-btn light" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
                       : ''
                   }
                 </span>
               </div>
             </div>
             <div class="yarp-stage-actions">
-              <button class="y-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.undoStack.length === 0 ? 'disabled' : ''}>↶ Undo</button>
-              <button class="y-stage-btn" id="btnReset" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.moveLog.length === 0 && !ctrl.solved) ? 'disabled' : ''}>↺ Reset</button>
+              <button class="y-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.undoStack.length === 0 ? 'disabled' : ''}>↶ ${escapeHtml(t('undo'))}</button>
+              <button class="y-stage-btn" id="btnReset" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.moveLog.length === 0 && !ctrl.solved) ? 'disabled' : ''}>↺ ${escapeHtml(t('reset'))}</button>
             </div>
           </div>
 
@@ -941,9 +942,9 @@ export function mountYarpApp(root: HTMLElement): void {
             <div class="ttl-pause-overlay">
               <div class="ttl-pause-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}` : `Free Play · ${TIER_CONFIG[ctrl.tier].label}`}</span>
-                <h2>Paused</h2>
+                <h2>${escapeHtml(t('paused'))}</h2>
                 <p><strong>${formatElapsed(shownSec)}</strong></p>
-                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume</button>
+                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} ${escapeHtml(t('resume'))}</button>
               </div>
             </div>
           `
@@ -973,7 +974,7 @@ export function mountYarpApp(root: HTMLElement): void {
                         ? `<button class="y-btn y-btn-cyan" id="btnVictoryNextFree">New Board →</button>`
                         : ''
                   }
-                  <button class="y-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} Share Result</button>
+                  <button class="y-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                   ${
                     ctrl.mode === 'free' && !isPerfectWin
                       ? `<button class="y-dark-btn" id="btnVictoryRetry">↺ Retry Same Board</button>`
@@ -992,23 +993,23 @@ export function mountYarpApp(root: HTMLElement): void {
           <div class="yarp-card ttl-desktop-only-switcher">
             <div class="yarp-mode-tabs" role="tablist">
               <button class="yarp-mode-tab ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily" role="tab">
-                ${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}
+                ${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}
               </button>
-              <button class="yarp-mode-tab ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free" role="tab">Free Play</button>
+              <button class="yarp-mode-tab ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free" role="tab">${escapeHtml(t('free_play'))}</button>
             </div>
 
             <div class="yarp-tier-grid">
               ${(['easy', 'medium', 'hard'] as DifficultyTier[])
-                .map((t) => {
+                .map((tierKey) => {
                   const showPersonal = Boolean(ctrl.signedInUser || (!authReady && ctrl.mode === 'daily'));
-                  const comp = ctrl.mode === 'daily' && showPersonal ? dayComp[t] : null;
-                  const label = TIER_CONFIG[t].label;
+                  const comp = ctrl.mode === 'daily' && showPersonal ? dayComp[tierKey] : null;
+                  const label = formatTierLabel(tierKey);
                   const sub = comp
                     ? `✓ ${comp.moves}/${comp.optimal}`
-                    : `${TIER_CONFIG[t].minOptimal}–${TIER_CONFIG[t].maxOptimal} moves`;
+                    : `${TIER_CONFIG[tierKey].minOptimal}–${TIER_CONFIG[tierKey].maxOptimal}`;
                   return `
-                    <button class="yarp-tier-btn ${ctrl.tier === t ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${t}">
-                      <span class="yarp-tier-name">${label}</span>
+                    <button class="yarp-tier-btn ${ctrl.tier === tierKey ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${tierKey}">
+                      <span class="yarp-tier-name">${escapeHtml(label)}</span>
                       <span class="yarp-tier-sub">${sub}</span>
                     </button>
                   `;
@@ -1055,7 +1056,7 @@ export function mountYarpApp(root: HTMLElement): void {
                   : ''
               }
               <div class="yarp-result-actions">
-                <button class="y-btn y-btn-cyan ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} Share Result</button>
+                <button class="y-btn y-btn-cyan ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                 ${
                   nextDailyTier
                     ? `<button class="y-dark-btn" id="btnNextDaily">Play ${TIER_CONFIG[nextDailyTier].label} →</button>`
@@ -1827,6 +1828,10 @@ export function mountYarpApp(root: HTMLElement): void {
   watchDailyRollover({
     mountedDateKey: dateKey,
     isMidAttempt: () => !ctrl.solved && !ctrl.isBoardBlocked() && ctrl.moveLog.length > 0,
+  });
+
+  subscribeLocale(() => {
+    render();
   });
 
   render();

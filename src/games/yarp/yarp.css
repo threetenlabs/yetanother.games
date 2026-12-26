@@ -1446,3 +1446,104 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+
+/* Dark Mode — Midnight Drafting Board for Y.A.R.P. */
+html[data-theme='dark'] .yarp-stage {
+  background: #141b28;
+  border-color: rgba(226, 232, 240, 0.14);
+}
+
+html[data-theme='dark'] .yarp-goal-strip {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(226, 232, 240, 0.12);
+  color: #cbd5e1;
+}
+
+html[data-theme='dark'] .yarp-goal-strip strong {
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .yarp-metric-lbl {
+  color: #94a3b8;
+}
+
+html[data-theme='dark'] .yarp-metric-val {
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .y-stage-btn {
+  background: #1e293b;
+  border-color: rgba(226, 232, 240, 0.16);
+  color: #f1f5f9;
+}
+
+html[data-theme='dark'] .y-stage-btn:hover:not(:disabled) {
+  background: #273449;
+  border-color: rgba(226, 232, 240, 0.34);
+}
+
+html[data-theme='dark'] .yarp-board-frame {
+  border-color: #475569;
+  background: #1a2334;
+}
+
+html[data-theme='dark'] .yarp-cell {
+  background: #1a2334;
+  border-right-color: rgba(226, 232, 240, 0.08);
+  border-bottom-color: rgba(226, 232, 240, 0.08);
+}
+
+html[data-theme='dark'] .yarp-cell.alt {
+  background: #161f2e;
+}
+
+html[data-theme='dark'] .yarp-cell.wt { border-top-color: #cbd5e1; }
+html[data-theme='dark'] .yarp-cell.wr { border-right-color: #cbd5e1; }
+html[data-theme='dark'] .yarp-cell.wb { border-bottom-color: #cbd5e1; }
+html[data-theme='dark'] .yarp-cell.wl { border-left-color: #cbd5e1; }
+
+html[data-theme='dark'] .yarp-start-overlay,
+html[data-theme='dark'] .yarp-gate-overlay {
+  background: rgba(12, 16, 24, 0.8);
+}
+
+html[data-theme='dark'] .yarp-board-foot {
+  color: #94a3b8;
+}
+
+html[data-theme='dark'] .y-btn-primary,
+html[data-theme='dark'] .yarp-mode-tab.active,
+html[data-theme='dark'] .yarp-tier-btn.active {
+  background: #f1f5f9;
+  border-color: #f1f5f9;
+  color: #0c1018;
+}
+
+html[data-theme='dark'] .yarp-tier-btn.done {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+html[data-theme='dark'] .yarp-tier-btn.active.done {
+  background: #f1f5f9;
+  color: #0c1018;
+}
+
+html[data-theme='dark'] .yarp-lb-row.is-me {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+html[data-theme='dark'] .yarp-profile-hero,
+html[data-theme='dark'] .yarp-text-input,
+html[data-theme='dark'] .yarp-avatar-choice {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+html[data-theme='dark'] .yarp-avatar-choice.active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}

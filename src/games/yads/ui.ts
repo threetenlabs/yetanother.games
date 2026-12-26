@@ -42,6 +42,7 @@ import {
   type SwitchConfirmState,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
+import { formatTierLabel, subscribeLocale, t } from '../platform/i18n.ts';
 import type { LeaderboardEntry } from '../platform/leaderboard.ts';
 import {
   avatarUrlForUid,
@@ -1251,18 +1252,18 @@ export function mountYadsApp(root: HTMLElement): void {
       <div class="ttl-mobile-switcher" aria-label="Mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes" role="tablist">
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}</button>
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">Free Play</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
-          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `Sweep ${sweepCount}/3` : `Seed ${ctrl.deal.seed}`}</span>
+          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.deal.seed}`}</span>
         </div>
         <div class="ttl-ms-tiers">
           ${(['easy', 'medium', 'hard'] as DifficultyTier[])
-            .map((t) => {
-              const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[t] : null;
+            .map((tierKey) => {
+              const comp = ctrl.mode === 'daily' && showPersonalDaily ? dayComp[tierKey] : null;
               return `
-                <button type="button" class="ttl-ms-tier ${ctrl.tier === t ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${t}">
-                  <span>${YADS_TIER_CONFIG[t].label}</span>
+                <button type="button" class="ttl-ms-tier ${ctrl.tier === tierKey ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${tierKey}">
+                  <span>${escapeHtml(formatTierLabel(tierKey))}</span>
                   ${comp ? `<span>✓</span>` : ''}
                 </button>
               `;
@@ -1298,29 +1299,29 @@ export function mountYadsApp(root: HTMLElement): void {
           <div class="yads-stage-bar">
             <div class="yads-metrics">
               <div class="yads-metric">
-                <span class="yads-metric-label">Moves</span>
+                <span class="yads-metric-label">${escapeHtml(t('moves'))}</span>
                 <span class="yads-metric-val">${shownMoves}</span>
               </div>
               <div class="yads-metric">
-                <span class="yads-metric-label">Par</span>
+                <span class="yads-metric-label">${escapeHtml(t('par'))}</span>
                 <span class="yads-metric-val gold">${parMoves}</span>
               </div>
               <div class="yads-metric">
-                <span class="yads-metric-label">Time</span>
+                <span class="yads-metric-label">${escapeHtml(t('time'))}</span>
                 <span class="ttl-time-row">
                   <span class="yads-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yadsClock">${formatElapsed(shownSec)}</span>
                   ${
                     ctrl.canPause()
-                      ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="Pause timer" title="Pause game">${PAUSE_ICON_SVG}</button>`
+                      ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
                       : ''
                   }
                 </span>
               </div>
             </div>
             <div class="yads-stage-actions">
-              <button class="yd-stage-btn ${hintPlaying ? 'is-hinting' : ''}" id="btnHint" ${ctrl.solved || boardBlocked ? 'disabled' : ''} title="${hintPlaying ? 'Stop hint preview (Key H)' : 'Preview productive moves left to right (Key H)'}">${HINT_BULB_SVG} ${hintPlaying ? 'Stop' : 'Hint'}</button>
-              <button class="yd-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.undoStack.length === 0 ? 'disabled' : ''}>↶ Undo</button>
-              <button class="yd-stage-btn" id="btnRestart" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.moveLog.length === 0 && !ctrl.solved) ? 'disabled' : ''}>↺ Restart</button>
+              <button class="yd-stage-btn ${hintPlaying ? 'is-hinting' : ''}" id="btnHint" ${ctrl.solved || boardBlocked ? 'disabled' : ''}>${HINT_BULB_SVG} ${escapeHtml(hintPlaying ? t('stop') : t('hint'))}</button>
+              <button class="yd-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.undoStack.length === 0 ? 'disabled' : ''}>↶ ${escapeHtml(t('undo'))}</button>
+              <button class="yd-stage-btn" id="btnRestart" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.moveLog.length === 0 && !ctrl.solved) ? 'disabled' : ''}>↺ ${escapeHtml(t('restart'))}</button>
             </div>
           </div>
           ${hintNoMovesMsg ? `<div class="yads-hint-toast">${hintNoMovesMsg}</div>` : ''}
@@ -1529,9 +1530,9 @@ export function mountYadsApp(root: HTMLElement): void {
             <div class="ttl-pause-overlay">
               <div class="ttl-pause-box">
                 <span class="tag"><span class="status-dot" aria-hidden="true"></span>${ctrl.mode === 'daily' ? `Daily #${puzzleNumber} · ${spec.label}` : `Free Play · ${spec.label}`}</span>
-                <h2>Paused</h2>
+                <h2>${escapeHtml(t('paused'))}</h2>
                 <p><strong>${formatElapsed(shownSec)}</strong></p>
-                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} Resume</button>
+                <button type="button" class="ttl-pause-resume-btn" id="btnResumeGame">${PLAY_ICON_SVG} ${escapeHtml(t('resume'))}</button>
               </div>
             </div>
           `
@@ -1560,7 +1561,7 @@ export function mountYadsApp(root: HTMLElement): void {
                         ? `<button class="yd-btn yd-btn-gold" id="btnVictoryNextFree">New Deal →</button>`
                         : ''
                   }
-                  <button class="yd-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} Share Result</button>
+                  <button class="yd-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                   <button class="yd-dark-btn" id="btnDismissVictory">View Table</button>
                 </div>
               </div>
@@ -1574,21 +1575,21 @@ export function mountYadsApp(root: HTMLElement): void {
           <div class="yads-card-panel ttl-desktop-only-switcher">
             <div class="yads-mode-tabs" role="tablist">
               <button class="yads-mode-tab ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily" role="tab">
-                ${ctrl.signedInUser ? '' : '🔒 '}Daily #${puzzleNumber}
+                ${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}
               </button>
-              <button class="yads-mode-tab ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free" role="tab">Free Play</button>
+              <button class="yads-mode-tab ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free" role="tab">${escapeHtml(t('free_play'))}</button>
             </div>
 
             <div class="yads-tier-grid">
               ${(['easy', 'medium', 'hard'] as DifficultyTier[])
-                .map((t) => {
+                .map((tierKey) => {
                   const showPersonal = Boolean(ctrl.signedInUser || (!authReady && ctrl.mode === 'daily'));
-                  const comp = ctrl.mode === 'daily' && showPersonal ? dayComp[t] : null;
-                  const tSpec = YADS_TIER_CONFIG[t];
-                  const sub = comp ? `✓ ${comp.moves}m` : `${tSpec.dragons.length} Dragon${tSpec.dragons.length > 1 ? 's' : ''}`;
+                  const comp = ctrl.mode === 'daily' && showPersonal ? dayComp[tierKey] : null;
+                  const tSpec = YADS_TIER_CONFIG[tierKey];
+                  const sub = comp ? `✓ ${comp.moves}m` : `${tSpec.dragons.length}🐉`;
                   return `
-                    <button class="yads-tier-btn ${ctrl.tier === t ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${t}">
-                      <span class="yads-tier-name">${tSpec.label}</span>
+                    <button class="yads-tier-btn ${ctrl.tier === tierKey ? 'active' : ''} ${comp ? 'done' : ''}" data-tier="${tierKey}">
+                      <span class="yads-tier-name">${escapeHtml(formatTierLabel(tierKey))}</span>
                       <span class="yads-tier-sub">${sub}</span>
                     </button>
                   `;
@@ -1625,7 +1626,7 @@ export function mountYadsApp(root: HTMLElement): void {
                   : ''
               }
               <div class="yads-result-actions">
-                <button class="yd-btn yd-btn-gold ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} Share Result</button>
+                <button class="yd-btn yd-btn-gold ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                 ${
                   nextDailyTier
                     ? `<button class="yd-dark-btn" id="btnNextDaily">Play ${YADS_TIER_CONFIG[nextDailyTier].label} →</button>`
@@ -2807,6 +2808,10 @@ export function mountYadsApp(root: HTMLElement): void {
   watchDailyRollover({
     mountedDateKey: dateKey,
     isMidAttempt: () => !ctrl.solved && !ctrl.isBoardBlocked() && ctrl.moveLog.length > 0,
+  });
+
+  subscribeLocale(() => {
+    render();
   });
 
   render();

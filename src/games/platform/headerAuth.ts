@@ -6,6 +6,7 @@ import {
   subscribeAuthProfile,
   type ThreeTenProfile,
 } from './firebase.ts';
+import { subscribeLocale, t } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
 
 export interface HeaderAuthUser {
@@ -52,16 +53,16 @@ export function renderHeaderAuth(params: {
       ? `<img class="ttl-hdr-avatar" src="${params.user.photoUrl}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`
       : '';
     const badge = params.user.nameIsGenerated
-      ? `<span class="ttl-hdr-edit-pill">Edit</span>`
+      ? `<span class="ttl-hdr-edit-pill">${escapeHtml(t('edit'))}</span>`
       : `<span class="ttl-hdr-edit-icon" aria-hidden="true">✎</span>`;
     slot.innerHTML = `
       <span class="ttl-hdr-pill">
-        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" title="Edit leaderboard handle &amp; avatar">
+        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" title="${escapeHtml(t('profile_title'))}">
           ${avatar}
           <span class="ttl-hdr-name">${escapeHtml(params.user.name)}</span>
           ${badge}
         </button>
-        <button type="button" class="ttl-hdr-signout" id="ttlHdrSignOutBtn">Sign out</button>
+        <button type="button" class="ttl-hdr-signout" id="ttlHdrSignOutBtn">${escapeHtml(t('sign_out'))}</button>
       </span>
     `;
     slot.querySelector('#ttlHdrProfileBtn')?.addEventListener('click', params.onOpenProfile);
@@ -71,7 +72,7 @@ export function renderHeaderAuth(params: {
       syncSignedInNavState(false);
     }
     slot.innerHTML = `
-      <button type="button" class="ttl-hdr-signin" id="ttlHdrSignInBtn">Sign in</button>
+      <button type="button" class="ttl-hdr-signin" id="ttlHdrSignInBtn">${escapeHtml(t('sign_in'))}</button>
     `;
     slot.querySelector('#ttlHdrSignInBtn')?.addEventListener('click', params.onSignIn);
   }
@@ -125,15 +126,15 @@ export function mountHomeHeaderAuth(): void {
       return;
     }
     host.innerHTML = `
-      <div class="ttl-confirm-backdrop" id="homeAuthBackdrop" role="dialog" aria-modal="true" aria-label="Sign in">
+      <div class="ttl-confirm-backdrop" id="homeAuthBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('sign_in'))}">
         <div class="ttl-confirm-card">
-          <h2>Sign In</h2>
-          <p>Sign in once for Daily boards, shared streaks, and stats across all four games.</p>
+          <h2>${escapeHtml(t('sign_in'))}</h2>
+          <p>${escapeHtml(t('home_signin_body'))}</p>
           ${authError ? `<div style="color:#b91c1c;font-size:0.8rem;margin:-8px 0 12px;">${escapeHtml(authError)}</div>` : ''}
           <div class="ttl-confirm-actions">
-            <button type="button" class="ttl-confirm-btn primary" id="btnHomeApple" ${authBusy ? 'disabled' : ''}>Sign in with Apple</button>
-            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeGoogle" ${authBusy ? 'disabled' : ''}>Sign in with Google</button>
-            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeCloseAuth" style="border-color:transparent;background:transparent;color:var(--muted);">Cancel</button>
+            <button type="button" class="ttl-confirm-btn primary" id="btnHomeApple" ${authBusy ? 'disabled' : ''}>${escapeHtml(t('sign_in_apple'))}</button>
+            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeGoogle" ${authBusy ? 'disabled' : ''}>${escapeHtml(t('sign_in_google'))}</button>
+            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeCloseAuth" style="border-color:transparent;background:transparent;color:var(--muted);">${escapeHtml(t('cancel'))}</button>
           </div>
         </div>
       </div>
@@ -180,7 +181,17 @@ export function mountHomeHeaderAuth(): void {
     activeProfile = profile;
     authReady = ready;
     identifyAnalyticsUser(profile?.uid ?? null, { provider: profile?.provider });
+    subscribeLocale(() => {
     renderBar();
+    if (modalOpen) renderModal();
+  });
+
+  renderBar();
+  });
+
+  subscribeLocale(() => {
+    renderBar();
+    if (modalOpen) renderModal();
   });
 
   renderBar();

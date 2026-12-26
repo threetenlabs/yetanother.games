@@ -104,6 +104,17 @@ const website = {
         if (localStorage.getItem('ttl_signed_in_hint_v1') === '1') {
           document.documentElement.dataset.ttlSignedIn = '1';
         }
+        var tPref = localStorage.getItem('ttl_theme_v1');
+        var tRes =
+          tPref === 'dark' || tPref === 'light'
+            ? tPref
+            : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        document.documentElement.dataset.theme = tRes;
+        document.documentElement.style.colorScheme = tRes;
+        var lPref = localStorage.getItem('ttl_locale_v1');
+        if (lPref) document.documentElement.lang = lPref;
       } catch {}
     </script>
     <script type="application/ld+json" set:html={JSON.stringify([org, website, ...jsonLd])} />
@@ -116,5 +127,9 @@ const website = {
       <slot />
     </main>
     <Footer />
+    <script>
+      import { mountSitePrefs } from '../games/platform/sitePrefs.ts';
+      mountSitePrefs();
+    </script>
   </body>
 </html>

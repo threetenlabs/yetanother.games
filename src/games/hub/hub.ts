@@ -19,6 +19,16 @@ import {
   type ThreeTenProfile,
 } from '../platform/firebase.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
+import {
+  formatLocalizedDate,
+  formatLocalizedMonth,
+  formatTierLabel,
+  getCurrentLocale,
+  getLocalizedWeekdayShorts,
+  LOCALE_META,
+  subscribeLocale,
+  t,
+} from '../platform/i18n.ts';
 import { escapeHtml } from '../platform/profile.ts';
 import {
   buildCombinedStandings,
@@ -84,8 +94,7 @@ function pad2(n: number): string {
 }
 
 function formatReadableDate(dateKey: string): string {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+  return formatLocalizedDate(dateKey, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -93,17 +102,22 @@ function formatReadableDate(dateKey: string): string {
 }
 
 function formatShortEarnedDate(iso?: string): string {
-  if (!iso) return 'Earned';
+  if (!iso) return t('stats_earned', { date: '' }).trim();
   const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return 'Earned';
-  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (Number.isNaN(dt.getTime())) return t('stats_earned', { date: '' }).trim();
+  return dt.toLocaleDateString(LOCALE_META[getCurrentLocale()].bcp47, {
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 function formatMonthLabel(year: number, monthIndex0: number): string {
-  return new Date(year, monthIndex0, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  return formatLocalizedMonth(year, monthIndex0);
+}
+
+function localizedTierLabels(gid: HubGameId): [string, string, string] {
+  if (gid === 'yass') return GAME_META.yass.tiers;
+  return [formatTierLabel('easy'), formatTierLabel('medium'), formatTierLabel('hard')];
 }
 
 function countDayGameWins(rec: HubDayGameRecord | undefined): number {
@@ -295,7 +309,7 @@ export function mountDailyHub(root: HTMLElement): void {
     const todayRec = calendar[todayKey];
     const earnedCount = trophies.filter((t) => Boolean(t.earnedAt)).length;
     const todayWins = HUB_GAME_IDS.reduce((s, g) => s + countDayGameWins(todayRec?.[g]), 0);
-    const todayReadable = new Date(`${todayKey}T12:00:00`).toLocaleDateString('en-US', {
+    const todayReadable = formatLocalizedDate(todayKey, {
       weekday: 'long',
       month: 'short',
       day: 'numeric',
@@ -305,15 +319,15 @@ export function mountDailyHub(root: HTMLElement): void {
       <header class="hub-top">
         <div class="hub-title-row">
           <div>
-            <h1>Stats</h1>
-            <span class="hub-date-sub">Daily #${puzzleNumber} · ${todayReadable} · ${todayWins} of 12 puzzles done</span>
+            <h1>${escapeHtml(t('stats_title'))}</h1>
+            <span class="hub-date-sub">${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(todayReadable)} · ${escapeHtml(t('stats_puzzles_done', { done: todayWins, total: 12 }))}</span>
           </div>
           <div class="hub-stats-inline">
-            <span title="Shared streak across all 4 games"><strong>🔥 ${stats.currentStreak}</strong> streak</span>
+            <span><strong>🔥 ${stats.currentStreak}</strong> ${escapeHtml(t('stats_streak'))}</span>
             <span class="hub-sep">·</span>
-            <span title="Total official daily puzzles won"><strong>${stats.totalWins}</strong> wins</span>
+            <span><strong>${stats.totalWins}</strong> ${escapeHtml(t('stats_wins'))}</span>
             <span class="hub-sep">·</span>
-            <span title="Trophies earned across all games"><strong>${earnedCount}/${trophies.length}</strong> trophies</span>
+            <span><strong>${earnedCount}/${trophies.length}</strong> ${escapeHtml(t('stats_trophies_lbl'))}</span>
           </div>
         </div>
 
@@ -356,11 +370,11 @@ export function mountDailyHub(root: HTMLElement): void {
     const tierKey = HUB_TIER_KEYS[standingsTierIdx] ?? 't1';
 
     return `
-      <div class="hub-filter-bar" role="group" aria-label="Standings view">
+      <div class="hub-filter-bar" role="group" aria-label="${escapeHtml(t('stats_standings'))}">
         ${(['all', ...HUB_GAME_IDS] as GameFilter[])
           .map((f) => {
-            const label = f === 'all' ? 'All Games' : GAME_META[f].name;
-            return `<button type="button" class="hub-pill ${standingsFilter === f ? 'active' : ''}" data-standings-filter="${f}">${label}</button>`;
+            const label = f === 'all' ? t('stats_all_games') : GAME_META[f].name;
+            return `<button type="button" class="hub-pill ${standingsFilter === f ? 'active' : ''}" data-standings-filter="${f}">${escapeHtml(label)}</button>`;
           })
           .join('')}
       </div>
@@ -370,14 +384,14 @@ export function mountDailyHub(root: HTMLElement): void {
           ? `
         <div class="hub-card">
           <div class="hub-section-head">
-            <h2>Combined Standings${envTag}</h2>
-            <span class="hub-muted-mono">Total daily points</span>
+            <h2>${escapeHtml(t('stats_combined'))}${envTag}</h2>
+            <span class="hub-muted-mono">${escapeHtml(t('stats_total_pts'))}</span>
           </div>
           ${
             boardsLoading
-              ? `<div class="hub-empty-msg">Loading standings…</div>`
+              ? `<div class="hub-empty-msg">${escapeHtml(t('loading_standings'))}</div>`
               : combinedRows.length === 0
-                ? `<div class="hub-empty-msg">No verified scores yet today. Complete any Daily puzzle to claim #1.</div>`
+                ? `<div class="hub-empty-msg">${escapeHtml(t('no_clears_yet'))}</div>`
                 : `
                   <div class="hub-lb-list">
                     ${combinedRows
@@ -401,7 +415,7 @@ export function mountDailyHub(root: HTMLElement): void {
                                   (gid) =>
                                     `<span class="hub-lb-dot ${row.gamesPlayed.includes(gid) ? 'on' : ''}" style="--gcol:${GAME_META[gid].color};" title="${GAME_META[gid].name}"></span>`
                                 ).join('')}
-                                <span class="hub-lb-puzzles">${row.winsCount}/12 puzzles</span>
+                                <span class="hub-lb-puzzles">${escapeHtml(t('stats_puzzles_count', { done: row.winsCount, total: 12 }))}</span>
                               </div>
                             </div>
                             <div class="hub-lb-score">
@@ -421,10 +435,10 @@ export function mountDailyHub(root: HTMLElement): void {
           <div class="hub-section-head">
             <h2>${GAME_META[standingsFilter].name}</h2>
             <div class="hub-tier-tabs">
-              ${GAME_META[standingsFilter].tiers
+              ${localizedTierLabels(standingsFilter)
                 .map(
                   (tl, idx) =>
-                    `<button type="button" class="hub-tier-tab ${standingsTierIdx === idx ? 'active' : ''}" data-standings-tier="${idx}">${tl}</button>`
+                    `<button type="button" class="hub-tier-tab ${standingsTierIdx === idx ? 'active' : ''}" data-standings-tier="${idx}">${escapeHtml(tl)}</button>`
                 )
                 .join('')}
             </div>
@@ -432,13 +446,13 @@ export function mountDailyHub(root: HTMLElement): void {
           ${
             standingsFilter === 'yass' && yassRequiresAuth
               ? `<div class="hub-empty-msg">
-                   Sign in to view today’s Y.A.S.S. Deal of the Day standings.
-                   <div style="margin-top:10px;"><button type="button" class="hub-signin-btn" id="btnYassBoardSignIn">Sign In</button></div>
+                   ${escapeHtml(t('stats_yass_signin'))}
+                   <div style="margin-top:10px;"><button type="button" class="hub-signin-btn" id="btnYassBoardSignIn">${escapeHtml(t('sign_in'))}</button></div>
                  </div>`
               : boardsLoading
-                ? `<div class="hub-empty-msg">Loading standings…</div>`
+                ? `<div class="hub-empty-msg">${escapeHtml(t('loading_standings'))}</div>`
                 : boards[standingsFilter][tierKey].length === 0
-                  ? `<div class="hub-empty-msg">No verified scores on ${GAME_META[standingsFilter].tiers[standingsTierIdx]} yet today.</div>`
+                  ? `<div class="hub-empty-msg">${escapeHtml(t('stats_no_scores_tier', { tier: localizedTierLabels(standingsFilter)[standingsTierIdx] }))}</div>`
                   : `
                     <div class="hub-lb-list">
                       ${boards[standingsFilter][tierKey]
@@ -557,7 +571,7 @@ export function mountDailyHub(root: HTMLElement): void {
               </div>
               ${
                 isSelToday && done < 3
-                  ? `<a class="hub-play-link" href="${meta.href}">Play →</a>`
+                  ? `<a class="hub-play-link" href="${meta.href}">${escapeHtml(t('play'))} →</a>`
                   : done === 3
                     ? `<span class="hub-all3-pill">3/3 ★</span>`
                     : ''
@@ -565,21 +579,21 @@ export function mountDailyHub(root: HTMLElement): void {
             </div>
             <div class="hub-day-tiers">
               ${HUB_TIER_KEYS.map((tk, idx) => {
-                const t = gData?.[tk];
-                const label = meta.tiers[idx];
-                if (!t) {
+                const tRec = gData?.[tk];
+                const label = localizedTierLabels(gid)[idx];
+                if (!tRec) {
                   return `
                     <div class="hub-tier-slot empty">
-                      <span class="hub-ts-name">${label}</span>
-                      <span class="hub-ts-detail">${isSelToday ? 'Open' : '—'}</span>
+                      <span class="hub-ts-name">${escapeHtml(label)}</span>
+                      <span class="hub-ts-detail">${escapeHtml(isSelToday ? t('stats_open') : '—')}</span>
                     </div>
                   `;
                 }
                 return `
-                  <div class="hub-tier-slot ${t.perfect ? 'perf' : 'done'}" style="--gcol:${meta.color};">
-                    <span class="hub-ts-name">${label}</span>
-                    ${t.score > 0 ? `<span class="hub-ts-score">${t.score.toLocaleString()}</span>` : `<span class="hub-ts-score">✓</span>`}
-                    <span class="hub-ts-detail">${escapeHtml(t.detail)}</span>
+                  <div class="hub-tier-slot ${tRec.perfect ? 'perf' : 'done'}" style="--gcol:${meta.color};">
+                    <span class="hub-ts-name">${escapeHtml(label)}</span>
+                    ${tRec.score > 0 ? `<span class="hub-ts-score">${tRec.score.toLocaleString()}</span>` : `<span class="hub-ts-score">✓</span>`}
+                    <span class="hub-ts-detail">${escapeHtml(tRec.detail)}</span>
                   </div>
                 `;
               }).join('')}
@@ -590,13 +604,17 @@ export function mountDailyHub(root: HTMLElement): void {
       .filter(Boolean)
       .join('');
 
+    const dowHeaders = getLocalizedWeekdayShorts()
+      .map((d) => `<span>${escapeHtml(d)}</span>`)
+      .join('');
+
     return `
-      ${renderSignInBanner('Sign in to sync your 4-game calendar and streaks across devices.')}
-      <div class="hub-filter-bar" role="group" aria-label="Filter calendar by game">
+      ${renderSignInBanner(t('stats_signin_title'))}
+      <div class="hub-filter-bar" role="group" aria-label="${escapeHtml(t('stats_calendar'))}">
         ${(['all', ...HUB_GAME_IDS] as GameFilter[])
           .map((f) => {
-            const label = f === 'all' ? 'All Games' : GAME_META[f].name;
-            return `<button type="button" class="hub-pill ${calFilter === f ? 'active' : ''}" data-cal-filter="${f}">${label}</button>`;
+            const label = f === 'all' ? t('stats_all_games') : GAME_META[f].name;
+            return `<button type="button" class="hub-pill ${calFilter === f ? 'active' : ''}" data-cal-filter="${f}">${escapeHtml(label)}</button>`;
           })
           .join('')}
       </div>
@@ -604,13 +622,13 @@ export function mountDailyHub(root: HTMLElement): void {
       <div class="hub-cal-grid-wrap">
         <div class="hub-card">
           <div class="hub-cal-nav">
-            <button type="button" class="hub-nav-btn" id="btnPrevMonth" aria-label="Previous month">‹</button>
-            <h2>${formatMonthLabel(viewYear, viewMonth)}</h2>
-            <button type="button" class="hub-nav-btn" id="btnNextMonth" ${isCurrentMonth ? 'disabled' : ''} aria-label="Next month">›</button>
+            <button type="button" class="hub-nav-btn" id="btnPrevMonth" aria-label="${escapeHtml(t('back'))}">‹</button>
+            <h2>${escapeHtml(formatMonthLabel(viewYear, viewMonth))}</h2>
+            <button type="button" class="hub-nav-btn" id="btnNextMonth" ${isCurrentMonth ? 'disabled' : ''} aria-label="${escapeHtml(t('next'))}">›</button>
           </div>
 
           <div class="hub-cal-dow">
-            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            ${dowHeaders}
           </div>
           <div class="hub-cal-grid">
             ${cells.join('')}
@@ -632,16 +650,16 @@ export function mountDailyHub(root: HTMLElement): void {
 
         <div class="hub-card">
           <div class="hub-day-card-head">
-            <h3>${formatReadableDate(selectedDate)}</h3>
+            <h3>${escapeHtml(formatReadableDate(selectedDate))}</h3>
             <span class="hub-muted-mono">${selPuzzleNum > 0 ? `#${selPuzzleNum}` : ''}</span>
           </div>
 
           ${
             playerLoading
-              ? `<div class="hub-day-empty">Syncing history…</div>`
+              ? `<div class="hub-day-empty">${escapeHtml(t('stats_syncing'))}</div>`
               : detailRows
                 ? `<div class="hub-day-games">${detailRows}</div>`
-                : `<div class="hub-day-empty">Not played</div>`
+                : `<div class="hub-day-empty">${escapeHtml(t('stats_not_played'))}</div>`
           }
         </div>
       </div>
@@ -685,11 +703,16 @@ export function mountDailyHub(root: HTMLElement): void {
           : ''
       }
 
-      <div class="hub-filter-bar" role="group" aria-label="Filter trophies">
+      <div class="hub-filter-bar" role="group" aria-label="${escapeHtml(t('stats_trophies'))}">
         ${(['all', 'studio', ...HUB_GAME_IDS] as TrophyFilter[])
           .map((f) => {
-            const label = f === 'all' ? 'All' : f === 'studio' ? 'Studio' : GAME_META[f].name;
-            return `<button type="button" class="hub-pill ${trophyFilter === f ? 'active' : ''}" data-trophy-filter="${f}">${label}</button>`;
+            const label =
+              f === 'all'
+                ? t('stats_all_filter')
+                : f === 'studio'
+                  ? t('stats_studio')
+                  : GAME_META[f].name;
+            return `<button type="button" class="hub-pill ${trophyFilter === f ? 'active' : ''}" data-trophy-filter="${f}">${escapeHtml(label)}</button>`;
           })
           .join('')}
         <span class="hub-filter-count">${earnedInFilter}/${filtered.length}</span>
@@ -697,17 +720,17 @@ export function mountDailyHub(root: HTMLElement): void {
 
       ${
         filtered.length === 0
-          ? `<div class="hub-card"><div class="hub-empty-msg">${trophyFilter === 'yass' && !activeProfile ? 'Sign in to load your Y.A.S.S. trophies.' : 'No trophies in this category yet.'}</div></div>`
+          ? `<div class="hub-card"><div class="hub-empty-msg">${escapeHtml(t('stats_locked'))}</div></div>`
           : `
         <div class="hub-trophy-grid">
           ${filtered
-            .map((t) => {
-              const earned = Boolean(t.earnedAt);
+            .map((item) => {
+              const earned = Boolean(item.earnedAt);
               return `
-                <button type="button" class="hub-trophy-tile ${earned ? 'earned' : 'locked'}" data-inspect-trophy="${t.id}">
-                  <div class="hub-trophy-svg">${renderAchievementTokenSvg(t as AchievementDef, earned, 64)}</div>
-                  <div class="hub-trophy-name">${escapeHtml(t.name)}</div>
-                  <div class="hub-trophy-sub">${earned ? formatShortEarnedDate(t.earnedAt) : 'Locked'}</div>
+                <button type="button" class="hub-trophy-tile ${earned ? 'earned' : 'locked'}" data-inspect-trophy="${item.id}">
+                  <div class="hub-trophy-svg">${renderAchievementTokenSvg(item as AchievementDef, earned, 64)}</div>
+                  <div class="hub-trophy-name">${escapeHtml(item.name)}</div>
+                  <div class="hub-trophy-sub">${escapeHtml(earned ? formatShortEarnedDate(item.earnedAt) : t('stats_locked'))}</div>
                 </button>
               `;
             })
@@ -791,14 +814,14 @@ export function mountDailyHub(root: HTMLElement): void {
       root.innerHTML = `
         <div class="hub-shell wrap">
           <div class="hub-card" style="max-width:420px;margin:28px auto;text-align:center;padding:28px 22px;">
-            <h1 style="margin:0 0 8px;font-size:1.55rem;">Stats</h1>
+            <h1 style="margin:0 0 8px;font-size:1.55rem;">${escapeHtml(t('stats_title'))}</h1>
             <p class="hub-inspect-desc" style="margin-bottom:18px;">
-              Sign in to view your 4-game standings, completion calendar, shared streaks, and trophies.
+              ${escapeHtml(t('stats_signin_title'))}
             </p>
             ${authError ? `<div class="hub-auth-err">${escapeHtml(authError)}</div>` : ''}
             <div class="hub-auth-btns">
-              <button type="button" class="hub-auth-btn apple" id="btnHubApple" ${authBusy ? 'disabled' : ''}>Sign in with Apple</button>
-              <button type="button" class="hub-auth-btn google" id="btnHubGoogle" ${authBusy ? 'disabled' : ''}>Sign in with Google</button>
+              <button type="button" class="hub-auth-btn apple" id="btnHubApple" ${authBusy ? 'disabled' : ''}>${escapeHtml(t('sign_in_apple'))}</button>
+              <button type="button" class="hub-auth-btn google" id="btnHubGoogle" ${authBusy ? 'disabled' : ''}>${escapeHtml(t('sign_in_google'))}</button>
             </div>
           </div>
         </div>
@@ -812,10 +835,10 @@ export function mountDailyHub(root: HTMLElement): void {
       <div class="hub-shell wrap">
         ${renderTopBar()}
 
-        <div class="hub-tabs" role="tablist" aria-label="Daily Hub sections">
-          <button type="button" class="hub-tab ${activeTab === 'standings' ? 'active' : ''}" data-hub-tab="standings" role="tab">Standings</button>
-          <button type="button" class="hub-tab ${activeTab === 'calendar' ? 'active' : ''}" data-hub-tab="calendar" role="tab">Calendar</button>
-          <button type="button" class="hub-tab ${activeTab === 'trophies' ? 'active' : ''}" data-hub-tab="trophies" role="tab">Trophies</button>
+        <div class="hub-tabs" role="tablist" aria-label="${escapeHtml(t('stats_title'))}">
+          <button type="button" class="hub-tab ${activeTab === 'standings' ? 'active' : ''}" data-hub-tab="standings" role="tab">${escapeHtml(t('stats_standings'))}</button>
+          <button type="button" class="hub-tab ${activeTab === 'calendar' ? 'active' : ''}" data-hub-tab="calendar" role="tab">${escapeHtml(t('stats_calendar'))}</button>
+          <button type="button" class="hub-tab ${activeTab === 'trophies' ? 'active' : ''}" data-hub-tab="trophies" role="tab">${escapeHtml(t('stats_trophies'))}</button>
         </div>
 
         <div class="hub-panel">
@@ -957,6 +980,10 @@ export function mountDailyHub(root: HTMLElement): void {
       signInModalOpen = false;
       render();
     }
+  });
+
+  subscribeLocale(() => {
+    render();
   });
 
   render();

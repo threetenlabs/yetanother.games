@@ -811,6 +811,48 @@
 .yads-auth-apple { background: #111622; color: #fff; }
 .yads-auth-google { background: #fff; color: #111622; border-color: var(--line-strong); }
 
+html[data-theme='dark'] .yd-btn-primary,
+html[data-theme='dark'] .yads-mode-tab.active,
+html[data-theme='dark'] .yads-tier-btn.active {
+  background: #f1f5f9;
+  border-color: #f1f5f9;
+  color: #0c1018;
+}
+
+html[data-theme='dark'] .yads-tier-btn.done {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+html[data-theme='dark'] .yads-tier-btn.active.done {
+  background: #f1f5f9;
+  color: #0c1018;
+}
+
+html[data-theme='dark'] .yads-lb-row.is-me {
+  background: rgba(246, 201, 99, 0.14);
+  border-color: rgba(246, 201, 99, 0.5);
+}
+
+html[data-theme='dark'] .yads-profile-hero,
+html[data-theme='dark'] .yads-text-input,
+html[data-theme='dark'] .yads-avatar-choice {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+html[data-theme='dark'] .yads-avatar-choice.active {
+  border-color: #f6c963;
+  background: rgba(246, 201, 99, 0.14);
+}
+
+html[data-theme='dark'] .yads-auth-apple {
+  background: #f1f5f9;
+  color: #0c1018;
+}
+
 .yads-gate-foot {
   margin-top: 12px;
   font-size: 0.74rem;

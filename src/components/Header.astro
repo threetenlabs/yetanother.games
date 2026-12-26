@@ -1,11 +1,11 @@
 ---
 const path = Astro.url.pathname;
-const links: Array<{ href: string; label: string; authOnly?: boolean }> = [
+const links: Array<{ href: string; label: string; authOnly?: boolean; i18n?: string }> = [
   { href: '/yarp/', label: 'Y.A.R.P.' },
   { href: '/yads/', label: 'Y.A.D.S.' },
   { href: '/yapp/', label: 'Y.A.P.P.' },
   { href: '/play/', label: 'Y.A.S.S.' },
-  { href: '/stats/', label: 'Stats', authOnly: true },
+  { href: '/stats/', label: 'Stats', authOnly: true, i18n: 'nav_stats' },
 ];
 ---
 <header class="site-header">
@@ -23,12 +23,24 @@ const links: Array<{ href: string; label: string; authOnly?: boolean }> = [
           <a
             href={l.href}
             class={l.authOnly ? 'nav-auth-only' : undefined}
+            data-i18n={l.i18n}
             aria-current={path.startsWith(l.href) ? 'page' : undefined}
           >
             {l.label}
           </a>
         ))}
       </nav>
+      <div class="ttl-pref-controls">
+        <button type="button" class="ttl-theme-btn" id="ttlThemeToggle" aria-label="Switch theme"></button>
+        <select class="ttl-lang-select" id="ttlLangSelect" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="de">DE</option>
+          <option value="es">ES</option>
+          <option value="fr">FR</option>
+          <option value="ja">JA</option>
+          <option value="pt">PT</option>
+        </select>
+      </div>
     </div>
   </div>
 </header>
