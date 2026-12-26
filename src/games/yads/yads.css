@@ -929,11 +929,13 @@ html[data-theme='dark'] .yads-auth-apple {
 .yads-victory-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
 }
 
 .yads-victory-actions > button {
   width: 100%;
+  height: 100%;
   min-height: 40px;
   padding: 8px 10px;
   justify-content: center;
@@ -1159,11 +1161,13 @@ html[data-theme='dark'] .yads-auth-apple {
 .yads-result-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
 }
 
 .yads-result-actions > button {
   width: 100%;
+  height: 100%;
   min-height: 38px;
   padding: 8px 10px;
   justify-content: center;

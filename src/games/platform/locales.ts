@@ -71,7 +71,7 @@ const en = {
   new_board: 'New Board →',
   new_deal: 'New Deal →',
   next_board: 'Next Board →',
-  retry_board: '↺ Retry Same Board',
+  retry_board: '↺ Retry Board',
   replay_deal: '↺ Replay Deal',
   play_tier: 'Play {tier} →',
   start_daily: 'Start {tier} Daily →',
