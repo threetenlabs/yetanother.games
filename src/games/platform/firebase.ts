@@ -60,6 +60,7 @@ export interface SubmitYarpPayload {
   tier: DifficultyTier;
   movesLog: Array<{ puck: number; dir: 0 | 1 | 2 | 3 }>;
   elapsedSec: number;
+  undos?: number;
   resets: number;
 }
 

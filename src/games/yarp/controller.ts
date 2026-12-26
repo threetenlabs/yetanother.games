@@ -599,7 +599,7 @@ export class YarpController {
     } else {
       const existing = this.loadSavedFreeSession();
       if (existing) {
-        this.tier = existing.tier;
+        this.tier = existing.tier ?? this.tier;
         this.loadBoard(existing.seed);
       } else {
         this.loadBoard(this.seedFactory());

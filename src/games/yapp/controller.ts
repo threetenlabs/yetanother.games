@@ -907,7 +907,7 @@ export class YappController {
     return this.studioStore.getState();
   }
 
-  getDayCompletions(): Partial<Record<DifficultyTier, DailyTierCompletion>> {
+  getDayCompletions(): Record<DifficultyTier, DailyTierCompletion | null> {
     return this.dailyStore.getDayCompletions(this.dateKey);
   }
 

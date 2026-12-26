@@ -467,7 +467,7 @@ export function mountDailyHub(root: HTMLElement): void {
                               ${
                                 row.avatar
                                   ? `<img class="hub-lb-avatar-img" src="${escapeHtml(row.avatar)}" alt="" width="32" height="32" referrerpolicy="no-referrer" />`
-                                  : `<div class="hub-lb-avatar" style="background:${GAME_META[standingsFilter].color};">${escapeHtml(row.displayName.slice(0, 2).toUpperCase())}</div>`
+                                  : `<div class="hub-lb-avatar" style="background:${GAME_META[standingsFilter as HubGameId].color};">${escapeHtml(row.displayName.slice(0, 2).toUpperCase())}</div>`
                               }
                               <div class="hub-lb-info">
                                 <div class="hub-lb-name">
@@ -532,7 +532,7 @@ export function mountDailyHub(root: HTMLElement): void {
             <div class="hub-tier-dots">
               ${HUB_TIER_KEYS.map((tk) => {
                 const t = gData?.[tk];
-                return `<span class="hub-tdot ${t ? 'on' : 'off'}" style="--gcol:${GAME_META[calFilter].color};"></span>`;
+                return `<span class="hub-tdot ${t ? 'on' : 'off'}" style="--gcol:${GAME_META[calFilter as HubGameId].color};"></span>`;
               }).join('')}
             </div>
           `;
