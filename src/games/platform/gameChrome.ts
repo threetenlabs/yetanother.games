@@ -1,57 +1,12 @@
-import { getCurrentLocale, localizedPath, t, type TranslationKey } from './i18n.ts';
+import { t } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
 
 /**
  * Shared game-header chrome for Three Ten Labs web games:
  *  - Crisp minimal SVG sound icon (replaces OS emoji 🔊/🔇)
- *  - Game Switcher dropdown anchored on the game icon + title (`Y.A.R.P. ▾` / `Y.A.D.S. ▾`)
  */
 
 export type ActiveGameId = 'yarp' | 'yads' | 'yapp';
-
-interface SwitcherGame {
-  id: 'yass' | 'yarp' | 'yads' | 'yapp';
-  num: string;
-  name: string;
-  taglineKey: TranslationKey;
-  href: string | null;
-  icon: string | null;
-}
-
-const CATALOG_GAMES: readonly SwitcherGame[] = [
-  {
-    id: 'yass',
-    num: '01',
-    name: 'Y.A.S.S.',
-    taglineKey: 'game_yass_sub',
-    href: '/play/',
-    icon: '/img/yass/icon-256.webp',
-  },
-  {
-    id: 'yarp',
-    num: '02',
-    name: 'Y.A.R.P.',
-    taglineKey: 'game_yarp_sub',
-    href: '/yarp/',
-    icon: '/img/yarp/icon.svg',
-  },
-  {
-    id: 'yads',
-    num: '03',
-    name: 'Y.A.D.S.',
-    taglineKey: 'game_yads_sub',
-    href: '/yads/',
-    icon: '/img/yads/icon.svg',
-  },
-  {
-    id: 'yapp',
-    num: '04',
-    name: 'Y.A.P.P.',
-    taglineKey: 'game_yapp_sub',
-    href: '/yapp/',
-    icon: '/img/yapp/icon.svg',
-  },
-];
 
 export function renderSoundIconSvg(muted: boolean): string {
   if (muted) {
@@ -59,46 +14,6 @@ export function renderSoundIconSvg(muted: boolean): string {
   }
   return `<svg class="ttl-sound-svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
 }
-
-export function renderGameSwitcherMenu(currentId: ActiveGameId, open: boolean): string {
-  if (!open) return '';
-  return `
-    <div class="ttl-switcher-menu" id="ttlSwitcherMenu" role="menu" aria-label="Switch Three Ten Labs game">
-      <div class="ttl-switcher-kicker">Yet Another Games</div>
-      ${CATALOG_GAMES.map((g) => {
-        const isCurrent = g.id === currentId;
-        const iconHtml = g.icon
-          ? `<img class="ttl-sw-icon" src="${g.icon}" alt="" width="30" height="30" />`
-          : `<span class="ttl-sw-icon placeholder">${g.num}</span>`;
-        if (!g.href) {
-          return `
-            <div class="ttl-sw-item disabled" role="menuitem" aria-disabled="true">
-              ${iconHtml}
-              <div class="ttl-sw-copy">
-                <div class="ttl-sw-name">${g.name}</div>
-                <div class="ttl-sw-sub">${escapeHtml(t(g.taglineKey))}</div>
-              </div>
-              <span class="ttl-sw-badge">${escapeHtml(t('soon'))}</span>
-            </div>
-          `;
-        }
-        const targetHref = localizedPath(getCurrentLocale(), g.href);
-        return `
-          <a class="ttl-sw-item ${isCurrent ? 'current' : ''}" href="${targetHref}" role="menuitem" ${isCurrent ? 'aria-current="page"' : ''}>
-            ${iconHtml}
-            <div class="ttl-sw-copy">
-              <div class="ttl-sw-name">${g.name}</div>
-              <div class="ttl-sw-sub">${escapeHtml(t(g.taglineKey))}</div>
-            </div>
-            ${isCurrent ? `<span class="ttl-sw-badge active">${escapeHtml(t('playing'))}</span>` : `<span class="ttl-sw-arrow" aria-hidden="true">→</span>`}
-          </a>
-        `;
-      }).join('')}
-    </div>
-  `;
-}
-
-export const CHEVRON_DOWN_SVG = `<svg class="ttl-sw-chev" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"/></svg>`;
 
 /** Minimal open-book guide icon (replaces literal `?` text before "How to Play"). */
 export const GUIDE_ICON_SVG = `<svg class="ttl-guide-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
@@ -190,4 +105,10 @@ export function renderSwitchConfirmModal(pending: SwitchConfirmState | null): st
 export function renderDailyTabLabel(label: string, locked: boolean): string {
   const safe = escapeHtml(label);
   return `<span class="ttl-stable-label"><span${locked ? '' : ' class="is-off" aria-hidden="true"'}>🔒 ${safe}</span><span${locked ? ' class="is-off" aria-hidden="true"' : ''}>${safe}</span></span>`;
+}
+
+/** "New Board" / "New Deal": the second word drops on phones so the header fits one row. */
+export function renderNewBoardLabel(first: string, second: string): string {
+  // One wrapping span, so a flex button's gap doesn't land between the two words.
+  return `<span>${escapeHtml(first)}<span class="ttl-wide-only"> ${escapeHtml(second)}</span></span>`;
 }
