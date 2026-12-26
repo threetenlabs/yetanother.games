@@ -804,9 +804,6 @@ export function mountDailyHub(root: HTMLElement): void {
         signInModalOpen = true;
         render();
       },
-      onOpenProfile: () => {
-        window.location.href = localizedPath(getCurrentLocale(), '/yarp/');
-      },
       onSignOut: async () => {
         await signOutWeb();
       },

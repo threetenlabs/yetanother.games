@@ -39,3 +39,16 @@ describe('yapp seed label', () => {
     assert.equal(parseYappSeed('nope'), null);
   });
 });
+
+describe('account menu', () => {
+  // On a phone the Stats tab sat past the edge of the scrolling tab row (Mike, 2026-12-26).
+  it('puts Stats, Edit profile and Sign out behind the avatar, and hides the Stats tab on phones', () => {
+    const auth = read('src/games/platform/headerAuth.ts');
+    const menu = auth.slice(auth.indexOf('class="ttl-acct-menu"'), auth.indexOf('</div>', auth.indexOf('class="ttl-acct-menu"')));
+    assert.match(menu, /href="\$\{statsHref\}"/);
+    assert.match(menu, /ttlHdrEditProfile/);
+    assert.match(menu, /ttlHdrSignOutBtn/);
+    const css = read('src/styles/global.css');
+    assert.match(css, /@media \(max-width: 640px\) \{\s*html\[data-ttl-signed-in='1'\] \.site-nav a\.nav-auth-only \{\s*display: none;/);
+  });
+});

@@ -32,15 +32,42 @@ export function syncSignedInNavState(isSignedIn: boolean): void {
   }
 }
 
+let accountMenuOpen = false;
+let accountMenuDismissBound = false;
+
+function bindAccountMenuDismiss(): void {
+  if (accountMenuDismissBound || typeof document === 'undefined') return;
+  accountMenuDismissBound = true;
+  const close = () => {
+    if (!accountMenuOpen) return;
+    accountMenuOpen = false;
+    const slot = document.getElementById('ttl-header-auth');
+    slot?.querySelector('.ttl-acct-menu')?.setAttribute('hidden', '');
+    slot?.querySelector('#ttlHdrProfileBtn')?.setAttribute('aria-expanded', 'false');
+  };
+  document.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement | null)?.closest?.('#ttl-header-auth')) close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+  });
+}
+
 /**
- * Mounts the signed-in avatar/handle pill (or Sign in button) directly into
- * the site Header (`#ttl-header-auth`) across all pages.
+ * Mounts the signed-in account button (or Sign in button) directly into the site
+ * Header (`#ttl-header-auth`) across all pages.
+ *
+ * Signed in, the avatar opens a small menu: Stats, Edit profile (where the page has
+ * a profile editor) and Sign out. Stats used to be reachable only from the site's
+ * tab row, where on a phone it sat past the right edge of the scrolling tabs, so
+ * signed-in players never saw it (Mike, 2026-12-26).
  */
 export function renderHeaderAuth(params: {
   user: HeaderAuthUser | null;
   authResolved?: boolean;
   onSignIn: () => void;
-  onOpenProfile: () => void;
+  /** Opens the page's own profile editor; leave out where there is none. */
+  onOpenProfile?: () => void;
   onSignOut: () => void;
 }): void {
   if (typeof document === 'undefined') return;
@@ -49,25 +76,55 @@ export function renderHeaderAuth(params: {
 
   if (params.user) {
     syncSignedInNavState(true);
+    bindAccountMenuDismiss();
     const avatar = params.user.photoUrl
       ? `<img class="ttl-hdr-avatar" src="${params.user.photoUrl}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`
       : '';
     const badge = params.user.nameIsGenerated
       ? `<span class="ttl-hdr-edit-pill">${escapeHtml(t('edit'))}</span>`
-      : `<span class="ttl-hdr-edit-icon" aria-hidden="true">✎</span>`;
+      : '';
+    const statsHref = localizedPath(getCurrentLocale(), '/stats/');
     slot.innerHTML = `
       <span class="ttl-hdr-pill">
-        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" title="${escapeHtml(t('profile_title'))}">
+        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" aria-haspopup="menu" aria-expanded="${accountMenuOpen ? 'true' : 'false'}">
           ${avatar}
           <span class="ttl-hdr-name">${escapeHtml(params.user.name)}</span>
           ${badge}
+          <svg class="ttl-acct-chev" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"/></svg>
         </button>
-        <button type="button" class="ttl-hdr-signout" id="ttlHdrSignOutBtn">${escapeHtml(t('sign_out'))}</button>
+        <div class="ttl-acct-menu" role="menu" ${accountMenuOpen ? '' : 'hidden'}>
+          <a class="ttl-acct-item" role="menuitem" href="${statsHref}">${escapeHtml(t('nav_stats'))}</a>
+          ${
+            params.onOpenProfile
+              ? `<button type="button" class="ttl-acct-item" role="menuitem" id="ttlHdrEditProfile">${escapeHtml(t('profile_title'))}</button>`
+              : ''
+          }
+          <button type="button" class="ttl-acct-item" role="menuitem" id="ttlHdrSignOutBtn">${escapeHtml(t('sign_out'))}</button>
+        </div>
       </span>
     `;
-    slot.querySelector('#ttlHdrProfileBtn')?.addEventListener('click', params.onOpenProfile);
-    slot.querySelector('#ttlHdrSignOutBtn')?.addEventListener('click', params.onSignOut);
+    const menu = slot.querySelector<HTMLElement>('.ttl-acct-menu');
+    const trigger = slot.querySelector<HTMLElement>('#ttlHdrProfileBtn');
+    trigger?.addEventListener('click', () => {
+      accountMenuOpen = !accountMenuOpen;
+      menu?.toggleAttribute('hidden', !accountMenuOpen);
+      trigger.setAttribute('aria-expanded', accountMenuOpen ? 'true' : 'false');
+    });
+    const closeMenu = () => {
+      accountMenuOpen = false;
+      menu?.setAttribute('hidden', '');
+      trigger?.setAttribute('aria-expanded', 'false');
+    };
+    slot.querySelector('#ttlHdrEditProfile')?.addEventListener('click', () => {
+      closeMenu();
+      params.onOpenProfile?.();
+    });
+    slot.querySelector('#ttlHdrSignOutBtn')?.addEventListener('click', () => {
+      closeMenu();
+      params.onSignOut();
+    });
   } else {
+    accountMenuOpen = false;
     if (params.authResolved !== false) {
       syncSignedInNavState(false);
     }
@@ -167,9 +224,6 @@ export function mountHomeHeaderAuth(): void {
         authError = null;
         modalOpen = true;
         renderModal();
-      },
-      onOpenProfile: () => {
-        window.location.href = localizedPath(getCurrentLocale(), '/stats/');
       },
       onSignOut: async () => {
         await signOutWeb();

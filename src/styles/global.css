@@ -324,6 +324,7 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
 }
 
 .ttl-hdr-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -367,6 +368,64 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ttl-acct-chev {
+  color: var(--muted);
+  flex: none;
+  transition: transform 0.16s var(--ease);
+}
+
+.ttl-hdr-profile-btn[aria-expanded='true'] .ttl-acct-chev {
+  transform: rotate(180deg);
+}
+
+.ttl-acct-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-md, 0 12px 28px rgba(17, 22, 34, 0.16));
+}
+
+.ttl-acct-menu[hidden] {
+  display: none;
+}
+
+.ttl-acct-item {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ttl-acct-item:hover,
+.ttl-acct-item:focus-visible {
+  background: var(--paper-2);
+}
+
+/* On a phone the tab row scrolls and Stats ended up off its right edge; there it
+   lives in the account menu instead. */
+@media (max-width: 640px) {
+  html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
+    display: none;
+  }
 }
 
 .ttl-hdr-signout {
