@@ -1599,3 +1599,17 @@ html[data-theme='dark'] .yarp-avatar-choice.active {
   border-color: #38bdf8;
   background: rgba(56, 189, 248, 0.14);
 }
+
+/* While the game card fits on screen, a thumb anywhere on it plays instead of
+   scrolling the page (the board already did; this covers the strips and buttons
+   around it). Taps still work. Outside the card the page scrolls as normal.
+   See src/games/platform/stageScrollLock.ts. */
+.yarp-page[data-stage-locked] .yarp-stage {
+  touch-action: none;
+}
+
+/* The numbers reserve their widest likely value ("10:00", two-digit moves) and the clock
+   keeps the pause button's slot before it appears, so the row of metrics and buttons
+   is the same width all game and never wraps mid-game, which made the board jump. */
+.yarp-metric-val.is-count { min-width: 2ch; }
+.yarp-metric-val.is-clock { min-width: 5ch; }

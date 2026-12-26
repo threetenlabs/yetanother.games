@@ -40,6 +40,7 @@ import {
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
+  renderDailyTabLabel,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
@@ -1276,7 +1277,7 @@ export function mountYadsApp(root: HTMLElement): void {
       <div class="ttl-mobile-switcher" aria-label="Mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes" role="tablist">
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${renderDailyTabLabel(t('daily_num', { n: puzzleNumber }), !ctrl.signedInUser)}</button>
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
           <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.deal.seed}`}</span>

@@ -1,3 +1,4 @@
+import { watchStageScrollLock } from '../platform/stageScrollLock.ts';
 import {
   ACHIEVEMENTS,
   renderAchievementTokenSvg,
@@ -40,6 +41,7 @@ import {
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
+  renderDailyTabLabel,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
@@ -85,6 +87,8 @@ const PUCK_SHAPE_SVGS = [
 ] as const;
 
 export function mountYarpApp(root: HTMLElement): void {
+  watchStageScrollLock(root, root.closest<HTMLElement>('.yarp-page') ?? root, '.yarp-stage');
+
   const store = new DailyStore('yarp');
 
   const dateKey = getEasternDateKey();
@@ -803,7 +807,7 @@ export function mountYarpApp(root: HTMLElement): void {
       <div class="ttl-mobile-switcher" aria-label="Mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes" role="tablist">
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${renderDailyTabLabel(t('daily_num', { n: puzzleNumber }), !ctrl.signedInUser)}</button>
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
           <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.board.seed}`}</span>
@@ -840,20 +844,20 @@ export function mountYarpApp(root: HTMLElement): void {
             <div class="yarp-metrics">
               <div class="yarp-metric">
                 <span class="yarp-metric-label">${escapeHtml(t('moves'))}</span>
-                <span class="yarp-metric-val">${shownMoves}</span>
+                <span class="yarp-metric-val is-count">${shownMoves}</span>
               </div>
               <div class="yarp-metric">
                 <span class="yarp-metric-label">${escapeHtml(t('optimal'))}</span>
-                <span class="yarp-metric-val accent">${optLen}</span>
+                <span class="yarp-metric-val accent is-count">${optLen}</span>
               </div>
               <div class="yarp-metric">
                 <span class="yarp-metric-label">${escapeHtml(t('time'))}</span>
                 <span class="ttl-time-row">
-                  <span class="yarp-metric-val ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
+                  <span class="yarp-metric-val is-clock ${timerFlashing ? 'timer-flash' : ''}" id="yarpClock">${formatElapsed(shownSec)}</span>
                   ${
                     ctrl.canPause()
                       ? `<button type="button" class="ttl-pause-mini-btn light" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
-                      : ''
+                      : `<span class="ttl-pause-slot" aria-hidden="true"></span>`
                   }
                 </span>
               </div>

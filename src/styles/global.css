@@ -1022,6 +1022,18 @@ html[data-ttl-signed-in='1'] .site-nav a.nav-auth-only {
   white-space: nowrap;
 }
 
+.ttl-stable-label {
+  display: inline-grid;
+}
+
+.ttl-stable-label > span {
+  grid-area: 1 / 1;
+}
+
+.ttl-stable-label > .is-off {
+  visibility: hidden;
+}
+
 .ttl-ms-mode.active {
   background: var(--surface);
   color: var(--ink);
@@ -2759,6 +2771,12 @@ a.card:hover {
   cursor: pointer;
   opacity: 0.78;
   transition: opacity 0.14s var(--ease), background 0.14s var(--ease), transform 0.14s var(--ease);
+}
+
+.ttl-pause-slot {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
 }
 
 .ttl-pause-mini-btn:hover {

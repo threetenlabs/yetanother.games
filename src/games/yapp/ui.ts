@@ -1,3 +1,4 @@
+import { watchStageScrollLock } from '../platform/stageScrollLock.ts';
 import {
   ACHIEVEMENTS,
   getAchievementsForGame,
@@ -40,6 +41,7 @@ import {
   renderSoundIconSvg,
   renderSwitchConfirmModal,
   type SwitchConfirmState,
+  renderDailyTabLabel,
 } from '../platform/gameChrome.ts';
 import { renderHeaderAuth } from '../platform/headerAuth.ts';
 import { formatTierLabel, getCurrentLocale, localizedPath, subscribeLocale, t } from '../platform/i18n.ts';
@@ -227,6 +229,8 @@ function renderYappSvg(params: {
 }
 
 export function mountYapp(root: HTMLElement): void {
+  watchStageScrollLock(root, root.closest<HTMLElement>('.yapp-page') ?? root, '.yapp-stage');
+
   const urlParams = new URLSearchParams(window.location.search);
   const seedParam = urlParams.get('seed');
   const tierParam = urlParams.get('tier');
@@ -1086,7 +1090,7 @@ export function mountYapp(root: HTMLElement): void {
       <div class="ttl-mobile-switcher" aria-label="Puzzle mode and difficulty">
         <div class="ttl-ms-top">
           <div class="ttl-ms-modes">
-            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${ctrl.signedInUser ? '' : '🔒 '}${escapeHtml(t('daily_num', { n: puzzleNumber }))}</button>
+            <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${renderDailyTabLabel(t('daily_num', { n: puzzleNumber }), !ctrl.signedInUser)}</button>
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
           <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.board.seed}`}</span>
@@ -1129,7 +1133,7 @@ export function mountYapp(root: HTMLElement): void {
                   ${
                     ctrl.canPause()
                       ? `<button type="button" class="ttl-pause-mini-btn" id="btnPauseGame" aria-label="${escapeHtml(t('pause'))}" title="${escapeHtml(t('pause'))}">${PAUSE_ICON_SVG}</button>`
-                      : ''
+                      : `<span class="ttl-pause-slot" aria-hidden="true"></span>`
                   }
                 </span>
               </div>
