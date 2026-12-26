@@ -8,14 +8,19 @@ import {
 } from './firebase.ts';
 import { getCurrentLocale, localizedPath, subscribeLocale, t } from './i18n.ts';
 import { escapeHtml } from './profile.ts';
+import {
+  SIGNIN_HINT_KEY,
+  headerAuthView,
+  readCachedHeaderUser,
+  readSignedInHint,
+  writeCachedHeaderUser,
+} from './headerAuthCache.ts';
 
 export interface HeaderAuthUser {
   name: string;
   photoUrl?: string;
   nameIsGenerated?: boolean;
 }
-
-const SIGNIN_HINT_KEY = 'ttl_signed_in_hint_v1';
 
 export function syncSignedInNavState(isSignedIn: boolean): void {
   if (typeof document === 'undefined') return;
@@ -30,6 +35,7 @@ export function syncSignedInNavState(isSignedIn: boolean): void {
   } catch {
     // ignore private browsing errors
   }
+  if (!isSignedIn) writeCachedHeaderUser(null);
 }
 
 let accountMenuOpen = false;
@@ -74,21 +80,40 @@ export function renderHeaderAuth(params: {
   const slot = document.getElementById('ttl-header-auth');
   if (!slot) return;
 
-  if (params.user) {
-    syncSignedInNavState(true);
+  const authResolved = params.authResolved !== false;
+  const view = headerAuthView({
+    user: params.user,
+    authResolved,
+    cached: params.user || authResolved ? null : readCachedHeaderUser(),
+    hintSignedIn: !params.user && !authResolved && readSignedInHint(),
+  });
+
+  if (view.kind === 'pending') {
+    // Signed in on the last page, profile not remembered yet: wait, don't flash Sign in.
+    accountMenuOpen = false;
+    slot.innerHTML = '';
+    return;
+  }
+
+  if (view.kind === 'user') {
+    const user = view.user;
+    if (!view.fromCache) {
+      syncSignedInNavState(true);
+      writeCachedHeaderUser(user);
+    }
     bindAccountMenuDismiss();
-    const avatar = params.user.photoUrl
-      ? `<img class="ttl-hdr-avatar" src="${params.user.photoUrl}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`
-      : `<span class="ttl-hdr-initial" aria-hidden="true">${escapeHtml(Array.from(params.user.name.trim())[0]?.toUpperCase() ?? '?')}</span>`;
-    const badge = params.user.nameIsGenerated
+    const avatar = user.photoUrl
+      ? `<img class="ttl-hdr-avatar" src="${escapeHtml(user.photoUrl)}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`
+      : `<span class="ttl-hdr-initial" aria-hidden="true">${escapeHtml(Array.from(user.name.trim())[0]?.toUpperCase() ?? '?')}</span>`;
+    const badge = user.nameIsGenerated
       ? `<span class="ttl-hdr-edit-pill">${escapeHtml(t('edit'))}</span>`
       : '';
     const statsHref = localizedPath(getCurrentLocale(), '/stats/');
     slot.innerHTML = `
       <span class="ttl-hdr-pill">
-        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" aria-label="${escapeHtml(params.user.name)}" aria-haspopup="menu" aria-expanded="${accountMenuOpen ? 'true' : 'false'}">
+        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" aria-label="${escapeHtml(user.name)}" aria-haspopup="menu" aria-expanded="${accountMenuOpen ? 'true' : 'false'}">
           ${avatar}
-          <span class="ttl-hdr-name">${escapeHtml(params.user.name)}</span>
+          <span class="ttl-hdr-name">${escapeHtml(user.name)}</span>
           ${badge}
           <svg class="ttl-acct-chev" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"/></svg>
         </button>
@@ -125,7 +150,7 @@ export function renderHeaderAuth(params: {
     });
   } else {
     accountMenuOpen = false;
-    if (params.authResolved !== false) {
+    if (authResolved) {
       syncSignedInNavState(false);
     }
     slot.innerHTML = `
