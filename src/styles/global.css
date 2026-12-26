@@ -3367,13 +3367,22 @@ a.card:hover {
 }
 
 .yp-result-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.yp-result-actions .yp-btn {
-  flex: 1 1 120px;
+.yp-result-actions > button {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.yp-result-actions > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 /* Edit Profile Modal: Signed-in Provider & Account Strip */

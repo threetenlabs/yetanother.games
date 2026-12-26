@@ -488,10 +488,22 @@
 }
 
 .yapp-overlay-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.yapp-overlay-actions > button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.yapp-overlay-actions > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .yp-btn {

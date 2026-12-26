@@ -845,7 +845,7 @@ export function mountYapp(root: HTMLElement): void {
             <h3>${escapeHtml(t('sign_in_for_daily'))}</h3>
             <p>${escapeHtml(t('daily_gate_sub'))}</p>
             ${authError ? `<div style="color:#fca5a5;font-size:0.8rem;margin-bottom:10px;">${escapeHtml(authError)}</div>` : ''}
-            <div class="yapp-overlay-actions" style="flex-direction:column;">
+            <div class="yapp-overlay-actions" style="grid-template-columns:1fr;">
               <button type="button" class="yp-btn yp-btn-dark" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_apple'))}</button>
               <button type="button" class="yp-btn yp-btn-light" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_google'))}</button>
               <button type="button" class="yp-btn" id="btnSwitchFreeGate">${escapeHtml(t('play_free_instead'))}</button>

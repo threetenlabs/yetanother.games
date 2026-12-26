@@ -927,10 +927,22 @@ html[data-theme='dark'] .yads-auth-apple {
 }
 
 .yads-victory-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.yads-victory-actions > button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.yads-victory-actions > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 640px) {
@@ -1145,9 +1157,22 @@ html[data-theme='dark'] .yads-auth-apple {
 }
 
 .yads-result-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.yads-result-actions > button {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.yads-result-actions > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .yd-dark-btn {
