@@ -84,6 +84,8 @@ export function watchStageScrollLock(root: HTMLElement, host: HTMLElement, stage
 
   const endTouch = () => {
     touchedNode?.removeEventListener('touchmove', cancel as EventListener);
+    touchedNode?.removeEventListener('touchend', onTouchEnd as EventListener);
+    touchedNode?.removeEventListener('touchcancel', onTouchEnd as EventListener);
     touchedNode = null;
     window.removeEventListener('touchmove', cancel);
     touching = false;
@@ -94,11 +96,11 @@ export function watchStageScrollLock(root: HTMLElement, host: HTMLElement, stage
   };
 
   const onTouchStart = (e: TouchEvent) => {
-    if (e.touches.length > 1) {
-      // A second finger means a pinch: let it zoom.
-      endTouch();
-      return;
-    }
+    // A touch whose end we never heard (its node was re-rendered away) must not
+    // leave the page blocked: every new gesture starts clean.
+    endTouch();
+    // A second finger means a pinch: let it zoom.
+    if (e.touches.length > 1) return;
     touching = true;
     const target = e.target;
     if (!(target instanceof Element) || !root.contains(target)) return;
@@ -107,6 +109,9 @@ export function watchStageScrollLock(root: HTMLElement, host: HTMLElement, stage
     if (!(locked && target.closest(stageSelector)) && !insideNoPan(target, root)) return;
     touchedNode = target;
     target.addEventListener('touchmove', cancel as EventListener, { passive: false });
+    // If the node is re-rendered away, its touchend stops bubbling to the document.
+    target.addEventListener('touchend', onTouchEnd as EventListener, { passive: true });
+    target.addEventListener('touchcancel', onTouchEnd as EventListener, { passive: true });
     window.addEventListener('touchmove', cancel, { passive: false });
   };
 
