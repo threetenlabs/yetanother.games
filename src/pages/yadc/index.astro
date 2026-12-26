@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../games/yadc/yadc.css';
+---
+<Base
+  lang="en"
+  basePath="/yadc/"
+  title="Y.A.D.C. preview — Yet Another Dungeon Crawler"
+  description="A tiny turn-based dungeon crawler you can read one turn ahead. Free Play preview."
+  favicon="/img/yadc/icon.svg"
+  appTitle="Y.A.D.C."
+  themeColor="#1b1613"
+  noindex
+>
+  <section class="yadc-page lab-grid" data-game="yadc">
+    <div class="wrap">
+      <div id="yadc-root"></div>
+    </div>
+  </section>
+
+  <script>
+    import { mountYadcApp } from '../../games/yadc/ui.ts';
+    const root = document.getElementById('yadc-root');
+    if (root) mountYadcApp(root);
+  </script>
+</Base>
