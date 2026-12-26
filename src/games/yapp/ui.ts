@@ -579,7 +579,7 @@ export function mountYapp(root: HTMLElement): void {
 
     if (ctrl.mode === 'daily' && ctrl.signedInUser?.uid) {
       const solvedTier = ctrl.tier;
-      submitStatus = 'Posting verified score...';
+      submitStatus = t('score_posting');
       render();
       submitDailyPuzzleScore({
         gameId: 'yapp',
@@ -598,11 +598,17 @@ export function mountYapp(root: HTMLElement): void {
           already_locked: Boolean(res.alreadyLocked),
           ok: res.ok,
         });
+        if (!res.ok && res.error) {
+          console.warn('[yapp] score submit failed:', res.error);
+        }
         submitStatus = res.ok
           ? res.alreadyLocked
-            ? 'Official Daily already recorded.'
-            : `Posted to Daily Board${res.rank ? ` · Rank #${res.rank}` : ''}`
-          : `Saved locally (${res.error ?? 'offline'})`;
+            ? t('score_recorded')
+            : res.rank
+              ? t('score_posted_rank', { rank: res.rank })
+              : t('score_posted')
+          : t('score_sync_retry');
+        render();
         await refreshLeaderboard(true);
       });
     }

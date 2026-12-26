@@ -836,8 +836,44 @@ export class YadsController {
     const step = stepOneSafeAutoCollect(this.state);
     if (!step) return { step: null, wonNow: false, isUnderPar: false, newlyEarned: [] };
     const win = this.finalizeWinIfNeeded();
+    if (!win.wonNow) {
+      this.persistCurrentProgress();
+    }
     return {
       step,
+      wonNow: win.wonNow,
+      isUnderPar: win.isUnderPar,
+      newlyEarned: win.newlyEarned,
+    };
+  }
+
+  /**
+   * Synchronously drains any remaining deferred safe auto-collect cards so
+   * `this.state` stays 100% identical to server-side `verifyYadsSolution`
+   * before the player executes a fast follow-up move.
+   */
+  flushAutoCollect(): {
+    count: number;
+    wonNow: boolean;
+    isUnderPar: boolean;
+    newlyEarned: AchievementDef[];
+  } {
+    if (this.solved || this.isBoardBlocked()) {
+      return { count: 0, wonNow: false, isUnderPar: false, newlyEarned: [] };
+    }
+    let count = 0;
+    while (stepOneSafeAutoCollect(this.state)) {
+      count += 1;
+    }
+    if (count === 0) {
+      return { count: 0, wonNow: false, isUnderPar: false, newlyEarned: [] };
+    }
+    const win = this.finalizeWinIfNeeded();
+    if (!win.wonNow) {
+      this.persistCurrentProgress();
+    }
+    return {
+      count,
       wonNow: win.wonNow,
       isUnderPar: win.isUnderPar,
       newlyEarned: win.newlyEarned,

@@ -674,7 +674,7 @@ export function mountYarpApp(root: HTMLElement): void {
 
       if (ctrl.mode === 'daily' && ctrl.signedInUser?.uid) {
         const solvedTier = ctrl.tier;
-        submitStatus = 'Posting verified score...';
+        submitStatus = t('score_posting');
         render();
         submitDailyPuzzleScore({
           gameId: 'yarp',
@@ -693,11 +693,17 @@ export function mountYarpApp(root: HTMLElement): void {
             already_locked: Boolean(res.alreadyLocked),
             ok: res.ok,
           });
+          if (!res.ok && res.error) {
+            console.warn('[yarp] score submit failed:', res.error);
+          }
           submitStatus = res.ok
-            ? res.rank
-              ? `Posted to Daily Board · Rank #${res.rank}`
-              : 'Posted to Daily Board'
-            : `Saved locally (${res.error || 'offline'})`;
+            ? res.alreadyLocked
+              ? t('score_recorded')
+              : res.rank
+                ? t('score_posted_rank', { rank: res.rank })
+                : t('score_posted')
+            : t('score_sync_retry');
+          render();
           if (ctrl.tier === solvedTier) {
             await refreshLeaderboard(true);
             if (res.ok && liveEntries.length === 0) {

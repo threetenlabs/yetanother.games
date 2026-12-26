@@ -167,6 +167,11 @@ const en = {
   show_optimal: 'Show Optimal',
   optimal_solution: 'Optimal Solution',
   free_optimal_note: 'Optimal for this board is {n} moves. Step through to see the shortest route.',
+  score_posting: 'Posting score…',
+  score_posted: 'Posted to Daily Board',
+  score_posted_rank: 'Daily Board · Rank #{rank}',
+  score_recorded: 'Official score recorded',
+  score_sync_retry: 'Could not reach the leaderboard — your win is saved.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -328,6 +333,11 @@ const de: TranslationMap = {
   show_optimal: 'Optimum zeigen',
   optimal_solution: 'Optimale Lösung',
   free_optimal_note: 'Das Optimum für dieses Brett sind {n} Züge. Schrittweise abspielen, um die kürzeste Linie zu sehen.',
+  score_posting: 'Ergebnis wird gesendet…',
+  score_posted: 'Auf der Tagesrangliste eingetragen',
+  score_posted_rank: 'Tagesrangliste · Platz #{rank}',
+  score_recorded: 'Offizielles Ergebnis gespeichert',
+  score_sync_retry: 'Rangliste gerade nicht erreichbar – dein Sieg ist gespeichert.',
 };
 
 const es: TranslationMap = {
@@ -486,6 +496,11 @@ const es: TranslationMap = {
   show_optimal: 'Ver Óptimo',
   optimal_solution: 'Solución Óptima',
   free_optimal_note: 'El Óptimo de este tablero es {n} movimientos. Avanza paso a paso para ver la ruta más corta.',
+  score_posting: 'Publicando puntuación…',
+  score_posted: 'Publicado en el marcador diario',
+  score_posted_rank: 'Marcador diario · Puesto #{rank}',
+  score_recorded: 'Puntuación oficial registrada',
+  score_sync_retry: 'No se pudo conectar con el marcador — tu victoria está guardada.',
 };
 
 const fr: TranslationMap = {
@@ -644,6 +659,11 @@ const fr: TranslationMap = {
   show_optimal: 'Voir l’Optimal',
   optimal_solution: 'Solution Optimale',
   free_optimal_note: 'L’Optimal de ce plateau est en {n} coups. Parcourez les étapes pour voir la route la plus courte.',
+  score_posting: 'Envoi du score…',
+  score_posted: 'Publié au classement du jour',
+  score_posted_rank: 'Classement du jour · Rang #{rank}',
+  score_recorded: 'Score officiel enregistré',
+  score_sync_retry: 'Classement momentanément indisponible — votre victoire est enregistrée.',
 };
 
 const ja: TranslationMap = {
@@ -802,6 +822,11 @@ const ja: TranslationMap = {
   show_optimal: '最短手を見る',
   optimal_solution: '最短解答',
   free_optimal_note: 'この盤面の最短手は {n} 手です。1手ずつ再生して最短ルートを確認できます。',
+  score_posting: 'スコアを送信中…',
+  score_posted: 'デイリーランキングに登録しました',
+  score_posted_rank: 'デイリーランキング · #{rank}位',
+  score_recorded: '公式記録を保存しました',
+  score_sync_retry: 'ランキングに接続できませんでした（クリア記録は保存済みです）。',
 };
 
 const pt: TranslationMap = {
@@ -960,6 +985,11 @@ const pt: TranslationMap = {
   show_optimal: 'Ver Ótimo',
   optimal_solution: 'Solução Ótima',
   free_optimal_note: 'O Ótimo deste tabuleiro é {n} jogadas. Avance passo a passo para ver a rota mais curta.',
+  score_posting: 'Enviando pontuação…',
+  score_posted: 'Publicado no placar diário',
+  score_posted_rank: 'Placar diário · Posição #{rank}',
+  score_recorded: 'Pontuação oficial registrada',
+  score_sync_retry: 'Não foi possível acessar o placar — sua vitória está salva.',
 };
 
 export const LOCALE_STRINGS: Record<SupportedLocale, TranslationMap> = {

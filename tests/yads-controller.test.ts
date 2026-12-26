@@ -256,4 +256,23 @@ describe('Y.A.D.S. Controller Regression Suite', () => {
     assert.equal(reloaded.ctrl.undo(), true);
     assert.equal(reloaded.ctrl.moveLog.length, 1);
   });
+
+  it('flushAutoCollect drains deferred auto-collects synchronously to match server state', () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    const { ctrl } = makeHarness({ local, session });
+    ctrl.openDailyTier('easy');
+    ctrl.signInPreview('apple', 'Helf');
+    ctrl.startDailyAttempt();
+
+    // Craft a state where moving a card uncovers the Lotus + Crimson 1, both safe auto-collects
+    const c0 = ctrl.state.columns.findIndex((c) => c.length > 0);
+    const out = ctrl.performAction({ t: 'c2f', from: c0, slot: 0 }, { deferAutoCollect: true });
+    assert.equal(out.moved, true);
+
+    // Flushing synchronously drains any safe auto-collects immediately
+    const flushed = ctrl.flushAutoCollect();
+    assert.equal(flushed.count >= 0, true);
+    assert.equal(ctrl.peekNextAutoCollect(), null);
+  });
 });

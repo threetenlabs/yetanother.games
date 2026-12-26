@@ -473,8 +473,10 @@ export function mountYadsApp(root: HTMLElement): void {
   } | null = null;
 
   let activeFlightNodes: HTMLElement[] = [];
+  let autoCollectSeq = 0;
 
-  function flushActiveFlights() {
+  function flushActiveFlights(options?: { drainAutoCollect?: boolean }): number {
+    autoCollectSeq += 1;
     for (const node of activeFlightNodes) {
       node.getAnimations?.().forEach((a) => a.cancel());
       node.remove();
@@ -482,6 +484,15 @@ export function mountYadsApp(root: HTMLElement): void {
     activeFlightNodes = [];
     document.querySelectorAll('.yads-fly-card, .yads-fly-stack').forEach((el) => el.remove());
     isAnimating = false;
+    if (options?.drainAutoCollect !== false) {
+      const drained = ctrl.flushAutoCollect();
+      if (drained.wonNow) {
+        handleWinSideEffects(drained.isUnderPar, drained.newlyEarned);
+        render();
+      }
+      return drained.count;
+    }
+    return 0;
   }
 
   function showAchievementToasts(earned: AchievementDef[]) {
@@ -693,7 +704,7 @@ export function mountYadsApp(root: HTMLElement): void {
 
     if (ctrl.mode === 'daily' && ctrl.signedInUser?.uid) {
       const solvedTier = ctrl.tier;
-      submitStatus = 'Posting verified score...';
+      submitStatus = t('score_posting');
       render();
       submitDailyPuzzleScore({
         gameId: 'yads',
@@ -712,11 +723,17 @@ export function mountYadsApp(root: HTMLElement): void {
           already_locked: Boolean(res.alreadyLocked),
           ok: res.ok,
         });
+        if (!res.ok && res.error) {
+          console.warn('[yads] score submit failed:', res.error);
+        }
         submitStatus = res.ok
-          ? res.rank
-            ? `Posted to Daily Board · Rank #${res.rank}`
-            : 'Posted to Daily Board'
-          : `Saved locally (${res.error || 'offline'})`;
+          ? res.alreadyLocked
+            ? t('score_recorded')
+            : res.rank
+              ? t('score_posted_rank', { rank: res.rank })
+              : t('score_posted')
+          : t('score_sync_retry');
+        render();
         if (ctrl.tier === solvedTier) {
           await refreshLeaderboard(true);
           if (res.ok && liveEntries.length === 0) {
@@ -804,7 +821,8 @@ export function mountYadsApp(root: HTMLElement): void {
   }
 
   async function drainAutoCollectAnimated() {
-    while (true) {
+    const mySeq = ++autoCollectSeq;
+    while (mySeq === autoCollectSeq) {
       const next = ctrl.peekNextAutoCollect();
       if (!next) break;
 
@@ -819,6 +837,7 @@ export function mountYadsApp(root: HTMLElement): void {
 
       // Pause briefly so the player sees the newly uncovered tile before it glides up
       await new Promise((r) => window.setTimeout(r, 85));
+      if (mySeq !== autoCollectSeq) return;
 
       const stepRes = ctrl.stepAutoCollect();
       if (!stepRes.step) break;
@@ -827,6 +846,7 @@ export function mountYadsApp(root: HTMLElement): void {
 
       if (fromRect && toRect) {
         await animateFlyingCards([{ cards: [stepRes.step.card], fromRect, toRect, durationMs: 240 }]);
+        if (mySeq !== autoCollectSeq) return;
       }
 
       if (stepRes.wonNow) {
@@ -839,8 +859,12 @@ export function mountYadsApp(root: HTMLElement): void {
 
   async function executeAction(action: YadsAction, fromDrag = false) {
     if (isAnimating) {
-      // Never swallow a user's next move — immediately finish any in-flight glide first
-      flushActiveFlights();
+      // Never swallow a user's next move — synchronously finish any pending auto-collects first
+      const drained = flushActiveFlights({ drainAutoCollect: true });
+      if (drained > 0) {
+        render();
+        if (ctrl.solved) return;
+      }
     }
     clearHint();
 
@@ -1803,7 +1827,13 @@ export function mountYadsApp(root: HTMLElement): void {
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
-        if (isAnimating) flushActiveFlights();
+        if (isAnimating) {
+          const drained = flushActiveFlights({ drainAutoCollect: true });
+          if (drained > 0) {
+            render();
+            return;
+          }
+        }
         clearHint(false);
         cleanupDragGhost();
         if (ctrl.solved || ctrl.isBoardBlocked()) return;
@@ -1874,7 +1904,13 @@ export function mountYadsApp(root: HTMLElement): void {
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
-        if (isAnimating) flushActiveFlights();
+        if (isAnimating) {
+          const drained = flushActiveFlights({ drainAutoCollect: true });
+          if (drained > 0) {
+            render();
+            return;
+          }
+        }
         clearHint(false);
         cleanupDragGhost();
         if (ctrl.solved || ctrl.isBoardBlocked()) return;
@@ -1962,6 +1998,7 @@ export function mountYadsApp(root: HTMLElement): void {
 
     // Stage buttons
     const doUndo = () => {
+      flushActiveFlights({ drainAutoCollect: false });
       clearHint();
       if (ctrl.undo()) {
         puzzleAudio.play('undo');
@@ -1969,6 +2006,7 @@ export function mountYadsApp(root: HTMLElement): void {
       }
     };
     const doRestart = () => {
+      flushActiveFlights({ drainAutoCollect: false });
       clearHint();
       const prevMoves = ctrl.moveLog.length;
       const prevSec = ctrl.elapsedSec;
@@ -2764,12 +2802,14 @@ export function mountYadsApp(root: HTMLElement): void {
     if (k === 'h') {
       playAllHints();
     } else if (k === 'z') {
+      flushActiveFlights({ drainAutoCollect: false });
       clearHint(false);
       if (ctrl.undo()) {
         puzzleAudio.play('undo');
         render();
       }
     } else if (k === 'r') {
+      flushActiveFlights({ drainAutoCollect: false });
       clearHint(false);
       if (ctrl.restartSameDeal()) {
         puzzleAudio.play('undo');
