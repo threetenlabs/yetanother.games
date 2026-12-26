@@ -1,0 +1,1 @@
+import{m as o,t as a}from"./headerAuth.BWtBKoCX.js";import"./i18n.0lUElA7-.js";o();a("game_viewed",{game_id:"hub"});document.querySelectorAll("[data-game]").forEach(e=>{const t=e.dataset.game||"unknown";e.querySelectorAll("a").forEach(m=>{m.addEventListener("click",()=>{a("game_switched",{from_game:"hub",to_game:t,source:"hub"})})})});
