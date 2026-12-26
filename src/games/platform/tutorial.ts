@@ -61,18 +61,16 @@ const YARP_SLIDES: TutorialSlide[] = [
   {
     kicker: 'Step 3 of 3 · Scoring',
     title: 'Find the shortest route (Optimal)',
-    body: 'Every board has an exact shortest solution. Matching Optimal with fewer undos earns top Daily points—and Yesterday’s Optimal unlocks at midnight ET.',
+    body: 'Every board has an exact shortest path. Match Optimal with fewer undos and a fast clock for top Daily scores.',
     stageHtml: `
       <div class="tut-stage tut-score-stage">
         <div class="tut-score-card">
-          <span class="tut-score-tag">★ OPTIMAL SOLUTION</span>
+          <span class="tut-score-tag">★ {{OPTIMAL}}</span>
           <div class="tut-score-nums">
-            <div><small>MOVES</small><b>6</b></div>
+            <div><small>{{MOVES}}</small><b>6</b></div>
             <div class="tut-eq">=</div>
-            <div><small>OPTIMAL</small><b class="red">6</b></div>
-            <div><small>TIERS</small><b>E · M · H</b></div>
+            <div><small>{{OPTIMAL}}</small><b class="red">6</b></div>
           </div>
-          <div class="tut-score-sub">Yesterday's Optimal unlocks each day at midnight ET so you can learn new bank-shot lines.</div>
         </div>
       </div>
     `,
@@ -200,12 +198,11 @@ const YAPP_SLIDES: TutorialSlide[] = [
     stageHtml: `
       <div class="tut-stage tut-score-stage">
         <div class="tut-score-card">
-          <span class="tut-score-tag">★ FLAWLESS SINGLE STROKE</span>
+          <span class="tut-score-tag">★ 0 {{TRIMS}}</span>
           <div class="tut-score-nums">
-            <div><small>GRIDS</small><b>5×5 · 6×6 · 7×7</b></div>
-            <div><small>BACKTRACKS</small><b class="red">0</b></div>
+            <div><small>{{CELLS}}</small><b>100%</b></div>
+            <div><small>{{TRIMS}}</small><b class="red">0</b></div>
           </div>
-          <div class="tut-score-sub">Yesterday's Solution unlocks each day at midnight ET so you can inspect tricky routes.</div>
         </div>
       </div>
     `,
@@ -233,6 +230,11 @@ export function renderTutorialModal(params: {
   const bodyText = t(bodyKey);
   const kickerText = `${idx + 1} / ${slides.length}`;
   const label = `${t('how_to_play')} ${params.gameId.toUpperCase()}`;
+  const renderedStageHtml = slide.stageHtml
+    .replaceAll('{{MOVES}}', escapeHtml(t('moves').toUpperCase()))
+    .replaceAll('{{OPTIMAL}}', escapeHtml(t('optimal').toUpperCase()))
+    .replaceAll('{{TRIMS}}', escapeHtml(t('trims').toUpperCase()))
+    .replaceAll('{{CELLS}}', escapeHtml(t('cells').toUpperCase()));
 
   return `
     <div class="ttl-tut-backdrop" id="tutorialBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(label)}">
@@ -245,7 +247,7 @@ export function renderTutorialModal(params: {
           <button type="button" class="ttl-tut-close" id="btnCloseTutorial" aria-label="${escapeHtml(t('close'))}">✕</button>
         </div>
 
-        ${slide.stageHtml}
+        ${renderedStageHtml}
 
         <p class="ttl-tut-body">${escapeHtml(bodyText)}</p>
 

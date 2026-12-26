@@ -358,4 +358,39 @@ describe('Y.A.R.P. Controller Regression Suite', () => {
     assert.equal(reloaded.ctrl.undo(), true);
     assert.equal(reloaded.ctrl.moveLog.length, 1);
   });
+
+  it('unlocks Show Optimal in Free Play after 3 tries on the same board, never on Official Daily', () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    const { ctrl } = makeHarness({ local, session });
+    assert.equal(ctrl.mode, 'free');
+    assert.equal(ctrl.canShowFreeOptimal(), false);
+
+    // 3 resets on the exact same Free Play board unlock Show Optimal
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const mv = ctrl.board.optimalMoves[0];
+      assert.equal(ctrl.slide(mv.puck, mv.dir).moved, true);
+      assert.equal(ctrl.resetSameBoard(), true);
+      assert.equal(ctrl.canShowFreeOptimal(), attempt >= 3);
+    }
+
+    // Reload preserves unlocked Show Optimal for the same Free Play board
+    const reloaded = makeHarness({ local, session });
+    assert.equal(reloaded.ctrl.canShowFreeOptimal(), true);
+
+    // Dealing a fresh Free Play board resets attempts to 0
+    reloaded.ctrl.dealNewFreeBoard('YARP-FRESH99');
+    assert.equal(reloaded.ctrl.canShowFreeOptimal(), false);
+
+    // Official Daily NEVER unlocks Show Optimal even after 4 resets
+    reloaded.ctrl.openDailyTier('easy');
+    reloaded.ctrl.signInPreview('apple', 'Helf');
+    reloaded.ctrl.startDailyAttempt();
+    for (let i = 0; i < 4; i++) {
+      const mv = reloaded.ctrl.board.optimalMoves[0];
+      reloaded.ctrl.slide(mv.puck, mv.dir);
+      reloaded.ctrl.resetSameBoard();
+    }
+    assert.equal(reloaded.ctrl.canShowFreeOptimal(), false);
+  });
 });

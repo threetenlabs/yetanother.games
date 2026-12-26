@@ -1484,3 +1484,127 @@ export const SEO_CONTENT: Record<SupportedLocale, LocaleSeoBundle> = {
     },
   },
 };
+
+export interface LocaleScoringGuide {
+  heading: string;
+  yarp: string[];
+  yads: string[];
+  yapp: string[];
+}
+
+export const SCORING_GUIDE: Record<SupportedLocale, LocaleScoringGuide> = {
+  en: {
+    heading: 'How scoring works',
+    yarp: [
+      'Difficulty base: higher points for Easy, Medium, and Hard boards.',
+      'Optimal bonus: matching the exact shortest move count earns the largest bonus; extra moves reduce it.',
+      'Clean & speed bonuses: fewer undos/resets and a faster solve time add extra points.',
+    ],
+    yads: [
+      'Difficulty base: higher points for Easy, Medium, and Hard tables.',
+      'Par efficiency: finishing at or under Par earns the biggest bonus (with extra points for beating Par).',
+      'What counts as a move: only manual card moves, Dragon Locks, and Undos count. Auto-collected Lotus and 1–9 tiles are always free.',
+      'Clean & speed bonuses: fewer undos/restarts and a faster clock add extra points.',
+    ],
+    yapp: [
+      'Difficulty base: higher points for 5×5 Easy, 6×6 Medium, and 7×7 Hard grids.',
+      'Flawless bonus: completing the entire grid in one continuous stroke with 0 trims/backtracks earns the top bonus.',
+      'Speed bonus: faster completion times add extra points.',
+    ],
+  },
+  de: {
+    heading: 'Wie Punkte berechnet werden',
+    yarp: [
+      'Schwierigkeitsbasis: höhere Grundpunkte für Einfach, Mittel und Schwer.',
+      'Optimal-Bonus: das exakte Zug-Optimum bringt den größten Bonus; zusätzliche Züge verringern ihn.',
+      'Sauberkeit & Tempo: weniger Undos/Neustarts und schnellere Zeiten geben Extrapunkte.',
+    ],
+    yads: [
+      'Schwierigkeitsbasis: höhere Grundpunkte für Einfach, Mittel und Schwer.',
+      'Par-Effizienz: ein Abschluss auf oder unter Par bringt den größten Bonus.',
+      'Was als Zug zählt: nur manuelle Züge, Drachen-Locks und Undos. Automatisch abgeräumte Lotus- und 1–9-Karten sind immer gratis.',
+      'Sauberkeit & Tempo: weniger Undos/Neustarts und eine schnellere Zeit geben Extrapunkte.',
+    ],
+    yapp: [
+      'Schwierigkeitsbasis: höhere Grundpunkte für 5×5 Einfach, 6×6 Mittel und 7×7 Schwer.',
+      'Fehlerlos-Bonus: ein einziger durchgehender Zug ohne Zurückziehen (0 Korrekturen) bringt den Höchstbonus.',
+      'Zeitbonus: schnellere Lösungen bringen zusätzliche Punkte.',
+    ],
+  },
+  es: {
+    heading: 'Cómo funciona la puntuación',
+    yarp: [
+      'Base por dificultad: más puntos en Fácil, Medio y Difícil.',
+      'Bono Óptimo: igualar el número mínimo exacto de movimientos da la mayor bonificación; cada movimiento extra la reduce.',
+      'Limpieza y velocidad: menos deshacer/reinicios y un tiempo más rápido suman puntos extra.',
+    ],
+    yads: [
+      'Base por dificultad: más puntos en Fácil, Medio y Difícil.',
+      'Eficiencia respecto al Par: despejar la mesa en el Par o menos da la mayor bonificación.',
+      'Qué cuenta como movimiento: solo movimientos manuales, sellos de Dragón y deshacer. El Loto y las fichas 1–9 recogidas automáticamente nunca suman movimientos.',
+      'Limpieza y velocidad: menos deshacer/reinicios y un cronómetro rápido suman puntos extra.',
+    ],
+    yapp: [
+      'Base por dificultad: más puntos en tableros 5×5 Fácil, 6×6 Medio y 7×7 Difícil.',
+      'Bono Impecable: completar toda la cuadrícula de un solo trazo con 0 recortes otorga la máxima bonificación.',
+      'Bono de velocidad: completar el tablero más rápido añade puntos extra.',
+    ],
+  },
+  fr: {
+    heading: 'Comment fonctionne le score',
+    yarp: [
+      'Base par difficulté : plus de points en Facile, Moyen et Difficile.',
+      'Bonus Optimal : égaler le nombre minimal exact de coups rapporte le plus gros bonus ; chaque coup supplémentaire le réduit.',
+      'Propreté et vitesse : moins d’annulations/réinitialisations et un chrono rapide ajoutent des points.',
+    ],
+    yads: [
+      'Base par difficulté : plus de points en Facile, Moyen et Difficile.',
+      'Efficacité sous le Par : terminer au Par ou en dessous rapporte le plus gros bonus.',
+      'Ce qui compte comme un coup : seuls les déplacements manuels, verrous de Dragons et annulations comptent. Les tuiles Lotus et 1–9 montées automatiquement sont toujours gratuites.',
+      'Propreté et vitesse : moins d’annulations/redémarrages et un chrono rapide ajoutent des points.',
+    ],
+    yapp: [
+      'Base par difficulté : plus de points sur les grilles 5×5 Facile, 6×6 Moyen et 7×7 Difficile.',
+      'Bonus Sans-faute : remplir toute la grille en un seul tracé continu avec 0 retour rapporte le bonus maximal.',
+      'Bonus de vitesse : un temps plus rapide ajoute des points supplémentaires.',
+    ],
+  },
+  ja: {
+    heading: 'スコアの計算方法',
+    yarp: [
+      '難易度ベース：かんたん・ふつう・むずかしいの順に基本点が上がります。',
+      '最短手ボーナス：厳密な最短手数でクリアすると最大ボーナスを獲得。超過手数に応じて減算されます。',
+      'クリーン＆スピード：やり直し・リセットが少ないほど、またクリアタイムが速いほど加点されます。',
+    ],
+    yads: [
+      '難易度ベース：かんたん・ふつう・むずかしいの順に基本点が上がります。',
+      'パー効率ボーナス：パー以内の手数でクリアすると最大ボーナス（パー未満でさらに加点）。',
+      '手数に数えられる操作：手動の移動・ドラゴンロック・戻すのみカウント。蓮や1〜9の自動回収は常に無料（0手）です。',
+      'クリーン＆スピード：戻す・やり直しが少なく、タイムが速いほど高得点になります。',
+    ],
+    yapp: [
+      '難易度ベース：5×5（かんたん）・6×6（ふつう）・7×7（むずかしい）の順に基本点が上がります。',
+      'パーフェクトボーナス：一度も引き返さず一筆書き（修正0回）でクリアすると最大ボーナスを獲得。',
+      'スピードボーナス：クリアタイムが速いほど追加ポイントが付きます。',
+    ],
+  },
+  pt: {
+    heading: 'Como funciona a pontuação',
+    yarp: [
+      'Base por dificuldade: mais pontos em Fácil, Médio e Difícil.',
+      'Bônus Ótimo: igualar o número mínimo exato de jogadas garante o maior bônus; jogadas extras reduzem o valor.',
+      'Limpeza e velocidade: menos desfazer/reinícios e um tempo mais rápido somam pontos extras.',
+    ],
+    yads: [
+      'Base por dificuldade: mais pontos em Fácil, Médio e Difícil.',
+      'Eficiência no Par: concluir no Par ou abaixo rende o maior bônus.',
+      'O que conta como jogada: apenas movimentos manuais, travas de Dragão e desfazer. O Lótus e as peças 1–9 recolhidas automaticamente são sempre gratuitas.',
+      'Limpeza e velocidade: menos desfazer/reinícios e um tempo mais rápido somam pontos extras.',
+    ],
+    yapp: [
+      'Base por dificuldade: mais pontos nas grades 5×5 Fácil, 6×6 Médio e 7×7 Difícil.',
+      'Bônus Impecável: completar toda a grade em um único traço contínuo com 0 ajustes garante o maior bônus.',
+      'Bônus de velocidade: concluir mais rápido rende pontos extras.',
+    ],
+  },
+};

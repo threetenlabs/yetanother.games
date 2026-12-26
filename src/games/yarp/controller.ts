@@ -34,6 +34,7 @@ interface SavedYarpProgress {
   undos?: number;
   totalMoves?: number;
   resets: number;
+  freeAttempts?: number;
   startedAtMs?: number;
   accumulatedMs?: number;
   runningSinceMs?: number;
@@ -104,6 +105,7 @@ export class YarpController {
   undoStack: UndoSnapshot[] = [];
   undos = 0;
   resets = 0;
+  freeAttempts = 0;
   solved = false;
   paused = false;
   dailyPendingStart = false;
@@ -162,6 +164,10 @@ export class YarpController {
 
   isBoardBlocked(): boolean {
     return this.isDailyGated() || this.dailyPendingStart || this.paused;
+  }
+
+  canShowFreeOptimal(): boolean {
+    return this.mode === 'free' && this.freeAttempts >= 3;
   }
 
   canPause(): boolean {
@@ -400,6 +406,7 @@ export class YarpController {
           undos: typeof parsed.undos === 'number' ? parsed.undos : 0,
           totalMoves: typeof parsed.totalMoves === 'number' ? parsed.totalMoves : undefined,
           resets: typeof parsed.resets === 'number' ? parsed.resets : 0,
+          freeAttempts: typeof parsed.freeAttempts === 'number' ? parsed.freeAttempts : 0,
           startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : 0,
           accumulatedMs: typeof parsed.accumulatedMs === 'number' ? parsed.accumulatedMs : undefined,
           runningSinceMs:
@@ -423,6 +430,7 @@ export class YarpController {
         undos: this.undos,
         totalMoves: this.totalMoves,
         resets: this.resets,
+        freeAttempts: this.freeAttempts,
         startedAtMs: this.startMs,
         accumulatedMs: this.accumulatedMs,
         runningSinceMs: this.paused ? 0 : this.startMs,
@@ -441,6 +449,7 @@ export class YarpController {
     this.totalMoves = 0;
     this.undoStack = [];
     this.undos = 0;
+    this.freeAttempts = 0;
     this.paused = false;
     this.accumulatedMs = 0;
     this.freeSolvedScore = null;
@@ -529,17 +538,15 @@ export class YarpController {
       this.startMs = this.now();
       this.elapsedSec = 0;
       const savedFree = this.loadSavedFreeSession();
-      if (
-        savedFree &&
-        savedFree.seed === this.board.seed &&
-        savedFree.tier === this.tier &&
-        savedFree.moveLog.length > 0
-      ) {
-        this.replaySavedMoves(savedFree);
-        this.resets = savedFree.resets;
-        if (savedFree.startedAtMs && savedFree.startedAtMs > 0) {
-          this.startMs = savedFree.startedAtMs;
-          this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+      if (savedFree && savedFree.seed === this.board.seed && savedFree.tier === this.tier) {
+        this.freeAttempts = savedFree.freeAttempts ?? 0;
+        if (savedFree.moveLog.length > 0) {
+          this.replaySavedMoves(savedFree);
+          this.resets = savedFree.resets;
+          if (savedFree.startedAtMs && savedFree.startedAtMs > 0) {
+            this.startMs = savedFree.startedAtMs;
+            this.elapsedSec = Math.max(0, Math.floor((this.now() - this.startMs) / 1000));
+          }
         }
       }
       this.saveFreeSession(this.board.seed, this.tier);
@@ -743,6 +750,7 @@ export class YarpController {
       this.resets = wip.resets;
     } else if (this.solved) {
       // Retrying a solved Free Play board to beat move count on the exact same board
+      this.freeAttempts += 1;
       this.solved = false;
       this.freeSolvedScore = null;
       this.freeSolvedSec = 0;
@@ -754,6 +762,7 @@ export class YarpController {
       this.totalMoves = 0;
     } else {
       this.resets += 1;
+      this.freeAttempts += 1;
     }
 
     this.positions = [...this.board.startPositions];

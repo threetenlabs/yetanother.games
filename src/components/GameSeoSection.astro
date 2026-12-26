@@ -1,6 +1,6 @@
 ---
 import type { SupportedLocale } from '../games/platform/i18n.ts';
-import { localizedPath, SEO_CONTENT } from '../i18n/seo.ts';
+import { localizedPath, SCORING_GUIDE, SEO_CONTENT } from '../i18n/seo.ts';
 
 interface FaqItem {
   q: string;
@@ -20,6 +20,8 @@ interface Props {
 
 const { lang = 'en', currentId, kicker, heading, summary, rules, tips, faqs } = Astro.props;
 const ui = SEO_CONTENT[lang].ui;
+const scoring = SCORING_GUIDE[lang];
+const scoringPoints = scoring[currentId];
 
 const ALL_GAMES = [
   {
@@ -71,6 +73,13 @@ const others = ALL_GAMES.filter((g) => g.id !== currentId);
         <ul>
           {tips.map((t) => <li>{t}</li>)}
         </ul>
+
+        <details class="ya-faq-item" style="margin-top:18px;">
+          <summary>{scoring.heading}</summary>
+          <ul style="margin:8px 0 4px;padding-left:18px;">
+            {scoringPoints.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </details>
       </div>
 
       <div>

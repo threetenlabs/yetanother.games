@@ -6,6 +6,7 @@ import {
   localizedPath,
   NON_DEFAULT_LOCALES,
   OG_LOCALE_MAP,
+  SCORING_GUIDE,
   SEO_CONTENT,
   stripLocalePrefix,
 } from '../src/i18n/seo.ts';
@@ -90,6 +91,16 @@ describe('Multilingual SEO & AEO configuration', () => {
       assert.notEqual(b.games.yarp.description, en.games.yarp.description);
       assert.notEqual(b.games.yads.description, en.games.yads.description);
       assert.notEqual(b.games.yapp.description, en.games.yapp.description);
+    }
+  });
+
+  it('provides localized scoring guides across all 6 languages and 3 web games', () => {
+    for (const loc of SUPPORTED_LOCALES) {
+      const guide = SCORING_GUIDE[loc];
+      assert.ok(guide.heading.trim().length > 4);
+      assert.ok(guide.yarp.length >= 3);
+      assert.ok(guide.yads.length >= 4);
+      assert.ok(guide.yapp.length >= 3);
     }
   });
 });

@@ -276,8 +276,9 @@ export function mountYarpApp(root: HTMLElement): void {
     render();
   }
 
-  // Yesterday's Optimal Modal state (strictly yesterday's closed Daily — never today's!)
+  // Yesterday's Optimal / Free Play 3-try Optimal Modal state (never today's live Daily!)
   let yesterdayOpen = false;
+  let yesterdaySource: 'yesterday' | 'free' = 'yesterday';
   let yesterdayTier: DifficultyTier = 'easy';
   let yesterdayBoard: YarpBoard | null = null;
   let yesterdayStep = 0;
@@ -524,34 +525,44 @@ export function mountYarpApp(root: HTMLElement): void {
 
   function renderYesterdayModal(): string {
     if (!yesterdayOpen || !yesterdayBoard) return '';
+    const isFreeOptimal = yesterdaySource === 'free';
     const yPos = getYesterdayPositions();
     const optTotal = yesterdayBoard.optimalMoves.length;
     const activePuck =
       yesterdayStep > 0 ? yesterdayBoard.optimalMoves[yesterdayStep - 1].puck : 0;
-    const yourRec = store.getCompletion(yesterdayKey, yesterdayTier);
+    const yourRec = isFreeOptimal ? null : store.getCompletion(yesterdayKey, yesterdayTier);
 
     return `
-      <div class="yarp-modal-backdrop" id="yesterdayBackdrop" role="dialog" aria-modal="true" aria-label="Yesterday's Optimal Solution">
+      <div class="yarp-modal-backdrop" id="yesterdayBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(isFreeOptimal ? t('optimal_solution') : t('yesterday_optimal'))}">
         <div class="yarp-modal-card">
           <div class="yarp-modal-head">
             <div>
-              <span class="tag">Daily #${yesterdayNumber} · ${yesterdayKey}</span>
-              <h2>Yesterday's Optimal Solution</h2>
+              <span class="tag">${
+                isFreeOptimal
+                  ? `${escapeHtml(t('free_play'))} · ${escapeHtml(formatTierLabel(ctrl.tier))} · ${ctrl.board.seed}`
+                  : `${escapeHtml(t('daily_num', { n: yesterdayNumber }))} · ${yesterdayKey}`
+              }</span>
+              <h2>${escapeHtml(isFreeOptimal ? t('optimal_solution') : t('yesterday_optimal'))}</h2>
             </div>
-            <button class="y-btn" id="btnCloseYesterday" style="padding:5px 10px;">Close</button>
+            <button class="y-btn" id="btnCloseYesterday" style="padding:5px 10px;">${escapeHtml(t('close'))}</button>
           </div>
 
+          ${
+            isFreeOptimal
+              ? ''
+              : `
           <div class="yarp-tier-grid">
             ${(['easy', 'medium', 'hard'] as DifficultyTier[])
               .map(
-                (t) => `
-              <button class="yarp-tier-btn ${yesterdayTier === t ? 'active' : ''}" data-ytier="${t}">
-                <span class="yarp-tier-name">${TIER_CONFIG[t].label}</span>
+                (tierOpt) => `
+              <button class="yarp-tier-btn ${yesterdayTier === tierOpt ? 'active' : ''}" data-ytier="${tierOpt}">
+                <span class="yarp-tier-name">${escapeHtml(formatTierLabel(tierOpt))}</span>
               </button>
             `
               )
               .join('')}
-          </div>
+          </div>`
+          }
 
           <div class="yarp-modal-board-wrap">
             <div class="yarp-board-frame">
@@ -605,9 +616,11 @@ export function mountYarpApp(root: HTMLElement): void {
 
           <div class="yarp-yesterday-you">
             ${
-              yourRec
-                ? `Your Daily #${yesterdayNumber} (${TIER_CONFIG[yesterdayTier].label}): <strong>${yourRec.moves} moves</strong> (${yourRec.moves === yourRec.optimal ? '★ Optimal!' : `+${yourRec.moves - yourRec.optimal} over optimal`}) in <strong>${formatElapsed(yourRec.elapsedSec)}</strong>.`
-                : `Optimal for Daily #${yesterdayNumber} (${TIER_CONFIG[yesterdayTier].label}) was <strong>${optTotal} moves</strong>. Step through to learn the bank-shot line!`
+              isFreeOptimal
+                ? escapeHtml(t('free_optimal_note', { n: optTotal }))
+                : yourRec
+                  ? `Your Daily #${yesterdayNumber} (${escapeHtml(formatTierLabel(yesterdayTier))}): <strong>${yourRec.moves}</strong> (${yourRec.moves === yourRec.optimal ? '★ Optimal!' : `+${yourRec.moves - yourRec.optimal}`}) · <strong>${formatElapsed(yourRec.elapsedSec)}</strong>.`
+                  : escapeHtml(t('free_optimal_note', { n: optTotal }))
             }
           </div>
         </div>
@@ -840,6 +853,11 @@ export function mountYarpApp(root: HTMLElement): void {
               </div>
             </div>
             <div class="yarp-stage-actions">
+              ${
+                ctrl.canShowFreeOptimal() && !boardBlocked
+                  ? `<button class="y-stage-btn" id="btnShowFreeOptimal">★ ${escapeHtml(t('show_optimal'))}</button>`
+                  : ''
+              }
               <button class="y-stage-btn" id="btnUndo" ${ctrl.solved || boardBlocked || ctrl.undoStack.length === 0 ? 'disabled' : ''}>↶ ${escapeHtml(t('undo'))}</button>
               <button class="y-stage-btn" id="btnReset" ${boardBlocked || (ctrl.solved && ctrl.mode === 'daily') || (ctrl.moveLog.length === 0 && !ctrl.solved) ? 'disabled' : ''}>↺ ${escapeHtml(t('reset'))}</button>
             </div>
@@ -978,6 +996,11 @@ export function mountYarpApp(root: HTMLElement): void {
                   ${
                     ctrl.mode === 'free' && !isPerfectWin
                       ? `<button class="y-dark-btn" id="btnVictoryRetry">${escapeHtml(t('retry_board'))}</button>`
+                      : ''
+                  }
+                  ${
+                    ctrl.canShowFreeOptimal() && !isPerfectWin
+                      ? `<button class="y-dark-btn" id="btnVictoryShowOptimal">★ ${escapeHtml(t('show_optimal'))}</button>`
                       : ''
                   }
                   <button class="y-dark-btn" id="btnDismissVictory">${escapeHtml(t('view_board'))}</button>
@@ -1618,11 +1641,25 @@ export function mountYarpApp(root: HTMLElement): void {
     });
 
     root.querySelector('#btnOpenYesterday')?.addEventListener('click', () => {
+      yesterdaySource = 'yesterday';
       yesterdayOpen = true;
       loadYesterdayBoard(ctrl.tier);
-      trackGameEvent('yesterday_solution_opened', { game_id: 'yarp', tier: ctrl.tier });
+      trackGameEvent('yesterday_solution_opened', { game_id: 'yarp', tier: ctrl.tier, mode: 'daily' });
       render();
     });
+    const openFreeOptimal = () => {
+      if (!ctrl.canShowFreeOptimal()) return;
+      stopYesterdayPlayback();
+      yesterdaySource = 'free';
+      yesterdayBoard = ctrl.board;
+      yesterdayStep = 0;
+      yesterdayOpen = true;
+      victoryOverlayOpen = false;
+      trackGameEvent('yesterday_solution_opened', { game_id: 'yarp', tier: ctrl.tier, mode: 'free' });
+      render();
+    };
+    root.querySelector('#btnShowFreeOptimal')?.addEventListener('click', openFreeOptimal);
+    root.querySelector('#btnVictoryShowOptimal')?.addEventListener('click', openFreeOptimal);
     root.querySelector('#btnCloseYesterday')?.addEventListener('click', () => {
       stopYesterdayPlayback();
       yesterdayOpen = false;
