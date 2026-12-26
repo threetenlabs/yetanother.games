@@ -1076,3 +1076,11 @@ html[data-theme='dark'] .yapp-avatar-choice.active {
   background: rgba(234, 179, 8, 0.18);
   color: #f8fafc;
 }
+
+/* While the game card fits on screen, a thumb anywhere on it plays instead of
+   scrolling the page (the board already did; this covers the strips and buttons
+   around it). Taps still work. Outside the card the page scrolls as normal.
+   See src/games/platform/stageScrollLock.ts. */
+.yapp-page[data-stage-locked] .yapp-stage {
+  touch-action: none;
+}

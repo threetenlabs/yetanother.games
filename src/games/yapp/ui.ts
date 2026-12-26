@@ -1,3 +1,4 @@
+import { watchStageScrollLock } from '../platform/stageScrollLock.ts';
 import {
   ACHIEVEMENTS,
   getAchievementsForGame,
@@ -227,6 +228,8 @@ function renderYappSvg(params: {
 }
 
 export function mountYapp(root: HTMLElement): void {
+  watchStageScrollLock(root, root.closest<HTMLElement>('.yapp-page') ?? root, '.yapp-stage');
+
   const urlParams = new URLSearchParams(window.location.search);
   const seedParam = urlParams.get('seed');
   const tierParam = urlParams.get('tier');

@@ -1,3 +1,4 @@
+import { watchStageScrollLock } from '../platform/stageScrollLock.ts';
 import {
   ACHIEVEMENTS,
   renderAchievementTokenSvg,
@@ -85,6 +86,8 @@ const PUCK_SHAPE_SVGS = [
 ] as const;
 
 export function mountYarpApp(root: HTMLElement): void {
+  watchStageScrollLock(root, root.closest<HTMLElement>('.yarp-page') ?? root, '.yarp-stage');
+
   const store = new DailyStore('yarp');
 
   const dateKey = getEasternDateKey();
