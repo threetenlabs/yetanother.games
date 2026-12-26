@@ -1,0 +1,30 @@
+import{s as H,c as I,h as r,i as a,l as k,k as E,e as _,u as $,n as A,o as L,t as B}from"./i18n.BKQRUF7_.js";const p="ttl_signed_in_hint_v1",g="ttl_header_user_v1";function U(e){if(e.user)return{kind:"user",user:e.user,fromCache:!1};if(!e.authResolved){if(e.cached)return{kind:"user",user:e.cached,fromCache:!0};if(e.hintSignedIn)return{kind:"pending"}}return{kind:"signin"}}function C(e){if(!e)return null;try{const t=JSON.parse(e);return!t||typeof t.name!="string"||!t.name.trim()?null:{name:t.name,photoUrl:typeof t.photoUrl=="string"&&t.photoUrl?t.photoUrl:void 0,nameIsGenerated:t.nameIsGenerated===!0}}catch{return null}}function G(){try{return C(localStorage.getItem(g))}catch{return null}}function q(){try{return localStorage.getItem(p)==="1"}catch{return!1}}function S(e){try{e?localStorage.setItem(g,JSON.stringify({name:e.name,photoUrl:e.photoUrl,nameIsGenerated:e.nameIsGenerated===!0})):localStorage.removeItem(g)}catch{}}function y(e){if(!(typeof document>"u")){e?document.documentElement.dataset.ttlSignedIn="1":delete document.documentElement.dataset.ttlSignedIn;try{e?localStorage.setItem(p,"1"):localStorage.removeItem(p)}catch{}e||S(null)}}let o=!1,v=!1;function M(){if(v||typeof document>"u")return;v=!0;const e=()=>{if(!o)return;o=!1;const t=document.getElementById("ttl-header-auth");t?.querySelector(".ttl-acct-menu")?.setAttribute("hidden",""),t?.querySelector("#ttlHdrProfileBtn")?.setAttribute("aria-expanded","false")};document.addEventListener("click",t=>{t.target?.closest?.("#ttl-header-auth")||e()}),document.addEventListener("keydown",t=>{t.key==="Escape"&&e()})}function O(e){if(typeof document>"u")return;const t=document.getElementById("ttl-header-auth");if(!t)return;const l=e.authResolved!==!1,s=U({user:e.user,authResolved:l,cached:e.user||l?null:G(),hintSignedIn:!e.user&&!l&&q()});if(s.kind==="pending"){o=!1,t.innerHTML="";return}if(s.kind==="user"){const i=s.user;s.fromCache||(y(!0),S(i)),M();const u=i.photoUrl?`<img class="ttl-hdr-avatar" src="${r(i.photoUrl)}" alt="" width="24" height="24" referrerpolicy="no-referrer" />`:`<span class="ttl-hdr-initial" aria-hidden="true">${r(Array.from(i.name.trim())[0]?.toUpperCase()??"?")}</span>`,h=i.nameIsGenerated?`<span class="ttl-hdr-edit-pill">${r(a("edit"))}</span>`:"",m=k(E(),"/stats/");t.innerHTML=`
+      <span class="ttl-hdr-pill">
+        <button type="button" class="ttl-hdr-profile-btn" id="ttlHdrProfileBtn" aria-label="${r(i.name)}" aria-haspopup="menu" aria-expanded="${o?"true":"false"}">
+          ${u}
+          <span class="ttl-hdr-name">${r(i.name)}</span>
+          ${h}
+          <svg class="ttl-acct-chev" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"/></svg>
+        </button>
+        <div class="ttl-acct-menu" role="menu" ${o?"":"hidden"}>
+          <a class="ttl-acct-item" role="menuitem" href="${m}">${r(a("nav_stats"))}</a>
+          ${e.onOpenProfile?`<button type="button" class="ttl-acct-item" role="menuitem" id="ttlHdrEditProfile">${r(a("profile_title"))}</button>`:""}
+          <button type="button" class="ttl-acct-item" role="menuitem" id="ttlHdrSignOutBtn">${r(a("sign_out"))}</button>
+        </div>
+      </span>
+    `;const d=t.querySelector(".ttl-acct-menu"),c=t.querySelector("#ttlHdrProfileBtn");c?.addEventListener("click",()=>{o=!o,d?.toggleAttribute("hidden",!o),c.setAttribute("aria-expanded",o?"true":"false")});const n=()=>{o=!1,d?.setAttribute("hidden",""),c?.setAttribute("aria-expanded","false")};t.querySelector("#ttlHdrEditProfile")?.addEventListener("click",()=>{n(),e.onOpenProfile?.()}),t.querySelector("#ttlHdrSignOutBtn")?.addEventListener("click",()=>{n(),e.onSignOut()})}else o=!1,l&&y(!1),t.innerHTML=`
+      <button type="button" class="ttl-hdr-signin" id="ttlHdrSignInBtn">${r(a("sign_in"))}</button>
+    `,t.querySelector("#ttlHdrSignInBtn")?.addEventListener("click",e.onSignIn)}function P(){if(typeof document>"u")return;let e=null,t=!1,l=!1,s=!1,i=null,u=null;function h(){return u||(u=document.createElement("div"),document.body.appendChild(u)),u}async function m(n){if(!s){s=!0,i=null,d();try{n==="apple"?await A():await L(),l=!1,B("sign_in_completed",{game_id:"hub",provider:n})}catch(f){const b=f instanceof Error?f.message:"Sign-in cancelled";b.includes("popup-closed-by-user")||(i=b)}finally{s=!1,d()}}}function d(){const n=h();if(!l){n.innerHTML="";return}n.innerHTML=`
+      <div class="ttl-confirm-backdrop" id="homeAuthBackdrop" role="dialog" aria-modal="true" aria-label="${r(a("sign_in"))}">
+        <div class="ttl-confirm-card">
+          <h2>${r(a("sign_in"))}</h2>
+          <p>${r(a("home_signin_body"))}</p>
+          ${i?`<div style="color:#b91c1c;font-size:0.8rem;margin:-8px 0 12px;">${r(i)}</div>`:""}
+          <div class="ttl-confirm-actions">
+            <button type="button" class="ttl-confirm-btn primary" id="btnHomeApple" ${s?"disabled":""}>${r(a("sign_in_apple"))}</button>
+            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeGoogle" ${s?"disabled":""}>${r(a("sign_in_google"))}</button>
+            <button type="button" class="ttl-confirm-btn secondary" id="btnHomeCloseAuth" style="border-color:transparent;background:transparent;color:var(--muted);">${r(a("cancel"))}</button>
+          </div>
+        </div>
+      </div>
+    `,n.querySelector("#btnHomeApple")?.addEventListener("click",()=>m("apple")),n.querySelector("#btnHomeGoogle")?.addEventListener("click",()=>m("google")),n.querySelector("#btnHomeCloseAuth")?.addEventListener("click",()=>{l=!1,d()}),n.querySelector("#homeAuthBackdrop")?.addEventListener("click",f=>{f.target.id==="homeAuthBackdrop"&&(l=!1,d())})}function c(){O({user:e?{name:e.name,photoUrl:e.photoUrl,nameIsGenerated:e.nameIsGenerated}:null,authResolved:t,onSignIn:()=>{i=null,l=!0,d()},onSignOut:async()=>{await _()}})}H((n,f)=>{e=n,t=f,$(n?.uid??null,{provider:n?.provider}),c()}),I(()=>{c(),l&&d()}),c()}export{P as m,O as r};
