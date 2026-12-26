@@ -24,7 +24,7 @@ import {
   replay,
 } from './engine.ts';
 import { forecast } from './forecast.ts';
-import { BOARD, T, chargeLanesSvg, dropsSvg, enemySvg, forecastSvg, heroSvg, minimapSvg, tilesSvg } from './render.ts';
+import { BOARD, SPRITES, SPRITE_DIR, T, chargeLanesSvg, dropsSvg, enemySvg, forecastSvg, heroSvg, minimapSvg, tilesSvg } from './render.ts';
 import type { FxTone, Slot, YadcAction, YadcEvent, YadcSfx, YadcState, YadcTier } from './types.ts';
 
 const SESSION_KEY = 'ttl_yadc_free_session_v1';
@@ -90,6 +90,8 @@ const HOWTO = `
   </ul>`;
 
 export function mountYadcApp(root: HTMLElement) {
+  // Warm the sprite cache so the first board doesn't pop in piece by piece.
+  for (const name of SPRITES) new Image().src = `${SPRITE_DIR}${name}.webp`;
   const params = new URLSearchParams(location.search);
   const sharedN = parseSeedNumber(params.get('seed'));
   const sharedTier = TIERS.find((t) => t === params.get('tier')) ?? null;

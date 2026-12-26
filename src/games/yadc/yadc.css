@@ -269,6 +269,10 @@
   50% { opacity: 1; }
 }
 
+.yadc-stunned image {
+  filter: saturate(0.5) brightness(1.15);
+}
+
 .yadc-bob {
   animation: yadc-bob 1.8s ease-in-out infinite;
 }

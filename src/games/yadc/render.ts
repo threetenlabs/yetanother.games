@@ -16,6 +16,25 @@ export function palette(s: YadcState) {
   return biomeOf(s.biome).dark;
 }
 
+/** Painted sprites, cut from one generated sheet (public/img/yadc/sprites, 160px WebP). */
+export const SPRITE_DIR = '/img/yadc/sprites/';
+export const SPRITES = ['floor', 'wall', 'pit', 'door', 'barrel', 'boulder', 'key', 'chest', 'heart', 'hero', 'imp', 'boar', 'shield', 'cactus', 'shaman', 'boss'] as const;
+type SpriteName = typeof SPRITES[number];
+
+function img(name: SpriteName, x: number, y: number, size: number, cls = ''): string {
+  return `<image${cls ? ` class="${cls}"` : ''} href="${SPRITE_DIR}${name}.webp" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
+/** A sprite centred on (cx, cy). */
+function imgAt(name: SpriteName, cx: number, cy: number, size: number, cls = ''): string {
+  return img(name, cx - size / 2, cy - size / 2, size, cls);
+}
+
+/** A light per-biome wash over the painted tiles, so each dungeon still has its own colour. */
+function wash(px: number, py: number, color: string, opacity: number): string {
+  return `<rect x="${px}" y="${py}" width="${T}" height="${T}" fill="${color}" opacity="${opacity}" style="mix-blend-mode:multiply"/>`;
+}
+
 export function tilesSvg(s: YadcState, r: Room): string {
   const pal = palette(s);
   const cleared = isRoomClear(r);
@@ -25,50 +44,38 @@ export function tilesSvg(s: YadcState, r: Room): string {
       const t = r.tiles[y][x];
       const px = x * T;
       const py = y * T;
-      out.push(`<rect x="${px}" y="${py}" width="${T}" height="${T}" fill="${(x + y) % 2 === 0 ? pal.fA : pal.fB}"/>`);
-      if (t === '#') {
-        out.push(`<rect x="${px}" y="${py}" width="${T}" height="${T}" fill="${pal.wall}"/><rect x="${px + 2}" y="${py + 2}" width="${T - 4}" height="${T - 10}" rx="3" fill="${pal.wallTop}"/>`);
-      } else if (t === 'C') {
-        out.push(`<rect x="${px}" y="${py}" width="${T}" height="${T}" fill="${pal.wall}"/><rect x="${px + 2}" y="${py + 2}" width="${T - 4}" height="${T - 10}" rx="3" fill="${pal.crack}"/>`
-          + `<path class="yadc-crack" d="M${px + 12} ${py + 10}L${px + 29} ${py + 26}L${px + 21} ${py + 41}L${px + 44} ${py + 49}M${px + 29} ${py + 26}L${px + 46} ${py + 18}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>`);
+      const wallLike = t === '#' || t === 'C' || t === 'D' || t === 'L';
+      if (wallLike) {
+        out.push(img('wall', px, py, T), wash(px, py, pal.wallTop, 0.35));
+      } else {
+        out.push(img(t === 'P' ? 'pit' : 'floor', px, py, T), wash(px, py, pal.fA, 0.22));
+      }
+      if (t === 'C') {
+        out.push(`<path class="yadc-crack" d="M${px + 12} ${py + 10}L${px + 29} ${py + 26}L${px + 21} ${py + 41}L${px + 44} ${py + 49}M${px + 29} ${py + 26}L${px + 46} ${py + 18}" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>`);
       } else if (t === 'I') {
-        out.push(`<rect x="${px + 2}" y="${py + 2}" width="${T - 4}" height="${T - 4}" rx="4" fill="rgba(125,211,252,0.38)"/>`
-          + `<path d="M${px + 12} ${py + 18}L${px + 24} ${py + 8}M${px + 34} ${py + 48}L${px + 48} ${py + 34}" stroke="rgba(224,242,254,0.6)" stroke-width="2" stroke-linecap="round"/>`);
-      } else if (t === 'D') {
-        const arrow = y === 0 ? 'M0 -7L8 5H-8Z' : y === GRID - 1 ? 'M0 7L8 -5H-8Z' : x === 0 ? 'M-7 0L5 -8V8Z' : 'M7 0L-5 -8V8Z';
-        out.push(`<rect x="${px + 4}" y="${py + 4}" width="${T - 8}" height="${T - 8}" rx="6" fill="${cleared ? '#059669' : '#0f766e'}"/>`
-          + `<path transform="translate(${px + T / 2} ${py + T / 2})" d="${arrow}" fill="#d1fae5"/>`);
-      } else if (t === 'L') {
-        out.push(`<rect x="${px + 4}" y="${py + 4}" width="${T - 8}" height="${T - 8}" rx="6" fill="#b45309"/>`
-          + `<path d="M${px + 23} ${py + 26}v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#fef3c7" stroke-width="3"/>`
-          + `<rect x="${px + 20}" y="${py + 25}" width="20" height="15" rx="2" fill="#fef3c7"/>`);
-      } else if (t === 'P') {
-        out.push(`<rect x="${px + 3}" y="${py + 3}" width="${T - 6}" height="${T - 6}" rx="6" fill="${pal.pit}"/>`
-          + `<rect x="${px + 8}" y="${py + 8}" width="${T - 16}" height="${T - 16}" rx="4" fill="none" stroke="rgba(168,85,247,0.35)" stroke-width="2"/>`);
+        out.push(`<rect x="${px + 2}" y="${py + 2}" width="${T - 4}" height="${T - 4}" rx="4" fill="rgba(125,211,252,0.5)"/>`
+          + `<path d="M${px + 12} ${py + 18}L${px + 24} ${py + 8}M${px + 34} ${py + 48}L${px + 48} ${py + 34}" stroke="rgba(240,249,255,0.85)" stroke-width="2.5" stroke-linecap="round"/>`);
+      } else if (t === 'D' || t === 'L') {
+        out.push(imgAt('door', px + T / 2, py + T / 2, T - 4));
+        if (t === 'L') {
+          out.push(`<circle cx="${px + T / 2}" cy="${py + T / 2 + 4}" r="11" fill="#b45309" stroke="#3a2a1f" stroke-width="2"/>`
+            + `<path d="M${px + 25.5} ${py + 33}v-3a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="#fef3c7" stroke-width="2.2"/><rect x="${px + 23.5}" y="${py + 32}" width="13" height="9" rx="2" fill="#fef3c7"/>`);
+        } else if (cleared) {
+          out.push(`<rect x="${px + 3}" y="${py + 3}" width="${T - 6}" height="${T - 6}" rx="8" fill="none" stroke="#34d399" stroke-width="3"/>`);
+        }
       } else if (t === 'S') {
-        out.push(`<circle cx="${px + 30}" cy="${py + 30}" r="15" fill="${r.gateOpen ? '#22c55e' : '#eab308'}" stroke="#fff" stroke-width="2"/>`
+        out.push(`<circle cx="${px + 30}" cy="${py + 30}" r="15" fill="${r.gateOpen ? '#22c55e' : '#eab308'}" stroke="#3a2a1f" stroke-width="2"/>`
           + `<text x="${px + 30}" y="${py + 31}" class="yadc-svg-label" fill="#18181b">${r.gateOpen ? 'ON' : 'SW'}</text>`);
       } else if (t === 'G' && !r.gateOpen) {
-        for (let b = 8; b < T; b += 14) out.push(`<rect x="${px + b}" y="${py + 2}" width="6" height="${T - 4}" rx="2" fill="#64748b"/>`);
+        for (let b = 8; b < T; b += 14) out.push(`<rect x="${px + b}" y="${py + 2}" width="6" height="${T - 4}" rx="2" fill="#57534e" stroke="#292524" stroke-width="1"/>`);
       } else if (t === 'O') {
-        out.push(`<ellipse cx="${px + 30}" cy="${py + 46}" rx="17" ry="6" fill="rgba(0,0,0,0.3)"/>`
-          + `<rect x="${px + 10}" y="${py + 10}" width="40" height="38" rx="12" fill="#78716c"/>`
-          + `<rect x="${px + 14}" y="${py + 13}" width="32" height="16" rx="7" fill="#a8a29e"/>`
-          + `<path d="M${px + 22} ${py + 30}H${px + 38}" stroke="#44403c" stroke-width="2"/>`);
+        out.push(`<ellipse cx="${px + 30}" cy="${py + 50}" rx="19" ry="5" fill="rgba(40,25,15,0.3)"/>`, imgAt('boulder', px + 30, py + 30, 50));
       } else if (t === 'X') {
-        out.push(barrelSvg(px + 30, py + 30));
+        out.push(`<ellipse cx="${px + 30}" cy="${py + 51}" rx="16" ry="4.5" fill="rgba(40,25,15,0.3)"/>`, imgAt('barrel', px + 30, py + 29, 48));
       }
-      out.push(`<rect x="${px + 0.5}" y="${py + 0.5}" width="${T - 1}" height="${T - 1}" fill="none" stroke="rgba(128,128,128,0.1)"/>`);
     }
   }
   return out.join('');
-}
-
-function barrelSvg(cx: number, cy: number, scale = 1): string {
-  return `<g transform="translate(${cx} ${cy}) scale(${scale})">`
-    + `<rect x="-17" y="-20" width="34" height="40" rx="9" fill="#b91c1c" stroke="#fbbf24" stroke-width="2.5"/>`
-    + `<rect x="-17" y="-6" width="34" height="5" fill="#fde047"/>`
-    + `<circle class="yadc-wick" cx="0" cy="-22" r="4" fill="#fef08a"/></g>`;
 }
 
 export function chargeLanesSvg(r: Room): string {
@@ -97,20 +104,18 @@ export function dropsSvg(r: Room): string {
     const cx = (d.x + 0.5) * T;
     const cy = (d.y + 0.5) * T;
     if (d.kind === 'key') {
-      out.push(`<g transform="translate(${cx} ${cy})"><g class="yadc-bob"><circle cx="-6" cy="0" r="7" fill="none" stroke="#fbbf24" stroke-width="3.5"/>`
-        + `<path d="M1 0H15M10 0V6M15 0V6" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/></g></g>`);
+      out.push(`<g transform="translate(${cx} ${cy})"><g class="yadc-bob">${imgAt('key', 0, 0, 40)}</g></g>`);
     } else if (d.kind === 'heart') {
-      out.push(`<g transform="translate(${cx} ${cy})"><path class="yadc-bob" d="M0 11C-16 0 -14 -14 0 -5C14 -14 16 0 0 11Z" fill="#f43f5e"/></g>`);
+      out.push(`<g transform="translate(${cx} ${cy})"><g class="yadc-bob">${imgAt('heart', 0, 0, 34)}</g></g>`);
     } else if (d.kind === 'shrine') {
       out.push(`<g transform="translate(${cx} ${cy})"><rect x="-16" y="-12" width="32" height="6" fill="#86198f"/><rect x="-12" y="-6" width="6" height="20" fill="#86198f"/>`
         + `<rect x="6" y="-6" width="6" height="20" fill="#86198f"/><circle class="yadc-bob" cx="0" cy="2" r="5" fill="#e879f9"/></g>`);
     } else if (d.kind === 'chest') {
-      const beam = d.legendary ? 'rgba(245,158,11,0.45)' : 'rgba(56,189,248,0.36)';
+      const beam = d.legendary ? 'rgba(245,158,11,0.5)' : 'rgba(56,189,248,0.4)';
       const id = `beam-${d.uid}`;
       out.push(`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="${beam}"/></linearGradient></defs>`
-        + `<rect x="${cx - 17}" y="${cy - 58}" width="34" height="74" fill="url(#${id})"/>`
-        + `<rect x="${cx - 17}" y="${cy - 12}" width="34" height="26" rx="5" fill="${d.legendary ? '#d97706' : '#0284c7'}" stroke="#fef08a" stroke-width="2.5"/>`
-        + `<rect x="${cx - 4}" y="${cy - 3}" width="8" height="8" fill="#fef08a"/>`);
+        + `<rect x="${cx - 18}" y="${cy - 58}" width="36" height="70" fill="url(#${id})"/>`
+        + imgAt('chest', cx, cy + 2, 46));
     }
   }
   return out.join('');
@@ -119,37 +124,19 @@ export function dropsSvg(r: Room): string {
 /** An enemy drawn around (0,0); the UI moves its group. */
 export function enemySvg(e: Enemy): string {
   const boss = e.type === 'boss';
-  const body = e.frozen ? '#38bdf8' : e.stunned ? '#eab308'
-    : e.type === 'imp' ? '#dc2626' : e.type === 'boar' ? '#b45309' : e.type === 'cactus' ? '#16a34a'
-      : e.type === 'shaman' ? '#9333ea' : e.type === 'shield' ? '#475569' : '#991b1b';
-  const parts: string[] = [];
-  parts.push(`<ellipse cx="0" cy="16" rx="15" ry="6" fill="rgba(0,0,0,0.32)"/>`);
-  if (e.lit) parts.push(`<circle class="yadc-pulse" r="21" fill="none" stroke="#f472b6" stroke-width="3"/>`);
-  else if (e.charging) parts.push(`<circle r="21" fill="none" stroke="#ef4444" stroke-width="3"/>`);
-  if (e.type === 'cactus') {
-    parts.push(`<rect x="-8" y="-14" width="16" height="28" rx="7" fill="${body}"/><rect x="-16" y="-6" width="9" height="10" rx="4" fill="${body}"/>`
-      + `<rect x="7" y="-10" width="9" height="10" rx="4" fill="${body}"/><rect x="-4" y="-7" width="2.5" height="3" fill="#fef08a"/><rect x="2" y="-7" width="2.5" height="3" fill="#fef08a"/>`);
-  } else if (e.type === 'boar' || boss) {
-    parts.push(`<circle cy="1" r="16" fill="${body}"/><path d="M-11 -8L-18 -16M11 -8L18 -16" stroke="#fef3c7" stroke-width="3.5" stroke-linecap="round"/>`
-      + `<rect x="-7" y="-4" width="4" height="4" fill="${boss ? '#fde047' : '#fef2f2'}"/><rect x="3" y="-4" width="4" height="4" fill="${boss ? '#fde047' : '#fef2f2'}"/>`);
-    if (boss) parts.push(`<path d="M-8 -14L-5 -21L0 -16L5 -21L8 -14Z" fill="#f59e0b"/>`);
-  } else if (e.type === 'shaman') {
-    parts.push(`<path d="M-13 14L0 -17L13 14Z" fill="${body}"/><circle cx="12" cy="-8" r="5" fill="#f472b6"/>`
-      + `<rect x="-4" y="-3" width="2.5" height="2.5" fill="#fde047"/><rect x="2" y="-3" width="2.5" height="2.5" fill="#fde047"/>`);
-  } else if (e.type === 'shield') {
-    parts.push(`<rect x="-13" y="-13" width="26" height="26" rx="6" fill="${body}"/><rect x="-7" y="-5" width="14" height="4" fill="#e2e8f0"/>`);
-    if (!e.stunned && !e.frozen && !e.exposed && e.dir) {
-      const ang = Math.atan2(e.dir.y, e.dir.x);
-      const a0 = ang - 0.85;
-      const a1 = ang + 0.85;
-      const pt = (a: number) => `${(Math.cos(a) * 20).toFixed(2)} ${(Math.sin(a) * 20).toFixed(2)}`;
-      parts.push(`<path d="M${pt(a0)}A20 20 0 0 1 ${pt(a1)}" fill="none" stroke="#60a5fa" stroke-width="5.5" stroke-linecap="round"/>`);
-    }
-  } else {
-    parts.push(`<circle cy="2" r="13" fill="${body}"/><path d="M-8 -8L-12 -16L-3 -10Z" fill="${body}"/><path d="M8 -8L12 -16L3 -10Z" fill="${body}"/>`
-      + `<rect x="-5" y="-2" width="3" height="3" fill="#fef08a"/><rect x="2" y="-2" width="3" height="3" fill="#fef08a"/>`);
+  const sprite: SpriteName = e.type === 'shield' ? 'shield' : e.type;
+  const size = boss ? 58 : 48;
+  const parts: string[] = [`<ellipse cx="0" cy="18" rx="16" ry="5" fill="rgba(40,25,15,0.32)"/>`];
+  if (e.lit) parts.push(`<circle class="yadc-pulse" r="23" fill="none" stroke="#f472b6" stroke-width="3"/>`);
+  else if (e.charging) parts.push(`<circle r="23" fill="none" stroke="#ef4444" stroke-width="3"/>`);
+  parts.push(imgAt(sprite, 0, -2, size));
+  if (e.frozen) parts.push(`<circle cy="-2" r="20" fill="rgba(125,211,252,0.45)" stroke="#e0f2fe" stroke-width="2"/>`);
+  if (e.type === 'shield' && !e.stunned && !e.frozen && !e.exposed && e.dir) {
+    const ang = Math.atan2(e.dir.y, e.dir.x);
+    const pt = (a: number) => `${(Math.cos(a) * 23).toFixed(2)} ${(Math.sin(a) * 23).toFixed(2)}`;
+    parts.push(`<path d="M${pt(ang - 0.85)}A23 23 0 0 1 ${pt(ang + 0.85)}" fill="none" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>`);
   }
-  const shape = `<g class="yadc-body"${boss ? ' transform="scale(1.22)"' : ''}>${parts.join('')}</g>`;
+  const shape = `<g class="yadc-body${e.stunned ? ' yadc-stunned' : ''}">${parts.join('')}</g>`;
   const bw = boss ? 48 : 34;
   const frac = Math.max(0, e.hp / e.maxHp);
   const hud: string[] = [
@@ -172,24 +159,14 @@ export function heroSvg(s: YadcState): string {
   const g = p.gear;
   const parts: string[] = [`<ellipse cx="0" cy="17" rx="15" ry="6" fill="rgba(0,0,0,0.32)"/>`];
   if (p.shield > 0) parts.push(`<circle r="23" fill="none" stroke="rgba(56,189,248,0.85)" stroke-width="3"/>`);
-  parts.push(`<path class="yadc-cloak" d="M-14 15L-9 -6H9L14 15Z" fill="#2563eb"/><circle cy="-8" r="9.5" fill="#fde68a"/>`
-    + `<path d="M-10 -10A10 10 0 0 1 10 -10Z" fill="#1d4ed8"/><rect x="-4" y="-9" width="2.5" height="3" fill="#18181b"/><rect x="2" y="-9" width="2.5" height="3" fill="#18181b"/>`);
-  // Meaty relic: a shield on the off hand, in the relic's colour, bigger with level.
-  const ms = 6 + g.meaty.lvl * 1.5;
-  const sx = -14;
-  parts.push(`<path d="M${sx} ${2 - ms}L${sx + ms} ${2 - ms * 0.6}L${sx + ms * 0.8} ${2 + ms * 0.5}L${sx} ${2 + ms}L${sx - ms * 0.8} ${2 + ms * 0.5}L${sx - ms} ${2 - ms * 0.6}Z" fill="${ITEMS[g.meaty.id].color}" stroke="#0f172a" stroke-width="1.5"/>`);
+  parts.push(imgAt('hero', 0, -2, 50));
   // Splashy relic: an orbiting gem that glows when your next hit will set it off.
   const sCol = ITEMS[g.splashy.id].color;
   const charged = g.splashy.id !== 'ember_pebble' || (p.atkCount + 1) % emberFrequency(g.splashy.lvl) === 0;
-  parts.push(`<g>${charged ? `<circle r="8" fill="${sCol}" opacity="0.35"/>` : ''}<path d="M0 -5L4 0L0 5L-4 0Z" fill="${sCol}"/>`
+  parts.push(`<g>${charged ? `<circle r="8" fill="${sCol}" opacity="0.35"/>` : ''}<path d="M0 -5L4 0L0 5L-4 0Z" fill="${sCol}" stroke="#3a2a1f" stroke-width="1"/>`
     + `<animateMotion dur="3.2s" repeatCount="indefinite" path="M20 -18A20 9 0 1 1 -20 -18A20 9 0 1 1 20 -18"/></g>`);
-  // Stabby weapon silhouette.
-  const w = ITEMS[g.stabby.id].color;
-  if (g.stabby.id === 'ram_hammer') parts.push(`<path d="M12 10L18 -10" stroke="${w}" stroke-width="3.5" stroke-linecap="round"/><rect x="12" y="-14" width="12" height="7" fill="${w}"/>`);
-  else if (g.stabby.id === 'viper_spear') parts.push(`<path d="M12 14L20 -16" stroke="${w}" stroke-width="3.5" stroke-linecap="round"/>`);
-  else parts.push(`<path d="M11 10L19 -8" stroke="${w}" stroke-width="3.5" stroke-linecap="round"/><path d="M10 4L17 7" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>`);
   if (s.carrying) {
-    parts.push(`<g transform="translate(0 -30)"><rect x="-10" y="-9" width="20" height="18" rx="4" fill="#9a3412"/><path d="M-10 -3H10M-10 3H10" stroke="#fdba74" stroke-width="2"/></g>`);
+    parts.push(imgAt('barrel', 0, -32, 30));
   }
   return parts.join('');
 }
