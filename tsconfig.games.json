@@ -1,0 +1,14 @@
+{
+  "//": "Type-checks the game code. The Astro build strips types without checking them, so a call to a method that does not exist (YAPP's Free Play button, 2026-12-26) shipped as a click that silently threw. tests/typecheck.test.ts runs this.",
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["es2022", "dom", "dom.iterable"]
+  },
+  "include": ["src/games/**/*.ts"]
+}

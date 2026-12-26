@@ -971,7 +971,7 @@ export function mountYapp(root: HTMLElement): void {
         <div class="yp-card yp-free-hook">
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#fbbf24;font-weight:800;">${escapeHtml(t('free_play'))}</div>
           <h2 style="margin:4px 0 0;font-size:1.05rem;color:#fff;">${escapeHtml(t('daily_num', { n: puzzleNumber }))}</h2>
-          <p>${escapeHtml(t('free_practice_sub', { n: puzzleNumber, done: Object.values(ctrl.getTodayCompletions()).filter(Boolean).length }))}</p>
+          <p>${escapeHtml(t('free_practice_sub', { n: puzzleNumber, done: ctrl.getSweepCount() }))}</p>
           <button type="button" class="yp-btn yp-btn-amber" id="btnHookToDaily" style="width:100%;">${escapeHtml(t('play_daily_num', { n: puzzleNumber }))}</button>
         </div>
       `;

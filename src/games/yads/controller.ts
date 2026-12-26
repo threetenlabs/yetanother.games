@@ -638,7 +638,7 @@ export class YadsController {
     } else {
       const existing = this.loadSavedFreeSession();
       if (existing) {
-        this.tier = existing.tier;
+        this.tier = existing.tier ?? this.tier;
         this.loadDeal(existing.seed);
       } else {
         this.loadDeal(this.seedFactory());
