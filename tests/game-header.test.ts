@@ -27,3 +27,15 @@ describe('game page headers', () => {
     assert.equal((ui.match(/\$\{renderBadgesButton\(\)\}/g) ?? []).length, 2);
   });
 });
+
+describe('yapp seed label', () => {
+  it('shows Free Play boards as YAPP-<seed>, like YARP-… and YADS-…, and still reads old links', async () => {
+    const { formatYappSeed, parseYappSeed } = await import('../src/games/yapp/engine.ts');
+    assert.equal(formatYappSeed(830972), 'YAPP-830972');
+    assert.equal(parseYappSeed('830972'), 830972);
+    assert.equal(parseYappSeed('YAPP-830972'), 830972);
+    assert.equal(parseYappSeed('yapp-830972'), 830972);
+    assert.equal(parseYappSeed(null), null);
+    assert.equal(parseYappSeed('nope'), null);
+  });
+});

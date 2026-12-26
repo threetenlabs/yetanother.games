@@ -62,6 +62,7 @@ import {
   type ShareScope,
 } from '../platform/share.ts';
 import { YappController } from './controller.ts';
+import { formatYappSeed, parseYappSeed } from './engine.ts';
 import { YAPP_TIER_CONFIG, type YappBoard } from './types.ts';
 
 const HINT_BULB_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>`;
@@ -235,7 +236,7 @@ export function mountYapp(root: HTMLElement): void {
   const tierParam = urlParams.get('tier');
   const initialTier: DifficultyTier =
     tierParam === 'easy' || tierParam === 'medium' || tierParam === 'hard' ? tierParam : 'easy';
-  const parsedSeed = seedParam ? Number(seedParam) : null;
+  const parsedSeed = parseYappSeed(seedParam);
 
   const dateKey = getEasternDateKey();
   const puzzleNumber = getPuzzleNumber(dateKey);
@@ -1103,7 +1104,7 @@ export function mountYapp(root: HTMLElement): void {
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'daily' ? 'active' : ''}" data-mode="daily">${renderDailyTabLabel(t('daily_num', { n: puzzleNumber }), !ctrl.signedInUser)}</button>
             <button type="button" class="ttl-ms-mode ${ctrl.mode === 'free' ? 'active' : ''}" data-mode="free">${escapeHtml(t('free_play'))}</button>
           </div>
-          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : `${ctrl.board.seed}`}</span>
+          <span class="ttl-ms-meta">${ctrl.mode === 'daily' ? `${sweepCount}/3` : formatYappSeed(ctrl.board.seed)}</span>
         </div>
         <div class="ttl-ms-tiers">
           ${(['easy', 'medium', 'hard'] as DifficultyTier[])
@@ -1213,7 +1214,7 @@ export function mountYapp(root: HTMLElement): void {
               ${
                 ctrl.mode === 'daily'
                   ? `<span>Daily Sweep <strong>${sweepCount}/3</strong></span><span>Streak <strong>${studio.currentStreak}d</strong></span>`
-                  : `<span>Seed <strong>#${ctrl.board.seed}</strong></span>`
+                  : `<span>Seed <strong>${formatYappSeed(ctrl.board.seed)}</strong></span>`
               }
             </div>
           </div>
