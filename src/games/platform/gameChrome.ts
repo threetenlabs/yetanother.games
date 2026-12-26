@@ -180,3 +180,14 @@ export function renderSwitchConfirmModal(pending: SwitchConfirmState | null): st
     </div>
   `;
 }
+
+/**
+ * The Daily tab's label, sized for its widest form. Signed-out players see "🔒 Daily #N";
+ * the lock disappears once sign-in resolves, which used to shrink both mode buttons a
+ * moment after the page loaded. Both forms sit in one grid cell and only the current one
+ * is visible, so the button is the same width either way.
+ */
+export function renderDailyTabLabel(label: string, locked: boolean): string {
+  const safe = escapeHtml(label);
+  return `<span class="ttl-stable-label"><span${locked ? '' : ' class="is-off" aria-hidden="true"'}>🔒 ${safe}</span><span${locked ? ' class="is-off" aria-hidden="true"' : ''}>${safe}</span></span>`;
+}
