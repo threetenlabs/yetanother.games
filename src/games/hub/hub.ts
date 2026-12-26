@@ -279,7 +279,7 @@ export function mountDailyHub(root: HTMLElement): void {
       if (provider === 'apple') await signInWithAppleWeb();
       else await signInWithGoogleWeb();
       signInModalOpen = false;
-      trackGameEvent('sign_in_success', { game_id: 'hub', provider });
+      trackGameEvent('sign_in_completed', { game_id: 'stats', provider });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled';
       if (!msg.includes('popup-closed-by-user')) authError = msg;
@@ -304,6 +304,7 @@ export function mountDailyHub(root: HTMLElement): void {
   });
 
   // Trigger immediate initial load for public standings even before auth finishes
+  trackGameEvent('game_viewed', { game_id: 'stats', tab: activeTab });
   refreshAllData();
 
   function renderTopBar(): string {
@@ -861,6 +862,7 @@ export function mountDailyHub(root: HTMLElement): void {
         const next = btn.dataset.hubTab as HubTab;
         activeTab = next;
         window.history.replaceState(null, '', `#${next}`);
+        trackGameEvent('stats_tab_viewed', { game_id: 'stats', tab: next });
         render();
       });
     });

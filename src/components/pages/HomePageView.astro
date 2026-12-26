@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import CatalogCard from '../CatalogCard.astro';
-import { localizedPath, type SupportedLocale } from '../../games/platform/i18n.ts';
+import { localizedPath, t, type SupportedLocale } from '../../games/platform/i18n.ts';
 import { SEO_CONTENT, SITE_ORIGIN } from '../../i18n/seo.ts';
 
 interface Props {
@@ -13,6 +13,7 @@ const bundle = SEO_CONTENT[lang];
 const home = bundle.home;
 const ui = bundle.ui;
 
+const playNowBadge = t('play_now', undefined, lang);
 const homeUrl = new URL(localizedPath(lang, '/'), SITE_ORIGIN).href;
 const yappHref = localizedPath(lang, '/yapp/');
 const yadsHref = localizedPath(lang, '/yads/');
@@ -144,6 +145,7 @@ const homeJsonLd = [
           stageUrl="yetanother.games/yapp"
           playHref={yappHref}
           playLabel={home.cards.yapp.playLabel}
+          playNowBadge={playNowBadge}
           footLabel={home.cards.yapp.footLabel}
         />
 
@@ -161,6 +163,7 @@ const homeJsonLd = [
           stageUrl="yetanother.games/yads"
           playHref={yadsHref}
           playLabel={home.cards.yads.playLabel}
+          playNowBadge={playNowBadge}
           footLabel={home.cards.yads.footLabel}
         />
 
@@ -178,6 +181,7 @@ const homeJsonLd = [
           stageUrl="yetanother.games/yarp"
           playHref={yarpHref}
           playLabel={home.cards.yarp.playLabel}
+          playNowBadge={playNowBadge}
           footLabel={home.cards.yarp.footLabel}
         />
 
@@ -195,6 +199,7 @@ const homeJsonLd = [
           stageUrl="yetanother.games/play"
           playHref={yassHref}
           playLabel={home.cards.yass.playLabel}
+          playNowBadge={playNowBadge}
           secondaryHref="https://www.threetenlabs.com/yass/"
           secondaryLabel="iOS / Android"
           footLabel={home.cards.yass.footLabel}

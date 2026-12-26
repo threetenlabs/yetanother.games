@@ -109,7 +109,7 @@ export function mountHomeHeaderAuth(): void {
       if (provider === 'apple') await signInWithAppleWeb();
       else await signInWithGoogleWeb();
       modalOpen = false;
-      trackGameEvent('sign_in_success', { game_id: 'hub', provider });
+      trackGameEvent('sign_in_completed', { game_id: 'hub', provider });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled';
       if (!msg.includes('popup-closed-by-user')) authError = msg;

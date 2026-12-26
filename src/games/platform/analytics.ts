@@ -9,11 +9,14 @@ import {
 } from 'firebase/analytics';
 import { ensureFirebaseApp, resolveFirebaseEnv } from './firebase.ts';
 
-export type AnalyticsGameId = 'hub' | 'yass' | 'yarp' | 'yads' | 'yapp';
+export type AnalyticsGameId = 'hub' | 'stats' | 'yass' | 'yarp' | 'yads' | 'yapp';
 
 export type AnalyticsEventName =
   | 'game_viewed'
   | 'game_switched'
+  | 'stats_tab_viewed'
+  | 'theme_changed'
+  | 'locale_changed'
   | 'mode_changed'
   | 'tier_changed'
   | 'game_started'
@@ -97,10 +100,15 @@ async function ensureAnalytics(): Promise<Analytics | null> {
       setAnalyticsCollectionEnabled(inst, true);
       if (!initialized) {
         initialized = true;
+        const docLang = typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en';
+        const docTheme =
+          typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'light' : 'light';
         setUserProperties(inst, {
           surface: 'web',
           site: window.location.hostname || 'yetanother.games',
           is_pwa: isStandalonePwa() ? 'true' : 'false',
+          ui_locale: docLang,
+          ui_theme: docTheme,
         });
       }
       return inst;
@@ -146,10 +154,15 @@ export function trackGameEvent(
   params: RawEventParams = {}
 ): void {
   if (typeof window === 'undefined') return;
+  const docLang = typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en';
+  const docTheme =
+    typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'light' : 'light';
   const clean = sanitizeEventParams({
     surface: 'web',
     site: window.location.hostname || 'yetanother.games',
     is_pwa: isStandalonePwa(),
+    ui_locale: docLang,
+    ui_theme: docTheme,
     ...params,
   });
 

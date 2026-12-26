@@ -830,9 +830,15 @@ html[data-theme='dark'] .yads-tier-btn.active.done {
   color: #0c1018;
 }
 
+html[data-theme='dark'] .yads-lb-row.me,
 html[data-theme='dark'] .yads-lb-row.is-me {
   background: rgba(246, 201, 99, 0.14);
   border-color: rgba(246, 201, 99, 0.5);
+}
+
+html[data-theme='dark'] .yads-ach-row.earned {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(250, 204, 21, 0.42);
 }
 
 html[data-theme='dark'] .yads-profile-hero,

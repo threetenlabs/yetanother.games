@@ -334,14 +334,14 @@ export function mountYarpApp(root: HTMLElement): void {
     if (!profileOpen || !activeProfile) return '';
     const previewUrl = profileStyleUrls[profileDraftStyle] || activeProfile.photoUrl;
     return `
-      <div class="yarp-modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-label="Edit Three Ten Labs Profile">
+      <div class="yarp-modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('profile_title'))}">
         <div class="yarp-modal-card" style="max-width:440px;">
           <div class="yarp-modal-head">
             <div>
-              <span class="tag">Three Ten Labs Profile</span>
-              <h2>Edit Handle &amp; Avatar</h2>
+              <span class="tag">${escapeHtml(t('profile_kicker'))}</span>
+              <h2>${escapeHtml(t('profile_title'))}</h2>
             </div>
-            <button class="y-btn" id="btnCloseProfile" style="padding:5px 10px;">Close</button>
+            <button class="y-btn" id="btnCloseProfile" style="padding:5px 10px;">${escapeHtml(t('close'))}</button>
           </div>
 
           <div class="yarp-profile-hero">
@@ -352,13 +352,13 @@ export function mountYarpApp(root: HTMLElement): void {
             }
             <div>
               <div class="yarp-profile-preview-name">${escapeHtml(profileDraftName || activeProfile.name)}</div>
-              <div class="yarp-profile-hint">Shared across Yet Another Games leaderboards.</div>
+              <div class="yarp-profile-hint">${escapeHtml(t('profile_shared_hint'))}</div>
             </div>
           </div>
 
           ${renderSignedInAccountStrip(activeProfile.provider, activeProfile.email)}
 
-          <label class="yarp-field-label" for="inputProfileName">Leaderboard Handle</label>
+          <label class="yarp-field-label" for="inputProfileName">${escapeHtml(t('profile_handle_label'))}</label>
           <div class="yarp-name-row">
             <input
               id="inputProfileName"
@@ -367,17 +367,17 @@ export function mountYarpApp(root: HTMLElement): void {
               maxlength="25"
               autocomplete="off"
               value="${escapeHtml(profileDraftName)}"
-              placeholder="3–25 characters"
+              placeholder="3–25"
             />
-            <button class="y-btn" id="btnRandomHandle" type="button" title="Generate a random handle">Random</button>
+            <button class="y-btn" id="btnRandomHandle" type="button">${escapeHtml(t('profile_random'))}</button>
           </div>
           ${
             profileError
               ? `<div class="yarp-field-error">${escapeHtml(profileError)}</div>`
-              : `<div class="yarp-field-note">3–25 characters. We never pull your real name or photo from Apple or Google.</div>`
+              : `<div class="yarp-field-note">${escapeHtml(t('profile_note'))}</div>`
           }
 
-          <div class="yarp-field-label" style="margin-top:14px;">Avatar Style</div>
+          <div class="yarp-field-label" style="margin-top:14px;">${escapeHtml(t('profile_avatar_style'))}</div>
           <div class="yarp-avatar-grid">
             ${GRAVATAR_STYLES.map((style) => {
               const url = profileStyleUrls[style] || '';
@@ -399,9 +399,9 @@ export function mountYarpApp(root: HTMLElement): void {
           </div>
 
           <div class="yarp-profile-actions">
-            <button class="y-btn" id="btnCancelProfile" type="button">Cancel</button>
+            <button class="y-btn" id="btnCancelProfile" type="button">${escapeHtml(t('cancel'))}</button>
             <button class="y-btn y-btn-primary" id="btnSaveProfile" type="button" ${profileSaving ? 'disabled' : ''}>
-              ${profileSaving ? 'Saving...' : 'Save Profile'}
+              ${escapeHtml(profileSaving ? t('saving') : t('profile_save'))}
             </button>
           </div>
         </div>
@@ -418,13 +418,13 @@ export function mountYarpApp(root: HTMLElement): void {
         <div class="yarp-modal-card" style="max-width:520px;">
           <div class="yarp-modal-head">
             <div>
-              <span class="tag">Three Ten Trophy Cabinet · ${earnedCount}/${ACHIEVEMENTS.length}</span>
-              <h2>Achievements</h2>
+              <span class="tag">${escapeHtml(t('achievements'))} · ${earnedCount}/${ACHIEVEMENTS.length}</span>
+              <h2>${escapeHtml(t('achievements'))}</h2>
             </div>
-            <button class="y-btn" id="btnCloseCabinet" style="padding:5px 10px;">Close</button>
+            <button class="y-btn" id="btnCloseCabinet" style="padding:5px 10px;">${escapeHtml(t('close'))}</button>
           </div>
           <div style="margin:-4px 0 12px;text-align:right;">
-            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
+            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">${escapeHtml(t('view_full_stats'))}</a>
           </div>
           <div class="yarp-ach-list">
             ${ACHIEVEMENTS.map((def) => {
@@ -911,18 +911,18 @@ export function mountYarpApp(root: HTMLElement): void {
               ? `
             <div class="yarp-gate-overlay">
               <div class="yarp-gate-box">
-                <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber}</span>
-                <h2>Sign in for the Daily</h2>
-                <p>One ranked attempt per tier. Shares your handle across Yet Another Games.</p>
+                <span class="tag"><span class="status-dot" aria-hidden="true"></span>${escapeHtml(t('daily_num', { n: puzzleNumber }))}</span>
+                <h2>${escapeHtml(t('sign_in_for_daily'))}</h2>
+                <p>${escapeHtml(t('daily_gate_sub'))}</p>
                 ${
                   authError
                     ? `<p style="color:#c83e2b;font-size:0.8rem;margin:-6px 0 12px;">${authError}</p>`
                     : ''
                 }
                 <div class="yarp-auth-stack">
-                  <button class="yarp-auth-btn yarp-auth-apple" id="btnSignInApple" ${authBusy || !authReady ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Apple'}</button>
-                  <button class="yarp-auth-btn yarp-auth-google" id="btnSignInGoogle" ${authBusy || !authReady ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Google'}</button>
-                  <button class="y-btn" id="btnGoFreeFromGate">Play Free Play</button>
+                  <button class="yarp-auth-btn yarp-auth-apple" id="btnSignInApple" ${authBusy || !authReady ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_apple'))}</button>
+                  <button class="yarp-auth-btn yarp-auth-google" id="btnSignInGoogle" ${authBusy || !authReady ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_google'))}</button>
+                  <button class="y-btn" id="btnGoFreeFromGate">${escapeHtml(t('play_free_instead'))}</button>
                 </div>
               </div>
             </div>
@@ -931,9 +931,9 @@ export function mountYarpApp(root: HTMLElement): void {
                 ? `
             <div class="yarp-start-overlay">
               <div class="yarp-start-box">
-                <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}</span>
-                <h2>Optimal: ${optLen} moves</h2>
-                <button class="y-btn y-btn-primary yarp-start-cta" id="btnStartDaily">Start ${TIER_CONFIG[ctrl.tier].label} Daily</button>
+                <span class="tag"><span class="status-dot" aria-hidden="true"></span>${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))}</span>
+                <h2>${escapeHtml(t('optimal'))}: ${optLen}</h2>
+                <button class="y-btn y-btn-primary yarp-start-cta" id="btnStartDaily">${escapeHtml(t('start_daily', { tier: formatTierLabel(ctrl.tier) }))}</button>
               </div>
             </div>
           `
@@ -969,18 +969,18 @@ export function mountYarpApp(root: HTMLElement): void {
                 <div class="yarp-victory-actions">
                   ${
                     nextDailyTier
-                      ? `<button class="y-btn y-btn-cyan" id="btnVictoryNextDaily">Play ${TIER_CONFIG[nextDailyTier].label} →</button>`
+                      ? `<button class="y-btn y-btn-cyan" id="btnVictoryNextDaily">${escapeHtml(t('play_tier', { tier: formatTierLabel(nextDailyTier) }))}</button>`
                       : ctrl.mode === 'free'
-                        ? `<button class="y-btn y-btn-cyan" id="btnVictoryNextFree">New Board →</button>`
+                        ? `<button class="y-btn y-btn-cyan" id="btnVictoryNextFree">${escapeHtml(t('new_board'))}</button>`
                         : ''
                   }
                   <button class="y-dark-btn ttl-inline-share-btn" id="btnVictoryCopy">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                   ${
                     ctrl.mode === 'free' && !isPerfectWin
-                      ? `<button class="y-dark-btn" id="btnVictoryRetry">↺ Retry Same Board</button>`
+                      ? `<button class="y-dark-btn" id="btnVictoryRetry">${escapeHtml(t('retry_board'))}</button>`
                       : ''
                   }
-                  <button class="y-dark-btn" id="btnDismissVictory">View Board</button>
+                  <button class="y-dark-btn" id="btnDismissVictory">${escapeHtml(t('view_board'))}</button>
                 </div>
               </div>
             </div>
@@ -1030,8 +1030,8 @@ export function mountYarpApp(root: HTMLElement): void {
             ${
               ctrl.mode === 'daily'
                 ? `<div class="yarp-yesterday-link">
-                     <span style="font-size:0.8rem;font-weight:600;color:var(--ink);">Yesterday’s Optimal</span>
-                     <button class="y-btn" id="btnOpenYesterday" style="padding:5px 10px;font-size:0.78rem;">Replay</button>
+                     <span style="font-size:0.8rem;font-weight:600;color:var(--ink);">${escapeHtml(t('yesterday_optimal'))}</span>
+                     <button class="y-btn" id="btnOpenYesterday" style="padding:5px 10px;font-size:0.78rem;">${escapeHtml(t('replay'))}</button>
                    </div>`
                 : ''
             }
@@ -1059,10 +1059,10 @@ export function mountYarpApp(root: HTMLElement): void {
                 <button class="y-btn y-btn-cyan ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
                 ${
                   nextDailyTier
-                    ? `<button class="y-dark-btn" id="btnNextDaily">Play ${TIER_CONFIG[nextDailyTier].label} →</button>`
+                    ? `<button class="y-dark-btn" id="btnNextDaily">${escapeHtml(t('play_tier', { tier: formatTierLabel(nextDailyTier) }))}</button>`
                     : ctrl.mode === 'free'
-                      ? `${!isPerfectWin ? `<button class="y-dark-btn" id="btnRetryFree">↺ Retry Same Board</button>` : ''}
-                         <button class="y-dark-btn" id="btnNextFree">New Board →</button>`
+                      ? `${!isPerfectWin ? `<button class="y-dark-btn" id="btnRetryFree">${escapeHtml(t('retry_board'))}</button>` : ''}
+                         <button class="y-dark-btn" id="btnNextFree">${escapeHtml(t('new_board'))}</button>`
                       : ''
                 }
               </div>
@@ -1076,17 +1076,17 @@ export function mountYarpApp(root: HTMLElement): void {
               ? `
           <div class="yarp-card">
             <div class="yarp-card-head">
-              <h3>Daily #${puzzleNumber} · ${TIER_CONFIG[ctrl.tier].label}</h3>
+              <h3>${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))}</h3>
               <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
             </div>
             <div class="yarp-lb-list">
               ${
                 lbLoading
-                  ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">Loading standings...</p>`
+                  ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">${escapeHtml(t('loading_standings'))}</p>`
                   : !lbLive
                     ? `<p style="margin:4px 0;font-size:0.82rem;color:var(--muted);">Leaderboard activates once <code>puzzleLeaderboards</code> rules &amp; <code>functions:puzzles</code> are deployed.</p>`
                     : liveEntries.length === 0
-                      ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">No finishes on today's ${TIER_CONFIG[ctrl.tier].label} board yet—be the first!</p>`
+                      ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">${escapeHtml(t('no_clears_yet'))}</p>`
                       : liveEntries
                           .map(
                             (e) => `
@@ -1117,22 +1117,22 @@ export function mountYarpApp(root: HTMLElement): void {
               : `
           <div class="yarp-card ttl-free-hook">
             <div class="yarp-card-head" style="margin-bottom:2px;">
-              <h3>Free Play</h3>
+              <h3>${escapeHtml(t('free_play'))}</h3>
               <span class="tag">Seed ${ctrl.board.seed}</span>
             </div>
-            <p>Unranked practice. Daily #${puzzleNumber} (${sweepCount}/3 done) posts to the global board.</p>
+            <p>${escapeHtml(t('free_practice_sub', { n: puzzleNumber, done: sweepCount }))}</p>
             <div class="ttl-free-hook-actions">
-              <button class="y-btn y-btn-primary" data-mode="daily">Play Daily #${puzzleNumber} →</button>
-              <button class="y-btn" id="btnShareLink">Copy Challenge Link</button>
+              <button class="y-btn y-btn-primary" data-mode="daily">${escapeHtml(t('play_daily_num', { n: puzzleNumber }))}</button>
+              <button class="y-btn" id="btnShareLink">${escapeHtml(t('copy_challenge_link'))}</button>
             </div>
           </div>`
           }
 
           <div class="yarp-card">
             <div class="yarp-card-head">
-              <h3>Your Daily Stats</h3>
+              <h3>${escapeHtml(t('your_daily_stats'))}</h3>
               <button class="y-btn" id="btnOpenCabinet" style="padding:4px 9px;font-size:0.74rem;">
-                Badges ${ACHIEVEMENTS.filter((a) => Boolean(ctrl.getStudioState().earnedIds[a.id])).length}/${ACHIEVEMENTS.length}
+                ${escapeHtml(t('badges'))} ${ACHIEVEMENTS.filter((a) => Boolean(ctrl.getStudioState().earnedIds[a.id])).length}/${ACHIEVEMENTS.length}
               </button>
             </div>
             <div class="yarp-stats-grid">

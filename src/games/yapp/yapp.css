@@ -1023,3 +1023,42 @@ html[data-theme='dark'] .yapp-modal-card input {
   background: var(--paper);
   color: var(--ink);
 }
+
+html[data-theme='dark'] .yapp-cab-item.earned {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(250, 204, 21, 0.42);
+}
+
+html[data-theme='dark'] .yp-btn-dark {
+  background: #f1f5f9;
+  color: #0c1018;
+  border-color: #f1f5f9;
+}
+
+html[data-theme='dark'] .yp-btn-dark:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.yapp-avatar-choice {
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.yapp-avatar-choice.active {
+  border-color: var(--ink);
+  background: #fef9c3;
+}
+
+html[data-theme='dark'] .yapp-avatar-choice.active {
+  border-color: #facc15;
+  background: rgba(234, 179, 8, 0.18);
+  color: #f8fafc;
+}

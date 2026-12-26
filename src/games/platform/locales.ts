@@ -150,6 +150,20 @@ const en = {
   tut_yapp_2_body: 'You cannot finish on the final number until every square on the board is part of your single continuous path.',
   tut_yapp_3_title: 'Backtrack Anytime',
   tut_yapp_3_body: 'Drag backward to erase, or tap any earlier square to trim right back to it. Zero trims earns a Flawless bonus.',
+
+  // In-game Overlays, Modals & Sidebar
+  sign_in_for_daily: 'Sign in for the Daily',
+  daily_gate_sub: 'One ranked attempt per tier. Shares your handle across Yet Another Games.',
+  signing_in: 'Signing in…',
+  play_daily_num: 'Play Daily #{n} →',
+  copy_challenge_link: 'Copy Challenge Link',
+  your_daily_stats: 'Your Daily Stats',
+  badges: 'Badges',
+  yesterday_solution: 'Yesterday’s Solution',
+  yesterday_optimal: 'Yesterday’s Optimal',
+  replay: 'Replay',
+  hide: 'Hide',
+  free_practice_sub: 'Unranked practice. Daily #{n} ({done}/3 done) posts to the global board.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -296,6 +310,18 @@ const de: TranslationMap = {
   tut_yapp_2_body: 'Das letzte Ziel zählt erst, wenn jedes Feld des Bretts Teil deines durchgehenden Pfads ist.',
   tut_yapp_3_title: 'Jederzeit zurückziehen',
   tut_yapp_3_body: 'Ziehe rückwärts zum Löschen oder tippe ein früheres Feld an. Ohne Korrekturen erhältst du den Fehlerlos-Bonus.',
+  sign_in_for_daily: 'Für das Tagesrätsel anmelden',
+  daily_gate_sub: 'Ein gewerteter Versuch pro Stufe. Dein Name gilt für alle Spiele auf Yet Another Games.',
+  signing_in: 'Anmeldung…',
+  play_daily_num: 'Daily #{n} spielen →',
+  copy_challenge_link: 'Challenge-Link kopieren',
+  your_daily_stats: 'Deine Tagesstatistik',
+  badges: 'Abzeichen',
+  yesterday_solution: 'Lösung von gestern',
+  yesterday_optimal: 'Optimum von gestern',
+  replay: 'Abspielen',
+  hide: 'Ausblenden',
+  free_practice_sub: 'Ungewertetes Training. Daily #{n} ({done}/3 erledigt) zählt für die Weltrangliste.',
 };
 
 const es: TranslationMap = {
@@ -439,6 +465,18 @@ const es: TranslationMap = {
   tut_yapp_2_body: 'Solo podrás cerrar en el último número cuando todas las casillas formen parte de un único trazo continuo.',
   tut_yapp_3_title: 'Retrocede cuando quieras',
   tut_yapp_3_body: 'Arrastra hacia atrás para borrar o toca una casilla anterior para recortar. Sin recortes ganas el bono Impecable.',
+  sign_in_for_daily: 'Inicia sesión para el Diario',
+  daily_gate_sub: 'Un intento puntuado por nivel. Comparte tu alias en todo Yet Another Games.',
+  signing_in: 'Iniciando sesión…',
+  play_daily_num: 'Jugar Diario #{n} →',
+  copy_challenge_link: 'Copiar enlace del reto',
+  your_daily_stats: 'Tus estadísticas',
+  badges: 'Medallas',
+  yesterday_solution: 'Solución de ayer',
+  yesterday_optimal: 'Óptimo de ayer',
+  replay: 'Ver',
+  hide: 'Ocultar',
+  free_practice_sub: 'Práctica sin clasificar. Diario #{n} ({done}/3 hechos) entra en el marcador global.',
 };
 
 const fr: TranslationMap = {
@@ -582,6 +620,18 @@ const fr: TranslationMap = {
   tut_yapp_2_body: 'Impossible de terminer sur le dernier numéro tant que toutes les cases ne font pas partie de votre tracé continu.',
   tut_yapp_3_title: 'Revenez en arrière à tout moment',
   tut_yapp_3_body: 'Glissez en arrière pour effacer ou touchez une case précédente. Zéro retour offre le bonus Sans-faute.',
+  sign_in_for_daily: 'Connectez-vous pour le Défi du jour',
+  daily_gate_sub: 'Une tentative classée par niveau. Votre pseudo est partagé sur tout Yet Another Games.',
+  signing_in: 'Connexion…',
+  play_daily_num: 'Jouer au Défi #{n} →',
+  copy_challenge_link: 'Copier le lien du défi',
+  your_daily_stats: 'Vos statistiques',
+  badges: 'Badges',
+  yesterday_solution: 'Solution d’hier',
+  yesterday_optimal: 'Optimal d’hier',
+  replay: 'Revoir',
+  hide: 'Masquer',
+  free_practice_sub: 'Entraînement non classé. Le Défi #{n} ({done}/3 faits) compte au classement mondial.',
 };
 
 const ja: TranslationMap = {
@@ -725,6 +775,18 @@ const ja: TranslationMap = {
   tut_yapp_2_body: '盤面のすべてのマスを一本の線で通らないと、最後の番号でクリアできません。',
   tut_yapp_3_title: 'いつでも引き返せる',
   tut_yapp_3_body: '逆になぞるか前のマスをタップすると戻れます。修正0回でパーフェクトボーナスを獲得。',
+  sign_in_for_daily: 'デイリー挑戦にサインイン',
+  daily_gate_sub: '各難易度1回限りの公式記録。Yet Another Games全体で同じハンドルを共有します。',
+  signing_in: 'サインイン中…',
+  play_daily_num: 'デイリー #{n} をプレイ →',
+  copy_challenge_link: '挑戦リンクをコピー',
+  your_daily_stats: 'デイリー成績',
+  badges: 'バッジ',
+  yesterday_solution: '昨日の解答',
+  yesterday_optimal: '昨日の最短手',
+  replay: '再生',
+  hide: '閉じる',
+  free_practice_sub: 'ランキング対象外の練習モード。デイリー #{n}（{done}/3 達成）で世界順位に挑戦。',
 };
 
 const pt: TranslationMap = {
@@ -868,6 +930,18 @@ const pt: TranslationMap = {
   tut_yapp_2_body: 'Você só fecha no último número depois de passar por todas as casas em um único traço contínuo.',
   tut_yapp_3_title: 'Volte quando quiser',
   tut_yapp_3_body: 'Arraste para trás para apagar ou toque em uma casa anterior para cortar. Zero ajustes garante o bônus Impecável.',
+  sign_in_for_daily: 'Entre para jogar o Diário',
+  daily_gate_sub: 'Uma tentativa ranqueada por nível. Compartilha seu apelido em todo Yet Another Games.',
+  signing_in: 'Entrando…',
+  play_daily_num: 'Jogar Diário #{n} →',
+  copy_challenge_link: 'Copiar link do desafio',
+  your_daily_stats: 'Suas estatísticas',
+  badges: 'Medalhas',
+  yesterday_solution: 'Solução de ontem',
+  yesterday_optimal: 'Ótimo de ontem',
+  replay: 'Rever',
+  hide: 'Ocultar',
+  free_practice_sub: 'Treino sem ranking. Diário #{n} ({done}/3 feitos) entra no placar global.',
 };
 
 export const LOCALE_STRINGS: Record<SupportedLocale, TranslationMap> = {

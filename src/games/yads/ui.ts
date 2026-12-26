@@ -1017,14 +1017,14 @@ export function mountYadsApp(root: HTMLElement): void {
     if (!profileOpen || !activeProfile) return '';
     const previewUrl = profileStyleUrls[profileDraftStyle] || activeProfile.photoUrl;
     return `
-      <div class="yads-modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-label="Edit Three Ten Labs Profile">
+      <div class="yads-modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('profile_title'))}">
         <div class="yads-modal-card" style="max-width:440px;">
           <div class="yads-modal-head">
             <div>
-              <span class="tag">Three Ten Labs Profile</span>
-              <h2>Edit Handle &amp; Avatar</h2>
+              <span class="tag">${escapeHtml(t('profile_kicker'))}</span>
+              <h2>${escapeHtml(t('profile_title'))}</h2>
             </div>
-            <button class="yd-btn" id="btnCloseProfile" style="padding:5px 10px;">Close</button>
+            <button class="yd-btn" id="btnCloseProfile" style="padding:5px 10px;">${escapeHtml(t('close'))}</button>
           </div>
 
           <div class="yads-profile-hero">
@@ -1035,13 +1035,13 @@ export function mountYadsApp(root: HTMLElement): void {
             }
             <div>
               <div class="yads-profile-preview-name">${escapeHtml(profileDraftName || activeProfile.name)}</div>
-              <div class="yads-profile-hint">Shared across Yet Another Games leaderboards.</div>
+              <div class="yads-profile-hint">${escapeHtml(t('profile_shared_hint'))}</div>
             </div>
           </div>
 
           ${renderSignedInAccountStrip(activeProfile.provider, activeProfile.email)}
 
-          <label class="yads-field-label" for="inputProfileName">Leaderboard Handle</label>
+          <label class="yads-field-label" for="inputProfileName">${escapeHtml(t('profile_handle_label'))}</label>
           <div class="yads-name-row">
             <input
               id="inputProfileName"
@@ -1050,17 +1050,17 @@ export function mountYadsApp(root: HTMLElement): void {
               maxlength="25"
               autocomplete="off"
               value="${escapeHtml(profileDraftName)}"
-              placeholder="3–25 characters"
+              placeholder="3–25"
             />
-            <button class="yd-btn" id="btnRandomHandle" type="button">Random</button>
+            <button class="yd-btn" id="btnRandomHandle" type="button">${escapeHtml(t('profile_random'))}</button>
           </div>
           ${
             profileError
               ? `<div class="yads-field-error">${escapeHtml(profileError)}</div>`
-              : `<div class="yads-field-note">3–25 characters. We never pull your real name or photo from Apple or Google.</div>`
+              : `<div class="yads-field-note">${escapeHtml(t('profile_note'))}</div>`
           }
 
-          <div class="yads-field-label" style="margin-top:14px;">Avatar Style</div>
+          <div class="yads-field-label" style="margin-top:14px;">${escapeHtml(t('profile_avatar_style'))}</div>
           <div class="yads-avatar-grid">
             ${GRAVATAR_STYLES.map((style) => {
               const url = profileStyleUrls[style] || '';
@@ -1082,9 +1082,9 @@ export function mountYadsApp(root: HTMLElement): void {
           </div>
 
           <div class="yads-profile-actions">
-            <button class="yd-btn" id="btnCancelProfile" type="button">Cancel</button>
+            <button class="yd-btn" id="btnCancelProfile" type="button">${escapeHtml(t('cancel'))}</button>
             <button class="yd-btn yd-btn-primary" id="btnSaveProfile" type="button" ${profileSaving ? 'disabled' : ''}>
-              ${profileSaving ? 'Saving...' : 'Save Profile'}
+              ${escapeHtml(profileSaving ? t('saving') : t('profile_save'))}
             </button>
           </div>
         </div>
@@ -1103,13 +1103,13 @@ export function mountYadsApp(root: HTMLElement): void {
         <div class="yads-modal-card">
           <div class="yads-modal-head">
             <div>
-              <span class="tag">Three Ten Trophy Cabinet · ${earnedCount}/${list.length}</span>
-              <h2>Achievements</h2>
+              <span class="tag">${escapeHtml(t('achievements'))} · ${earnedCount}/${list.length}</span>
+              <h2>${escapeHtml(t('achievements'))}</h2>
             </div>
-            <button class="yd-btn" id="btnCloseCabinet" style="padding:5px 10px;">Close</button>
+            <button class="yd-btn" id="btnCloseCabinet" style="padding:5px 10px;">${escapeHtml(t('close'))}</button>
           </div>
           <div style="margin:-4px 0 10px;text-align:right;">
-            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
+            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">${escapeHtml(t('view_full_stats'))}</a>
           </div>
           <div class="yads-mode-tabs" style="margin-bottom:12px;">
             <button class="yads-mode-tab ${cabinetTab === 'yads' ? 'active' : ''}" id="cabTabYads">Y.A.D.S. + Studio</button>
@@ -1502,14 +1502,14 @@ export function mountYadsApp(root: HTMLElement): void {
               ? `
             <div class="yads-gate-overlay">
               <div class="yads-overlay-box">
-                <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber}</span>
-                <h2>Sign in for the Daily</h2>
-                <p>One ranked clear per tier. Shares your handle across Yet Another Games.</p>
+                <span class="tag"><span class="status-dot" aria-hidden="true"></span>${escapeHtml(t('daily_num', { n: puzzleNumber }))}</span>
+                <h2>${escapeHtml(t('sign_in_for_daily'))}</h2>
+                <p>${escapeHtml(t('daily_gate_sub'))}</p>
                 ${authError ? `<p style="color:#c83e2b;font-size:0.8rem;margin:-6px 0 12px;">${escapeHtml(authError)}</p>` : ''}
                 <div class="yads-auth-stack">
-                  <button class="yads-auth-btn yads-auth-apple" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Apple'}</button>
-                  <button class="yads-auth-btn yads-auth-google" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>${authBusy ? 'Signing in...' : 'Sign in with Google'}</button>
-                  <button class="yd-btn" id="btnGoFreeFromGate">Play Free Play</button>
+                  <button class="yads-auth-btn yads-auth-apple" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_apple'))}</button>
+                  <button class="yads-auth-btn yads-auth-google" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_google'))}</button>
+                  <button class="yd-btn" id="btnGoFreeFromGate">${escapeHtml(t('play_free_instead'))}</button>
                 </div>
               </div>
             </div>
@@ -1518,10 +1518,10 @@ export function mountYadsApp(root: HTMLElement): void {
                 ? `
             <div class="yads-start-overlay">
               <div class="yads-overlay-box">
-                <span class="tag"><span class="status-dot" aria-hidden="true"></span>Daily #${puzzleNumber} · ${spec.label}</span>
-                <h2>Par ${parMoves} moves</h2>
+                <span class="tag"><span class="status-dot" aria-hidden="true"></span>${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))}</span>
+                <h2>${escapeHtml(t('par'))} ${parMoves}</h2>
                 <p>${spec.tagline}</p>
-                <button class="yd-btn yd-btn-primary" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">Start ${spec.label} Daily</button>
+                <button class="yd-btn yd-btn-primary" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">${escapeHtml(t('start_daily', { tier: formatTierLabel(ctrl.tier) }))}</button>
               </div>
             </div>
           `
@@ -1646,17 +1646,17 @@ export function mountYadsApp(root: HTMLElement): void {
               ? `
           <div class="yads-card-panel">
             <div class="yads-card-head">
-              <h3>Daily #${puzzleNumber} · ${spec.label}</h3>
+              <h3>${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))}</h3>
               <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
             </div>
             <div class="yads-lb-list">
               ${
                 lbLoading
-                  ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">Loading standings...</p>`
+                  ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">${escapeHtml(t('loading_standings'))}</p>`
                   : !lbLive
                     ? `<p style="margin:4px 0;font-size:0.82rem;color:var(--muted);">Deploy <code>functions:puzzles</code> to post live standings.</p>`
                     : liveEntries.length === 0
-                      ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">No clears on today's ${spec.label} table yet—be the first!</p>`
+                      ? `<p style="margin:4px 0;font-size:0.84rem;color:var(--muted);">${escapeHtml(t('no_clears_yet'))}</p>`
                       : liveEntries
                           .map(
                             (e) => `
@@ -1687,22 +1687,22 @@ export function mountYadsApp(root: HTMLElement): void {
               : `
           <div class="yads-card-panel ttl-free-hook">
             <div class="yads-card-head" style="margin-bottom:2px;">
-              <h3>Free Play</h3>
+              <h3>${escapeHtml(t('free_play'))}</h3>
               <span class="tag">Seed ${ctrl.deal.seed}</span>
             </div>
-            <p>Unranked practice. Daily #${puzzleNumber} (${sweepCount}/3 done) posts to the global board.</p>
+            <p>${escapeHtml(t('free_practice_sub', { n: puzzleNumber, done: sweepCount }))}</p>
             <div class="ttl-free-hook-actions">
-              <button class="yd-btn yd-btn-primary" data-mode="daily">Play Daily #${puzzleNumber} →</button>
-              <button class="yd-btn" id="btnShareLink">Copy Challenge Link</button>
+              <button class="yd-btn yd-btn-primary" data-mode="daily">${escapeHtml(t('play_daily_num', { n: puzzleNumber }))}</button>
+              <button class="yd-btn" id="btnShareLink">${escapeHtml(t('copy_challenge_link'))}</button>
             </div>
           </div>`
           }
 
           <div class="yads-card-panel">
             <div class="yads-card-head">
-              <h3>Your Daily Stats</h3>
+              <h3>${escapeHtml(t('your_daily_stats'))}</h3>
               <button class="yd-btn" id="btnOpenCabinet" style="padding:4px 9px;font-size:0.74rem;">
-                Badges ${yadsBadges.filter((a) => Boolean(studio.earnedIds[a.id])).length}/${yadsBadges.length}
+                ${escapeHtml(t('badges'))} ${yadsBadges.filter((a) => Boolean(studio.earnedIds[a.id])).length}/${yadsBadges.length}
               </button>
             </div>
             <div class="yads-stats-grid">

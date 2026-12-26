@@ -1,3 +1,4 @@
+import { trackGameEvent } from './analytics.ts';
 import {
   applyLocaleToDocument,
   getCurrentLocale,
@@ -49,12 +50,17 @@ export function mountSitePrefs(): void {
   paintLangSelect(getCurrentLocale());
 
   themeBtn?.addEventListener('click', () => {
-    toggleTheme();
+    const next = toggleTheme();
+    trackGameEvent('theme_changed', { game_id: 'hub', theme: next });
   });
 
   langSelect?.addEventListener('change', () => {
+    const prev = getCurrentLocale();
     const val = langSelect.value as SupportedLocale;
     setLocale(val);
+    if (val !== prev) {
+      trackGameEvent('locale_changed', { game_id: 'hub', from_locale: prev, to_locale: val });
+    }
     if (typeof window !== 'undefined' && window.location) {
       const { basePath } = stripLocalePrefix(window.location.pathname);
       const localizable =

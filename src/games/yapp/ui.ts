@@ -741,7 +741,7 @@ export function mountYapp(root: HTMLElement): void {
             <button type="button" class="yp-pill" id="btnCloseCabinet" aria-label="Close achievements">✕</button>
           </div>
           <div style="margin:6px 0 -4px;text-align:right;">
-            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">View Full Stats &amp; Trophies →</a>
+            <a href="${localizedPath(getCurrentLocale(), '/stats/')}#trophies" style="font-size:0.8rem;font-weight:700;text-decoration:none;color:var(--cyan-ink);">${escapeHtml(t('view_full_stats'))}</a>
           </div>
           <div class="yp-mode-tabs" style="margin-top:14px;">
             <button type="button" class="yp-mode-tab ${cabinetTab === 'yapp' ? 'active' : ''}" id="cabTabYapp">Y.A.P.P. & Studio</button>
@@ -769,27 +769,27 @@ export function mountYapp(root: HTMLElement): void {
   function renderProfileModal(): string {
     if (!profileOpen || !activeProfile) return '';
     return `
-      <div class="yapp-modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-label="Edit Three Ten Profile">
+      <div class="yapp-modal-backdrop" id="profileBackdrop" role="dialog" aria-modal="true" aria-label="${escapeHtml(t('profile_title'))}">
         <div class="yapp-modal-card" style="max-width:440px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
             <div>
-              <span class="tag">Shared Account</span>
-              <h2 style="margin:4px 0 0;font-size:1.2rem;">Edit Leaderboard Profile</h2>
+              <span class="tag">${escapeHtml(t('profile_kicker'))}</span>
+              <h2 style="margin:4px 0 0;font-size:1.2rem;">${escapeHtml(t('profile_title'))}</h2>
             </div>
-            <button type="button" class="yp-pill" id="btnCloseProfile" aria-label="Close profile">✕</button>
+            <button type="button" class="yp-pill" id="btnCloseProfile" aria-label="${escapeHtml(t('close'))}">✕</button>
           </div>
           ${renderSignedInAccountStrip(activeProfile.provider, activeProfile.email)}
-          <label style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:6px;" for="yappHandleInput">Leaderboard Name</label>
+          <label style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:6px;" for="yappHandleInput">${escapeHtml(t('profile_handle_label'))}</label>
           <input id="yappHandleInput" type="text" maxlength="25" value="${escapeHtml(profileDraftName)}" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);font-size:0.95rem;margin-bottom:4px;" />
-          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;">Shared across Y.A.S.S., Y.A.R.P., Y.A.D.S., and Y.A.P.P. leaderboards.</div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;">${escapeHtml(t('profile_shared_hint'))}</div>
 
-          <div style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">Avatar Style</div>
+          <div style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">${escapeHtml(t('profile_avatar_style'))}</div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
             ${GRAVATAR_STYLES.map((st) => {
               const url = profileStyleUrls[st] ?? activeProfile!.photoUrl;
               const selected = profileDraftStyle === st;
               return `
-                <button type="button" data-avatar-style="${st}" style="padding:8px 6px;border-radius:12px;border:2px solid ${selected ? '#101b33' : 'var(--line)'};background:${selected ? '#fef9c3' : 'var(--paper-2)'};cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;">
+                <button type="button" data-avatar-style="${st}" class="yapp-avatar-choice ${selected ? 'active' : ''}">
                   <img src="${escapeHtml(url)}" alt="${st}" width="44" height="44" style="border-radius:50%;" />
                   <span style="font-size:0.7rem;font-weight:700;text-transform:capitalize;">${st}</span>
                 </button>
@@ -799,8 +799,8 @@ export function mountYapp(root: HTMLElement): void {
 
           ${profileError ? `<div style="color:#b91c1c;font-size:0.82rem;font-weight:700;margin-bottom:10px;">${escapeHtml(profileError)}</div>` : ''}
           <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button type="button" class="yp-pill" id="btnCancelProfile">Cancel</button>
-            <button type="button" class="yp-btn yp-btn-amber" id="btnSaveProfile" ${profileSaving ? 'disabled' : ''}>${profileSaving ? 'Saving...' : 'Save Profile'}</button>
+            <button type="button" class="yp-pill" id="btnCancelProfile">${escapeHtml(t('cancel'))}</button>
+            <button type="button" class="yp-btn yp-btn-amber" id="btnSaveProfile" ${profileSaving ? 'disabled' : ''}>${escapeHtml(profileSaving ? t('saving') : t('profile_save'))}</button>
           </div>
         </div>
       </div>
@@ -841,14 +841,14 @@ export function mountYapp(root: HTMLElement): void {
       return `
         <div class="yapp-board-overlay">
           <div class="yapp-overlay-card">
-            <div class="yapp-overlay-kicker">Daily #${puzzleNumber}</div>
-            <h3>Sign in for the Daily</h3>
-            <p>One ranked solve per tier. Shares your handle across Yet Another Games.</p>
+            <div class="yapp-overlay-kicker">${escapeHtml(t('daily_num', { n: puzzleNumber }))}</div>
+            <h3>${escapeHtml(t('sign_in_for_daily'))}</h3>
+            <p>${escapeHtml(t('daily_gate_sub'))}</p>
             ${authError ? `<div style="color:#fca5a5;font-size:0.8rem;margin-bottom:10px;">${escapeHtml(authError)}</div>` : ''}
             <div class="yapp-overlay-actions" style="flex-direction:column;">
-              <button type="button" class="yp-btn yp-btn-dark" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>Sign in with Apple</button>
-              <button type="button" class="yp-btn yp-btn-light" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>Sign in with Google</button>
-              <button type="button" class="yp-btn" id="btnSwitchFreeGate">Play Free Play</button>
+              <button type="button" class="yp-btn yp-btn-dark" id="btnSignInApple" ${authBusy ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_apple'))}</button>
+              <button type="button" class="yp-btn yp-btn-light" id="btnSignInGoogle" ${authBusy ? 'disabled' : ''}>${escapeHtml(authBusy ? t('signing_in') : t('sign_in_google'))}</button>
+              <button type="button" class="yp-btn" id="btnSwitchFreeGate">${escapeHtml(t('play_free_instead'))}</button>
             </div>
           </div>
         </div>
@@ -859,11 +859,11 @@ export function mountYapp(root: HTMLElement): void {
       return `
         <div class="yapp-board-overlay">
           <div class="yapp-overlay-card">
-            <div class="yapp-overlay-kicker">Daily #${puzzleNumber} · ${spec.label}</div>
-            <h3>${spec.shortLabel} Grid</h3>
+            <div class="yapp-overlay-kicker">${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))}</div>
+            <h3>${spec.shortLabel}</h3>
             <p>${spec.waypoints} waypoints · ${spec.walls} walls</p>
             <div class="yapp-overlay-actions">
-              <button type="button" class="yp-btn yp-btn-amber" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">Start ${spec.label} Daily</button>
+              <button type="button" class="yp-btn yp-btn-amber" id="btnStartDaily" style="width:100%;padding:12px 18px;font-size:0.95rem;">${escapeHtml(t('start_daily', { tier: formatTierLabel(ctrl.tier) }))}</button>
             </div>
           </div>
         </div>
@@ -900,9 +900,9 @@ export function mountYapp(root: HTMLElement): void {
             <div class="yapp-overlay-actions">
               ${
                 ctrl.mode === 'daily' && nextTier
-                  ? `<button type="button" class="yp-btn yp-btn-amber" id="btnNextDaily">Play ${YAPP_TIER_CONFIG[nextTier].label} →</button>`
+                  ? `<button type="button" class="yp-btn yp-btn-amber" id="btnNextDaily">${escapeHtml(t('play_tier', { tier: formatTierLabel(nextTier) }))}</button>`
                   : ctrl.mode === 'free'
-                    ? `<button type="button" class="yp-btn yp-btn-amber" id="btnNewFreeWin">Next Board →</button>`
+                    ? `<button type="button" class="yp-btn yp-btn-amber" id="btnNewFreeWin">${escapeHtml(t('next_board'))}</button>`
                     : ''
               }
               <button type="button" class="yp-btn ttl-inline-share-btn" id="btnCopyShare">${SHARE_ICON_SVG} ${escapeHtml(t('share_result'))}</button>
@@ -925,10 +925,10 @@ export function mountYapp(root: HTMLElement): void {
       <div class="yp-card">
         <div class="yp-card-head" style="margin-bottom:${yestOpen ? '8px' : '0'};">
           <div>
-            <h2>Yesterday’s Solution</h2>
-            <div style="font-size:0.76rem;color:var(--muted);">${yest.dateKey} · ${spec.label} ${spec.shortLabel}</div>
+            <h2>${escapeHtml(t('yesterday_solution'))}</h2>
+            <div style="font-size:0.76rem;color:var(--muted);">${yest.dateKey} · ${escapeHtml(formatTierLabel(ctrl.tier))} ${spec.shortLabel}</div>
           </div>
-          <button type="button" class="yp-pill" id="btnToggleYest">${yestOpen ? 'Hide' : 'Replay'}</button>
+          <button type="button" class="yp-pill" id="btnToggleYest">${escapeHtml(yestOpen ? t('hide') : t('replay'))}</button>
         </div>
         ${
           yestOpen
@@ -963,10 +963,10 @@ export function mountYapp(root: HTMLElement): void {
     if (ctrl.mode === 'free') {
       return `
         <div class="yp-card yp-free-hook">
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#fbbf24;font-weight:800;">Free Play</div>
-          <h2 style="margin:4px 0 0;font-size:1.05rem;color:#fff;">Daily #${puzzleNumber}</h2>
-          <p>Unranked practice. Switch to the Daily to post on today’s global board.</p>
-          <button type="button" class="yp-btn yp-btn-amber" id="btnHookToDaily" style="width:100%;">Play Daily #${puzzleNumber} →</button>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#fbbf24;font-weight:800;">${escapeHtml(t('free_play'))}</div>
+          <h2 style="margin:4px 0 0;font-size:1.05rem;color:#fff;">${escapeHtml(t('daily_num', { n: puzzleNumber }))}</h2>
+          <p>${escapeHtml(t('free_practice_sub', { n: puzzleNumber, done: Object.values(ctrl.getTodayCompletions()).filter(Boolean).length }))}</p>
+          <button type="button" class="yp-btn yp-btn-amber" id="btnHookToDaily" style="width:100%;">${escapeHtml(t('play_daily_num', { n: puzzleNumber }))}</button>
         </div>
       `;
     }
@@ -976,16 +976,16 @@ export function mountYapp(root: HTMLElement): void {
       <div class="yp-card">
         <div class="yp-card-head">
           <div>
-            <h2>Daily Standings</h2>
-            <div style="font-size:0.76rem;color:var(--muted);">Daily #${puzzleNumber} · ${spec.label} ${spec.shortLabel}</div>
+            <h2>${escapeHtml(t('stats_standings'))}</h2>
+            <div style="font-size:0.76rem;color:var(--muted);">${escapeHtml(t('daily_num', { n: puzzleNumber }))} · ${escapeHtml(formatTierLabel(ctrl.tier))} ${spec.shortLabel}</div>
           </div>
           <span class="tag">${formatLeaderboardBadge(lbLive, resolveFirebaseEnv())}</span>
         </div>
         ${
           lbLoading
-            ? `<div style="font-size:0.84rem;color:var(--muted);padding:12px 0;text-align:center;">Loading standings...</div>`
+            ? `<div style="font-size:0.84rem;color:var(--muted);padding:12px 0;text-align:center;">${escapeHtml(t('loading_standings'))}</div>`
             : liveEntries.length === 0
-              ? `<div style="font-size:0.84rem;color:var(--muted);padding:12px 0;text-align:center;">No verified clears on ${spec.label} yet today — claim Rank #1!</div>`
+              ? `<div style="font-size:0.84rem;color:var(--muted);padding:12px 0;text-align:center;">${escapeHtml(t('no_clears_yet'))}</div>`
               : `
                 <div class="yp-lb-list">
                   ${liveEntries

@@ -16,6 +16,7 @@ interface Props {
   stageUrl: string;
   playHref: string;
   playLabel: string;
+  playNowBadge?: string;
   secondaryHref?: string;
   secondaryLabel?: string;
   footLabel?: string;
@@ -39,6 +40,7 @@ const {
   stageUrl,
   playHref,
   playLabel,
+  playNowBadge = 'Play now',
   secondaryHref,
   secondaryLabel,
   footLabel,
@@ -69,7 +71,7 @@ const {
         height={screenshotHeight}
         loading="eager"
       />
-      <span class="stage-play-pill" aria-hidden="true">▶ Play now</span>
+      <span class="stage-play-pill" aria-hidden="true">▶ {playNowBadge}</span>
     </div>
   </a>
 
